@@ -17,6 +17,7 @@ import {
   Banknote,
   PieChart as PieChartIcon,
   Check,
+  Target,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -245,9 +246,9 @@ function BudgetRoute() {
   if (isLoadingBudgets || isLoadingExpenses) {
     return (
       <AppShell>
-        <div className="py-20 text-center text-muted-foreground flex flex-col items-center justify-center h-[50vh]">
-          <Loader2 className="size-8 animate-spin text-primary mb-4" />
-          <p>Loading budget details...</p>
+        <div className="fade-in flex h-[50vh] flex-col items-center justify-center py-20 text-center text-muted-foreground">
+          <Loader2 className="mb-3 size-7 animate-spin text-primary" />
+          <p className="text-[15px]">Loading budget details...</p>
         </div>
       </AppShell>
     );
@@ -255,155 +256,155 @@ function BudgetRoute() {
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-md sm:max-w-xl md:max-w-2xl lg:max-w-3xl space-y-5 pb-16 select-none font-sans">
+      <div className="stagger mx-auto max-w-md space-y-6 pb-16 font-sans select-none sm:max-w-xl md:max-w-[980px] md:space-y-12 md:pt-4 md:pb-24 lg:max-w-[1080px]">
         {/* ========================================================================= */}
-        {/* 1. TOP BAR: [← Back]   Monthly Budget   [⋮ Menu]                          */}
+        {/* 1. NAV — round grey back · menu, then iOS large title                     */}
         {/* ========================================================================= */}
-        <div className="flex items-center justify-between pt-1 pb-1">
-          <button
-            type="button"
-            onClick={() => {
-              if (window.history.length > 1) {
-                window.history.back();
-              } else {
-                navigate({ to: "/" });
-              }
-            }}
-            className="size-10 rounded-full flex items-center justify-center text-[#064e3b] dark:text-[#34d399] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 active:scale-95 transition-all cursor-pointer"
-            aria-label="Back"
-          >
-            <ArrowLeft className="size-6 stroke-[2.4]" />
-          </button>
+        <div className="pt-1">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.history.length > 1) {
+                  window.history.back();
+                } else {
+                  navigate({ to: "/" });
+                }
+              }}
+              className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
+              aria-label="Back"
+            >
+              <ArrowLeft className="size-[18px] stroke-[2.2]" />
+            </button>
 
-          <h1 className="text-[20px] sm:text-[22px] font-bold text-[#064e3b] dark:text-[#ecfdf5] tracking-tight font-display text-center">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,color,scale] duration-200 hover:bg-secondary/80 active:scale-90 data-[state=open]:bg-foreground data-[state=open]:text-background"
+                  aria-label="More options"
+                >
+                  <MoreVertical className="size-[18px] stroke-[2.2]" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5">
+                <DropdownMenuItem onClick={handleOpenEdit} className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-[15px]">
+                  <Edit3 className="size-4 text-primary" />
+                  {currentBudget > 0 ? "Edit Budget Amount" : "Set Budget Amount"}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    navigate({
+                      to: "/add-expense",
+                      search: { source: "budget", isBudget: true, month: selectedMonth },
+                    });
+                  }}
+                  className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-[15px]"
+                >
+                  <Plus className="size-4 text-primary" />
+                  Add Budget Expense
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div aria-hidden className="hidden md:mt-10 md:flex md:items-center md:gap-2 md:text-[17px] md:font-semibold"><Target className="size-5 text-primary" />Budget</div>
+          <h1 className="mt-4 text-[28px] leading-tight font-semibold tracking-tight md:mt-2 md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">
             Monthly Budget
           </h1>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="size-10 rounded-full flex items-center justify-center text-[#064e3b] dark:text-[#34d399] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 active:scale-95 transition-all cursor-pointer"
-                aria-label="More options"
-              >
-                <MoreVertical className="size-5.5 stroke-[2.2]" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 rounded-xl shadow-lg">
-              <DropdownMenuItem onClick={handleOpenEdit} className="gap-2 cursor-pointer font-medium">
-                <Edit3 className="size-4 text-emerald-600" />
-                {currentBudget > 0 ? "Edit Budget Amount" : "Set Budget Amount"}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  navigate({
-                    to: "/add-expense",
-                    search: { source: "budget", isBudget: true, month: selectedMonth },
-                  });
-                }}
-                className="gap-2 cursor-pointer font-medium"
-              >
-                <Plus className="size-4 text-emerald-600" />
-                Add Budget Expense
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* ========================================================================= */}
+          {/* 2. MONTH SWITCHER — grey pills                                            */}
+          {/* ========================================================================= */}
+          <p className="hidden md:mt-3 md:block md:text-[21px] md:leading-[1.38] md:text-muted-foreground">{monthLabel(selectedMonth)}</p>
+          <div className="mt-3 flex items-center gap-2 md:mt-8">
+            <button
+              type="button"
+              onClick={() => setSelectedMonth((curr) => stepMonth(curr, -1))}
+              className="chip !size-10 cursor-pointer justify-center !p-0"
+              aria-label="Previous month"
+            >
+              <ChevronLeft className="size-[18px] stroke-[2.2]" />
+            </button>
+
+            <Popover open={isMonthPickerOpen} onOpenChange={setIsMonthPickerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="group chip !h-10 cursor-pointer justify-center !px-4 !text-[15px]"
+                >
+                  <CalendarIcon className="size-4 opacity-60" />
+                  <span key={selectedMonth} className="value-pop num inline-block">{monthLabel(selectedMonth)}</span>
+                  <ChevronDown className="size-3.5 opacity-50 transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="max-h-64 w-60 overflow-y-auto rounded-2xl p-1.5" align="center">
+                <div className="stagger space-y-0.5">
+                  {months.map((m) => {
+                    const isSelected = m === selectedMonth;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => {
+                          setSelectedMonth(m);
+                          setIsMonthPickerOpen(false);
+                        }}
+                        className={`flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-[15px] transition-colors duration-200 ${isSelected
+                            ? "bg-primary font-medium text-primary-foreground"
+                            : "text-foreground hover:bg-secondary"
+                          }`}
+                      >
+                        <span>{monthLabel(m)}</span>
+                        {isSelected && <Check className="size-4 stroke-[2.6]" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
+
+            <button
+              type="button"
+              onClick={() => setSelectedMonth((curr) => stepMonth(curr, 1))}
+              className="chip !size-10 cursor-pointer justify-center !p-0"
+              aria-label="Next month"
+            >
+              <ChevronRight className="size-[18px] stroke-[2.2]" />
+            </button>
+          </div>
         </div>
 
         {/* ========================================================================= */}
-        {/* 2. MONTH SELECTOR: <  [📅 Oct 2026 ⌄]  >                                 */}
+        {/* 3. HERO — Apple-Fitness-style ring on a light hero card                   */}
         {/* ========================================================================= */}
-        <div className="flex items-center justify-center gap-3 pt-0 pb-1">
-          {/* Left Arrow */}
-          <button
-            type="button"
-            onClick={() => setSelectedMonth((curr) => stepMonth(curr, -1))}
-            className="size-9 rounded-full bg-white dark:bg-[#1a231f] shadow-xs border border-gray-100 dark:border-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition-all cursor-pointer"
-            aria-label="Previous month"
-          >
-            <ChevronLeft className="size-4.5 stroke-[2.4]" />
-          </button>
-
-          {/* Center Month Pill */}
-          <Popover open={isMonthPickerOpen} onOpenChange={setIsMonthPickerOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#f0faf4] dark:bg-[#063321] border border-[#bbf0d2] dark:border-[#0e5c3c] text-[#064e3b] dark:text-[#6ee7b7] font-semibold text-[14px] shadow-2xs hover:bg-[#e4f6eb] active:scale-95 transition-all cursor-pointer"
-              >
-                <CalendarIcon className="size-4 text-[#059669] dark:text-[#34d399] stroke-[2.2]" />
-                <span>{monthLabel(selectedMonth)}</span>
-                <ChevronDown className="size-3.5 text-[#059669] dark:text-[#34d399] stroke-[2.5]" />
-              </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-56 p-2 rounded-2xl shadow-xl max-h-64 overflow-y-auto" align="center">
-              <div className="space-y-1">
-                {months.map((m) => {
-                  const isSelected = m === selectedMonth;
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      onClick={() => {
-                        setSelectedMonth(m);
-                        setIsMonthPickerOpen(false);
-                      }}
-                      className={`w-full flex items-center justify-between px-3 py-2 text-xs font-semibold rounded-xl text-left transition-colors cursor-pointer ${isSelected
-                          ? "bg-emerald-600 text-white"
-                          : "hover:bg-muted text-foreground"
-                        }`}
-                    >
-                      <span>{monthLabel(m)}</span>
-                      {isSelected && <Check className="size-3.5 stroke-[3]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </PopoverContent>
-          </Popover>
-
-          {/* Right Arrow */}
-          <button
-            type="button"
-            onClick={() => setSelectedMonth((curr) => stepMonth(curr, 1))}
-            className="size-9 rounded-full bg-white dark:bg-[#1a231f] shadow-xs border border-gray-100 dark:border-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 active:scale-95 transition-all cursor-pointer"
-            aria-label="Next month"
-          >
-            <ChevronRight className="size-4.5 stroke-[2.4]" />
-          </button>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 3. HERO BUDGET SECTION (Borderless, clean, natural flow)                  */}
-        {/* ========================================================================= */}
-        <div className="relative pt-1 pb-1 px-1 sm:px-2 select-none">
-          {/* Top Half: Donut Ring (Left) + Big Amounts (Right) */}
-          <div className="flex items-center justify-between gap-3 sm:gap-6 pt-1 pb-4">
-            {/* Donut Progress Ring with Center Label */}
-            <div className="relative size-[124px] xs:size-[134px] sm:size-[144px] md:size-[156px] shrink-0 flex items-center justify-center">
-              <svg className="size-full -rotate-90" viewBox="0 0 120 120">
-                {/* Background Track */}
+        <section className="hero-card px-5 pt-7 pb-5 xs:px-6 md:rounded-[36px] md:p-12 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)] lg:p-14">
+          <div className="flex flex-col items-center md:flex-row md:items-center md:gap-12 lg:gap-16">
+            {/* Ring */}
+            <div className="pop-in relative grid size-[196px] shrink-0 place-items-center xs:size-[208px] md:size-[240px] lg:size-[280px]">
+              <svg className="absolute inset-0 size-full -rotate-90" viewBox="0 0 120 120">
+                {/* Track */}
                 <circle
                   cx="60"
                   cy="60"
                   r="48"
                   fill="none"
-                  stroke="#e6eae6"
-                  strokeWidth="13"
-                  className="dark:stroke-[#202e26]"
+                  stroke="var(--secondary)"
+                  strokeWidth="9"
                 />
-                {/* Vibrant Emerald Progress Arc */}
+                {/* Progress arc */}
                 <circle
                   cx="60"
                   cy="60"
                   r="48"
                   fill="none"
-                  stroke="url(#budgetGreenGradient)"
-                  strokeWidth="13"
+                  stroke={status.state === "exceeded" ? "var(--destructive)" : status.state === "near" ? "var(--chart-3)" : "url(#budgetGreenGradient)"}
+                  strokeWidth="9"
                   strokeDasharray="301.6"
                   strokeDashoffset={strokeDashoffset}
                   strokeLinecap="round"
-                  className="transition-all duration-700 ease-out"
+                  strokeOpacity={strokeDashoffset >= 301.5 ? 0 : 1}
+                  className="transition-[stroke-dashoffset,stroke-opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
                 />
                 <defs>
                   <linearGradient id="budgetGreenGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -413,101 +414,84 @@ function BudgetRoute() {
                 </defs>
               </svg>
 
-              {/* Inside Donut Center: 68% Used */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
-                <span className="text-[25px] xs:text-[28px] sm:text-[32px] md:text-[36px] font-black text-[#0f2a1e] dark:text-white leading-none font-display tracking-tight">
+              {/* Centre readout */}
+              <div className="pointer-events-none relative flex flex-col items-center justify-center text-center">
+                <span key={`${spent}-${currentBudget}`} className="value-pop num text-[40px] leading-none font-semibold tracking-tight xs:text-[44px] md:text-[52px] lg:text-[60px]">
                   {currentBudget > 0 ? `${Math.round(status.percent)}%` : "0%"}
                 </span>
-                <span className="text-[12px] sm:text-[13px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
+                <span className="mt-1.5 text-[13px] text-muted-foreground">
                   Used
                 </span>
               </div>
             </div>
 
-            {/* Vertical Divider Line */}
-            <div className="h-20 sm:h-24 w-[1px] bg-gray-200/70 dark:bg-gray-800 self-center shrink-0" />
+            {/* Figures */}
+            <div className="mt-6 w-full min-w-0 md:mt-0 md:flex-1">
+              <div className="text-center md:text-left">
+                <div key={spent} className="value-pop num origin-center truncate text-[34px] leading-none font-bold tracking-tight xs:text-[36px] md:origin-left md:text-[56px] lg:text-[64px]">
+                  ₹{spent.toLocaleString("en-IN")}
+                </div>
+                <div className="mt-2 truncate text-[15px] text-muted-foreground md:mt-3 md:text-[21px]">
+                  of ₹{currentBudget.toLocaleString("en-IN")}
+                </div>
+              </div>
 
-            {/* Right: Big Spent + of Total Budget + Green Swoosh */}
-            <div className="flex-1 pl-1.5 sm:pl-3 flex flex-col justify-center min-w-0">
-              <div className="text-[26px] xs:text-[30px] sm:text-[38px] md:text-[42px] font-black text-[#073826] dark:text-[#ecfdf5] tracking-tight leading-none font-display truncate">
-                ₹{spent.toLocaleString("en-IN")}
-              </div>
-              <div className="text-[13.5px] xs:text-[15px] sm:text-[18px] md:text-[19px] font-semibold text-[#1f3d2f]/75 dark:text-gray-300 mt-1.5 truncate">
-                of ₹{currentBudget.toLocaleString("en-IN")}
-              </div>
+              <div className="mt-6 grid grid-cols-3 gap-2 md:mt-10 md:gap-3">
+                {/* 1. Total Budget (tap to edit) */}
+                <div
+                  className="min-w-0 cursor-pointer rounded-2xl bg-secondary/70 px-3 py-3 md:relative md:rounded-[22px] md:px-5 md:py-5 md:pb-12 transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-95 dark:bg-white/5"
+                  onClick={handleOpenEdit}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="truncate text-[11.5px] whitespace-nowrap text-muted-foreground xs:text-[12px] md:text-[14px]">
+                      Total Budget
+                    </div>
+                    <Edit3 className="size-3 shrink-0 text-primary md:hidden" />
+                  </div>
+                  <span aria-hidden className="hidden size-7 place-items-center rounded-full bg-[#1d1d1f] text-white md:absolute md:right-4 md:bottom-4 md:grid md:dark:bg-white md:dark:text-black"><Plus className="size-4" /></span>
+                  <div className="num mt-1 truncate text-[15px] font-semibold md:mt-2 md:text-[26px]">
+                    ₹{currentBudget.toLocaleString("en-IN")}
+                  </div>
+                </div>
 
-              {/* Green Curved Accent Swoosh Line */}
-              <svg viewBox="0 0 160 12" className="w-28 xs:w-32 sm:w-40 md:w-48 h-2.5 mt-2.5 text-[#10b981] dark:text-[#34d399] overflow-visible">
-                <path
-                  d="M2,8 C40,2 110,2 158,8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-          </div>
+                {/* 2. Total Spent */}
+                <div className="min-w-0 rounded-2xl bg-secondary/70 px-3 py-3 dark:bg-white/5 md:rounded-[22px] md:px-5 md:py-5">
+                  <div className="truncate text-[11.5px] whitespace-nowrap text-muted-foreground xs:text-[12px] md:text-[14px]">
+                    Total Spent
+                  </div>
+                  <div className="num mt-1 truncate text-[15px] font-semibold md:mt-2 md:text-[26px]">
+                    ₹{spent.toLocaleString("en-IN")}
+                  </div>
+                </div>
 
-          {/* Bottom Half: 3 Column Metric Stats */}
-          <div className="grid grid-cols-3 pt-4 pb-2 mt-2 border-t border-gray-200/50 dark:border-gray-800/80 relative z-10">
-            {/* 1. Total Budget */}
-            <div
-              className="text-center px-1 cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={handleOpenEdit}
-            >
-              <div className="text-[13.5px] xs:text-[15px] sm:text-[17px] md:text-[18px] font-extrabold text-[#0f172a] dark:text-white tracking-tight font-display truncate">
-                ₹{currentBudget.toLocaleString("en-IN")}
-              </div>
-              <div className="text-[10px] xs:text-[11px] sm:text-[12px] font-medium text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
-                Total Budget
-              </div>
-            </div>
-
-            {/* 2. Total Spent */}
-            <div className="text-center px-1 border-x border-gray-200/60 dark:border-gray-800">
-              <div className="text-[13.5px] xs:text-[15px] sm:text-[17px] md:text-[18px] font-extrabold text-[#0f172a] dark:text-white tracking-tight font-display truncate">
-                ₹{spent.toLocaleString("en-IN")}
-              </div>
-              <div className="text-[10px] xs:text-[11px] sm:text-[12px] font-medium text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
-                Total Spent
-              </div>
-            </div>
-
-            {/* 3. Remaining */}
-            <div className="text-center px-1">
-              <div className="text-[13.5px] xs:text-[15px] sm:text-[17px] md:text-[18px] font-extrabold text-[#16a34a] dark:text-[#4ade80] tracking-tight font-display truncate">
-                ₹{Math.max(0, currentBudget - spent).toLocaleString("en-IN")}
-              </div>
-              <div className="text-[10px] xs:text-[11px] sm:text-[12px] font-medium text-gray-500 dark:text-gray-400 mt-0.5 whitespace-nowrap">
-                Remaining
+                {/* 3. Remaining */}
+                <div className="min-w-0 rounded-2xl bg-secondary/70 px-3 py-3 dark:bg-white/5 md:rounded-[22px] md:px-5 md:py-5">
+                  <div className="truncate text-[11.5px] whitespace-nowrap text-muted-foreground xs:text-[12px] md:text-[14px]">
+                    Remaining
+                  </div>
+                  <div className="num mt-1 truncate text-[15px] font-semibold text-primary md:mt-2 md:text-[26px]">
+                    ₹{Math.max(0, currentBudget - spent).toLocaleString("en-IN")}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 4. FLOWING GREEN WAVE DIVIDER IMAGE (Middle of page above expenses)       */}
-        {/* ========================================================================= */}
-        <div className="w-full max-w-md sm:max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto overflow-hidden -my-2 select-none pointer-events-none flex items-center justify-center">
-          <img
-            src="/flowing-green-wave-divider.png"
-            alt="Flowing Green Wave Divider"
-            className="w-full h-10 xs:h-11 sm:h-13 md:h-15 object-cover object-center"
-          />
-        </div>
+        </section>
 
         {/* If no budget set yet, show quick banner to set it */}
         {currentBudget === 0 && (
-          <div className="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 p-4 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-bold text-[#064e3b] dark:text-[#34d399]">No budget set for {monthLabel(selectedMonth)}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Set a target to monitor monthly spending.</p>
+          <div className="surface flex items-center gap-3 p-4 md:gap-5 md:rounded-[28px] md:p-8">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+              <Target className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold tracking-tight md:text-[21px]">No budget set for {monthLabel(selectedMonth)}</p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">Set a target to monitor monthly spending.</p>
             </div>
             <Button
               size="sm"
               onClick={handleOpenEdit}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold px-3.5"
+              className="btn-pill btn-primary h-9 shrink-0 rounded-full px-4 text-[14px] md:h-11 md:px-[22px] md:text-[17px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
             >
               Set Budget
             </Button>
@@ -515,18 +499,60 @@ function BudgetRoute() {
         )}
 
         {/* ========================================================================= */}
-        {/* 5. BUDGET EXPENSES LIST                                                   */}
+        {/* 4. CATEGORY PERFORMANCE — Apple-Card-style tiles with tiny bars           */}
         {/* ========================================================================= */}
-        <div className="pt-1">
-          <div className="mb-3 px-1">
-            <h3 className="font-bold text-[18px] text-foreground font-display">Budget Expenses</h3>
-            <p className="text-[12px] text-muted-foreground">
-              {budgetMonthExpenses.length} {budgetMonthExpenses.length === 1 ? "expense" : "expenses"} tracked
-            </p>
+        {categoryChartData.length > 0 && (
+          <section>
+            <div className="mb-2.5 flex items-center justify-between px-1 md:mb-6">
+              <h3 className="section-title md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">Category Performance</h3>
+              <PieChartIcon className="size-4 text-muted-foreground" />
+            </div>
+            <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
+              {categoryChartData.map((cat) => (
+                <div key={cat.name} className="surface hover-lift min-w-0 p-4 md:rounded-[28px] md:p-7 md:transition-[scale,box-shadow] md:duration-500 md:hover:scale-[1.015]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="grid size-10 shrink-0 place-items-center rounded-xl"
+                      style={{ backgroundColor: `color-mix(in oklab, ${cat.color} 14%, transparent)`, color: cat.color }}
+                    >
+                      <cat.icon className="size-[18px]" />
+                    </span>
+                    <span className="num text-[13px] text-muted-foreground">
+                      {Math.round(cat.percentOfBudget)}%
+                    </span>
+                  </div>
+                  <p className="mt-3 truncate text-[13px] text-muted-foreground">{cat.name}</p>
+                  <p key={`cat-${cat.name}-${cat.value}`} className="value-pop num mt-0.5 origin-left truncate text-[18px] font-semibold tracking-tight md:mt-1 md:text-[32px] md:font-bold">
+                    {formatINR(cat.value)}
+                  </p>
+                  <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                      style={{ width: `${Math.min(cat.percentOfBudget, 100)}%`, backgroundColor: cat.color }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ========================================================================= */}
+        {/* 5. BUDGET EXPENSES — iOS inset-grouped list                               */}
+        {/* ========================================================================= */}
+        <section>
+          <div className="mb-2.5 flex items-end justify-between gap-3 px-1 md:mb-6">
+            <div>
+              <h3 className="section-title md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">Budget Expenses</h3>
+              <p className="eyebrow mt-0.5 md:mt-2 md:text-[17px]">
+                {budgetMonthExpenses.length} {budgetMonthExpenses.length === 1 ? "expense" : "expenses"} tracked
+              </p>
+            </div>
+            <Banknote className="mb-1 size-[18px] text-muted-foreground" />
           </div>
 
           {budgetMonthExpenses.length > 0 ? (
-            <div className="divide-y divide-border/20 bg-white dark:bg-[#121c17] rounded-3xl p-3 sm:p-4 shadow-2xs border border-gray-100 dark:border-gray-800">
+            <div className="stagger group-list md:rounded-[28px] md:py-2">
               {budgetMonthExpenses.map((expense) => {
                 const isIncome = (expense.category || "").toLowerCase() === "income" || expense.amount < 0;
                 const displayTitle =
@@ -542,53 +568,49 @@ function BudgetRoute() {
                 return (
                   <div
                     key={expense.id}
-                    className="py-3 px-2 transition-colors cursor-pointer hover:bg-muted/30 active:scale-[0.99] rounded-2xl"
+                    className="flex min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5 md:min-h-[76px] md:gap-4 md:px-8 transition-colors duration-200 hover:bg-secondary/50 active:bg-secondary"
                     onClick={() => {
                       sessionStorage.setItem("expense_" + expense.id, JSON.stringify(expense));
                       navigate({ to: "/expense/$id", params: { id: expense.id } });
                     }}
                   >
-                    {/* Top Line: PhonePe style green squircle + Title + Amount */}
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 min-w-0">
-                        {/* Green Squircle Icon */}
-                        <div className="flex size-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#059669] to-[#047857] text-white shrink-0 shadow-xs">
-                          {isIncome ? (
-                            <ArrowDownLeft className="size-5 stroke-[2.4]" />
-                          ) : (
-                            <ArrowUpRight className="size-5 stroke-[2.4]" />
-                          )}
-                        </div>
-
-                        {/* Title */}
-                        <span className="text-[15px] sm:text-[16px] font-medium text-foreground tracking-tight truncate">
-                          {displayTitle}
-                        </span>
-                      </div>
-
-                      {/* Amount */}
-                      <span className="text-[15px] sm:text-[16px] font-semibold text-foreground tracking-tight shrink-0 ml-3">
-                        ₹{Math.abs(expense.amount).toLocaleString("en-IN")}
-                      </span>
+                    <div
+                      className={`grid size-10 shrink-0 place-items-center rounded-xl ${isIncome
+                          ? "bg-primary/10 text-primary"
+                          : "bg-secondary text-foreground"
+                        }`}
+                    >
+                      {isIncome ? (
+                        <ArrowDownLeft className="size-[18px] stroke-[2.2]" />
+                      ) : (
+                        <ArrowUpRight className="size-[18px] stroke-[2.2]" />
+                      )}
                     </div>
 
-                    {/* Bottom Line: Timestamp */}
-                    <div className="flex items-center justify-between text-xs text-muted-foreground mt-1.5 pl-[52px]">
-                      <span className="text-[11.5px] text-muted-foreground/80 font-normal">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-medium tracking-tight md:text-[17px]">
+                        {displayTitle}
+                      </p>
+                      <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
                         {timeLabel}
-                      </span>
+                      </p>
                     </div>
+
+                    <span className="num shrink-0 text-[15px] font-semibold md:text-[17px]">
+                      ₹{Math.abs(expense.amount).toLocaleString("en-IN")}
+                    </span>
+                    <ChevronRight className="-mr-1 size-4 shrink-0 text-muted-foreground/50" />
                   </div>
                 );
               })}
             </div>
           ) : (
-            <div className="text-center py-10 px-4 text-muted-foreground text-sm bg-white dark:bg-[#121c17] rounded-3xl border border-dashed border-border/60 flex flex-col items-center justify-center shadow-2xs">
-              <div className="size-12 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center mb-3">
-                <Wallet className="size-6 stroke-[2]" />
+            <div className="fade-in surface flex flex-col items-center justify-center px-6 py-12 text-center md:rounded-[28px] md:py-20">
+              <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+                <Wallet className="size-6 stroke-[1.8]" />
               </div>
-              <p className="font-semibold text-foreground text-base mb-1">No budget expenses yet</p>
-              <p className="text-xs text-muted-foreground max-w-xs mb-4">
+              <p className="text-[17px] font-semibold tracking-tight md:text-[28px]">No budget expenses yet</p>
+              <p className="mt-1 mb-5 max-w-[280px] text-[13px] text-muted-foreground">
                 Track your expenses against this month's budget by clicking the + button below.
               </p>
               <Button
@@ -598,17 +620,17 @@ function BudgetRoute() {
                     search: { source: "budget", isBudget: true, month: selectedMonth },
                   });
                 }}
-                className="gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold px-4 py-2 cursor-pointer"
+                className="btn-pill btn-primary h-11 cursor-pointer rounded-full px-5 text-[15px] md:px-[22px] md:text-[17px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
               >
                 <Plus className="size-4" /> Add First Expense
               </Button>
             </div>
           )}
-        </div>
+        </section>
       </div>
 
       {/* ========================================================================= */}
-      {/* 5. FLOATING ACTION BUTTON (+) FOR BUDGET PAGE                             */}
+      {/* FLOATING ACTION BUTTON (+) FOR BUDGET PAGE                                */}
       {/* ========================================================================= */}
       <button
         type="button"
@@ -619,9 +641,12 @@ function BudgetRoute() {
           });
         }}
         aria-label="Add budget expense"
-        className="fixed right-5 bottom-28 md:bottom-8 md:right-8 z-50 flex size-14 items-center justify-center rounded-full bg-gradient-to-tr from-[#064e3b] via-[#047857] to-[#10b981] text-white shadow-[0_8px_25px_rgba(5,150,105,0.45)] hover:shadow-[0_10px_30px_rgba(5,150,105,0.55)] active:scale-95 transition-all cursor-pointer pointer-events-auto"
+        className="group pop-in pointer-events-auto fixed right-5 bottom-[128px] z-50 grid size-14 cursor-pointer place-items-center rounded-full bg-card text-primary shadow-[0_2px_6px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.22)] ring-1 ring-black/[0.04] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90 dark:bg-secondary dark:ring-white/10 md:right-8 md:bottom-8"
       >
-        <Plus className="size-7 stroke-[2.5]" />
+        <Plus className="size-6 stroke-[2.4] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-90" />
+        <span aria-hidden className="absolute -top-1 -right-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-background">
+          <Target className="size-3.5 stroke-[2.4]" />
+        </span>
       </button>
 
       {/* Expense Details Dialog */}
@@ -631,21 +656,22 @@ function BudgetRoute() {
         onOpenChange={(open) => !open && setSelectedExpense(null)}
       />
 
-      {/* Edit / Set Budget Dialog */}
+      {/* Edit / Set Budget Dialog — amount-first sheet */}
       <Dialog open={isEditing} onOpenChange={setIsEditing}>
-        <DialogContent className="sm:max-w-[420px] rounded-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-bold">
+        <DialogContent className="gap-5 rounded-[1.75rem] border-0 p-5 sm:max-w-[420px] sm:p-6 md:max-w-[520px] md:gap-7 md:rounded-[28px] md:p-10 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[1.75rem] max-sm:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+          <div aria-hidden className="mx-auto -mt-1 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
+          <DialogHeader className="space-y-0 text-left">
+            <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">
               {currentBudget > 0 ? "Edit Monthly Budget" : "Set Monthly Budget"}
             </DialogTitle>
           </DialogHeader>
-          <form onSubmit={handleSaveBudget} className="space-y-4 pt-2">
+          <form onSubmit={handleSaveBudget} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="budgetInput" className="text-xs font-semibold text-muted-foreground">
+              <Label htmlFor="budgetInput" className="px-1 text-[13px] font-normal text-muted-foreground">
                 Budget Target for {monthLabel(selectedMonth)}
               </Label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-muted-foreground text-base">
+                <span className="absolute top-1/2 left-4 -translate-y-1/2 text-2xl font-medium text-muted-foreground">
                   ₹
                 </span>
                 <Input
@@ -653,20 +679,25 @@ function BudgetRoute() {
                   type="number"
                   autoFocus
                   placeholder="e.g. 15000"
-                  className="pl-8 text-lg font-bold"
+                  className="num h-16 rounded-xl border border-input bg-card pl-11 text-4xl font-semibold tracking-tight shadow-none placeholder:text-xl placeholder:font-normal focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 md:text-4xl"
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
                 />
               </div>
             </div>
-            <DialogFooter className="gap-2 sm:gap-0 pt-2">
-              <Button type="button" variant="ghost" onClick={() => setIsEditing(false)}>
+            <DialogFooter className="grid grid-cols-2 gap-2.5 sm:space-x-0">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setIsEditing(false)}
+                className="btn-pill btn-secondary h-12 rounded-full text-[15px] font-medium hover:bg-secondary/80"
+              >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={saveMutation.isPending}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                className="btn-pill btn-primary h-12 rounded-full text-[15px] font-semibold shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
               >
                 {saveMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
                 Save Target

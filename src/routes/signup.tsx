@@ -120,13 +120,13 @@ function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-primary">
+          <Link to="/login" className="inline-flex min-h-11 items-center px-1 font-medium text-primary underline-offset-4 transition-colors duration-200 hover:underline">
             Log in
           </Link>
         </>
       }
     >
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="stagger space-y-4">
         <Field label="Username" error={errors.username || null}>
           <input
             value={form.username}
@@ -169,7 +169,7 @@ function SignupPage() {
         </Field>
 
         {error && (
-          <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+          <p className="slide-down rounded-xl bg-destructive/10 px-4 py-3 text-[14px] font-medium text-destructive">{error}</p>
         )}
 
         <button type="submit" disabled={busy} className={primaryButtonClass}>
@@ -177,11 +177,11 @@ function SignupPage() {
         </button>
       </form>
 
-      <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
+      <div className="fade-in my-6 flex items-center gap-3 text-[12px] font-medium tracking-[0.08em] text-muted-foreground">
         <span className="h-px flex-1 bg-border" /> OR <span className="h-px flex-1 bg-border" />
       </div>
 
-      <div className="space-y-2.5">
+      <div className="stagger space-y-3">
         <GoogleButton onClick={google} loading={busy} label="Sign up with Google" />
         <AppleButton onClick={apple} loading={busy} label="Sign up with Apple" />
       </div>

@@ -11,6 +11,8 @@ import {
   Phone as PhoneIcon,
   Mail as MailIcon,
   Sparkles,
+  IndianRupee,
+  Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { updateProfile } from "firebase/auth";
@@ -123,10 +125,10 @@ function EditProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8faf9] dark:bg-[#0c120f] font-sans text-foreground">
+    <div className="min-h-screen bg-background font-sans text-foreground">
       {/* Top Bar Header */}
-      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-md border-b border-border/40">
-        <div className="relative mx-auto max-w-xl flex h-14 items-center justify-between px-4">
+      <div className="frosted slide-down sticky top-0 z-30 shadow-[0_1px_0_var(--border)]">
+        <div className="relative mx-auto flex h-14 max-w-xl items-center justify-between px-4 md:max-w-[1000px]">
           <button
             type="button"
             onClick={() => {
@@ -136,25 +138,25 @@ function EditProfilePage() {
                 navigate({ to: "/profile" });
               }
             }}
-            className="size-9 rounded-full hover:bg-muted/60 active:scale-95 flex items-center justify-center text-foreground transition-all cursor-pointer"
+            className="group grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
             aria-label="Back"
           >
-            <ArrowLeft className="size-5 stroke-[2.4]" />
+            <ArrowLeft className="size-[19px] stroke-[2.3] transition-[translate] duration-200 group-hover:-translate-x-0.5" />
           </button>
 
-          <h1 className="text-base font-bold text-foreground font-display tracking-tight absolute left-1/2 -translate-x-1/2">
+          <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-[17px] font-semibold tracking-tight text-foreground">
             Edit Profile
           </h1>
 
-          <div className="size-9" />
+          <div className="size-10" />
         </div>
       </div>
 
-      <div className="mx-auto max-w-xl px-4 py-6 space-y-6">
-        {/* Center Circular Avatar with Camera Badge */}
-        <div className="flex flex-col items-center justify-center">
+      <div className="stagger mx-auto max-w-xl space-y-7 px-4 pb-12 pt-6 md:grid md:max-w-[1000px] md:grid-cols-[300px_minmax(0,1fr)] md:items-start md:gap-x-14 md:gap-y-8 md:space-y-0 md:pb-24 md:pt-16">
+        {/* Avatar stage */}
+        <div className="relative flex flex-col items-center justify-center px-4 pt-2 md:sticky md:top-24 md:row-span-2 md:rounded-[36px] md:bg-card md:px-8 md:py-12 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.06)]">
           <div
-            className="relative cursor-pointer group select-none"
+            className="pop-in relative cursor-pointer select-none group"
             onClick={() => fileInputRef.current?.click()}
           >
             <input
@@ -166,121 +168,135 @@ function EditProfilePage() {
             />
 
             {isUploading ? (
-              <div className="flex size-24 sm:size-28 items-center justify-center rounded-full bg-muted shadow-md border-2 border-emerald-500/40">
-                <Loader2 className="size-7 animate-spin text-emerald-600" />
+              <div className="grid size-28 place-items-center rounded-full bg-secondary">
+                <Loader2 className="size-7 animate-spin text-muted-foreground" />
               </div>
             ) : (
               <div className="relative">
-                <div className="size-24 sm:size-28 rounded-full overflow-hidden ring-4 ring-white dark:ring-card shadow-lg bg-muted flex items-center justify-center group-hover:opacity-95 transition-opacity">
+                <div className="relative grid size-28 place-items-center overflow-hidden rounded-full bg-secondary shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-[1.03] group-active:scale-95 [&>*]:!border-0">
                   <Avatar photoURL={profile?.photoURL} name={name || "User"} size={112} />
                 </div>
                 {/* Camera icon badge at bottom-right */}
-                <div className="absolute -bottom-1 -right-1 size-8 rounded-full bg-white dark:bg-[#1a2420] text-foreground border border-border shadow-md flex items-center justify-center group-hover:scale-105 active:scale-95 transition-transform">
-                  <Camera className="size-4 stroke-[2.2] text-muted-foreground" />
+                <div className="absolute -bottom-0.5 -right-0.5 grid size-9 place-items-center rounded-full bg-card text-foreground shadow-[0_2px_8px_rgb(0_0_0/0.15)] ring-1 ring-black/5 transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-active:scale-90 dark:ring-white/10">
+                  <Camera className="size-[17px] stroke-[2]" />
                 </div>
               </div>
             )}
           </div>
-          <p className="text-[12px] text-muted-foreground mt-2 font-medium">Tap to change profile photo</p>
+          <p className="mt-3 text-[15px] text-primary">Tap to change profile photo</p>
         </div>
 
         {/* Section 1: Main Details */}
-        <div className="rounded-2xl bg-white dark:bg-card border border-border/60 shadow-2xs overflow-hidden divide-y divide-border/40">
+        <div className="group-list md:rounded-[24px] md:[&>*]:min-h-[64px] md:[&>*]:px-6 md:[&>*]:text-[17px]">
           {/* Row 1: Name */}
           <div
             onClick={() => setIsNameModalOpen(true)}
-            className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/40 transition-colors"
+            className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
           >
-            <span className="text-sm font-semibold text-muted-foreground">Name</span>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-sm font-semibold text-foreground truncate max-w-[200px]">
+            <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+              Name
+            </span>
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="max-w-[180px] truncate text-[16px] text-muted-foreground">
                 {name || profile?.username || "Add name"}
               </span>
-              <ChevronRight className="size-4.5 text-muted-foreground/60 shrink-0" strokeWidth={2.2} />
+              <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
             </div>
           </div>
 
           {/* Row 2: Dream Pocket */}
-          <div className="flex items-center justify-between p-4">
-            <span className="text-sm font-semibold text-muted-foreground">Dream Pocket</span>
+          <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5">
+            <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+              Dream Pocket
+            </span>
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-400 border border-amber-500/20">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#ff9500]/12 px-2.5 py-1 text-[12px] font-medium text-[#b35c00] dark:text-[#ffb340]">
                 <Sparkles className="size-3" />
                 Premium User
               </span>
-              <ChevronRight className="size-4.5 text-muted-foreground/40 shrink-0" strokeWidth={2.2} />
+              <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/25" strokeWidth={2.2} />
             </div>
           </div>
         </div>
 
         {/* Section 2: Private Information */}
-        <div className="space-y-2.5">
-          <h2 className="text-xs font-bold text-muted-foreground tracking-wider uppercase px-1">
+        <div className="space-y-1.5">
+          <h2 className="px-4 text-[13px] font-normal uppercase tracking-[0.02em] text-muted-foreground">
             Private Information
           </h2>
 
-          <div className="rounded-2xl bg-white dark:bg-card border border-border/60 shadow-2xs overflow-hidden divide-y divide-border/40">
+          <div className="group-list md:rounded-[24px] md:[&>*]:min-h-[64px] md:[&>*]:px-6 md:[&>*]:text-[17px]">
             {/* Row 1: Email (read-only) */}
-            <div className="flex items-center justify-between p-4">
-              <span className="text-sm font-semibold text-muted-foreground">Email</span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-semibold text-foreground truncate max-w-[220px]">
+            <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5">
+              <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+                Email
+              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="max-w-[190px] truncate text-[16px] text-muted-foreground">
                   {profile?.email || user?.email}
                 </span>
-                <ChevronRight className="size-4.5 text-muted-foreground/40 shrink-0" strokeWidth={2.2} />
+                <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/25" strokeWidth={2.2} />
               </div>
             </div>
 
             {/* Row 2: Birthdate */}
             <div
               onClick={() => setIsBirthdateModalOpen(true)}
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/40 transition-colors"
+              className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
             >
-              <span className="text-sm font-semibold text-muted-foreground">Birthdate</span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-semibold text-foreground">
+              <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+                Birthdate
+              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-[16px] text-muted-foreground">
                   {birthdate || "04-July-2004"}
                 </span>
-                <ChevronRight className="size-4.5 text-muted-foreground/60 shrink-0" strokeWidth={2.2} />
+                <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
               </div>
             </div>
 
             {/* Row 3: Gender */}
             <div
               onClick={() => setIsGenderModalOpen(true)}
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/40 transition-colors"
+              className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
             >
-              <span className="text-sm font-semibold text-muted-foreground">Gender</span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-semibold text-foreground">
+              <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+                Gender
+              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-[16px] text-muted-foreground">
                   {gender || "Male"}
                 </span>
-                <ChevronRight className="size-4.5 text-muted-foreground/60 shrink-0" strokeWidth={2.2} />
+                <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
               </div>
             </div>
 
             {/* Row 4: Phone */}
             <div
               onClick={() => setIsPhoneModalOpen(true)}
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/40 transition-colors"
+              className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
             >
-              <span className="text-sm font-semibold text-muted-foreground">Phone</span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-semibold text-foreground">
+              <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+                Phone
+              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-[16px] text-muted-foreground">
                   {phone || "+91 98765 43210"}
                 </span>
-                <ChevronRight className="size-4.5 text-muted-foreground/60 shrink-0" strokeWidth={2.2} />
+                <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
               </div>
             </div>
 
             {/* Row 5: Currency */}
-            <div className="flex items-center justify-between p-4">
-              <span className="text-sm font-semibold text-muted-foreground">Currency</span>
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-sm font-semibold text-foreground">
+            <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5">
+              <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
+                Currency
+              </span>
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="text-[16px] text-muted-foreground">
                   {currency || "INR (₹)"}
                 </span>
-                <ChevronRight className="size-4.5 text-muted-foreground/40 shrink-0" strokeWidth={2.2} />
+                <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/25" strokeWidth={2.2} />
               </div>
             </div>
           </div>
@@ -299,21 +315,21 @@ function EditProfilePage() {
 
       {/* 1. Edit Name Dialog */}
       <Dialog open={isNameModalOpen} onOpenChange={setIsNameModalOpen}>
-        <DialogContent className="sm:max-w-md bg-background rounded-3xl p-6">
+        <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display">Update Name</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Update Name</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label className="text-xs font-semibold mb-1.5 block">Full Name</Label>
+            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">Full Name</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your full name"
-              className="rounded-xl h-11"
+              className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[16px]"
             />
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setIsNameModalOpen(false)} className="rounded-xl">
+          <DialogFooter className="flex-row gap-2.5 sm:gap-2.5 sm:space-x-0">
+            <Button variant="outline" onClick={() => setIsNameModalOpen(false)} className="h-12 flex-1 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-[0.97]">
               Cancel
             </Button>
             <Button
@@ -321,7 +337,7 @@ function EditProfilePage() {
                 saveField({ username: name.trim() }, "Name updated successfully");
                 setIsNameModalOpen(false);
               }}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="h-12 flex-1 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
             >
               Save
             </Button>
@@ -331,12 +347,12 @@ function EditProfilePage() {
 
       {/* 2. Edit Birthdate Dialog */}
       <Dialog open={isBirthdateModalOpen} onOpenChange={setIsBirthdateModalOpen}>
-        <DialogContent className="sm:max-w-md bg-background rounded-3xl p-6">
+        <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display">Update Birthdate</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Update Birthdate</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label className="text-xs font-semibold mb-1.5 block">Date of Birth</Label>
+            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">Date of Birth</Label>
             <Input
               type="date"
               defaultValue={birthdate ? birthdate : "2004-07-04"}
@@ -352,11 +368,11 @@ function EditProfilePage() {
                   setBirthdate(formatted);
                 }
               }}
-              className="rounded-xl h-11"
+              className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[16px]"
             />
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setIsBirthdateModalOpen(false)} className="rounded-xl">
+          <DialogFooter className="flex-row gap-2.5 sm:gap-2.5 sm:space-x-0">
+            <Button variant="outline" onClick={() => setIsBirthdateModalOpen(false)} className="h-12 flex-1 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-[0.97]">
               Cancel
             </Button>
             <Button
@@ -364,7 +380,7 @@ function EditProfilePage() {
                 saveField({ birthdate }, "Birthdate updated");
                 setIsBirthdateModalOpen(false);
               }}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="h-12 flex-1 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
             >
               Save
             </Button>
@@ -374,11 +390,11 @@ function EditProfilePage() {
 
       {/* 3. Edit Gender Dialog */}
       <Dialog open={isGenderModalOpen} onOpenChange={setIsGenderModalOpen}>
-        <DialogContent className="sm:max-w-md bg-background rounded-3xl p-6">
+        <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display">Select Gender</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Select Gender</DialogTitle>
           </DialogHeader>
-          <div className="py-2 space-y-2">
+          <div className="stagger overflow-hidden rounded-2xl bg-secondary/50 dark:bg-white/5">
             {["Male", "Female", "Other", "Prefer not to say"].map((g) => (
               <button
                 key={g}
@@ -388,14 +404,14 @@ function EditProfilePage() {
                   saveField({ gender: g }, "Gender updated");
                   setIsGenderModalOpen(false);
                 }}
-                className={`w-full flex items-center justify-between p-3.5 rounded-xl border text-sm font-semibold transition-colors cursor-pointer ${
+                className={`flex min-h-12 w-full cursor-pointer items-center justify-between px-4 py-3 text-[16px] transition-[background-color] duration-150 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)] hover:bg-secondary/80 ${
                   gender === g
-                    ? "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-                    : "border-border hover:bg-muted"
+                    ? "font-medium text-primary"
+                    : "text-foreground"
                 }`}
               >
                 <span>{g}</span>
-                {gender === g && <Check className="size-4 stroke-[2.5]" />}
+                {gender === g && <Check className="pop-in size-[18px] stroke-[2.6]" />}
               </button>
             ))}
           </div>
@@ -404,22 +420,22 @@ function EditProfilePage() {
 
       {/* 4. Edit Phone Dialog */}
       <Dialog open={isPhoneModalOpen} onOpenChange={setIsPhoneModalOpen}>
-        <DialogContent className="sm:max-w-md bg-background rounded-3xl p-6">
+        <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display">Update Phone Number</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Update Phone Number</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label className="text-xs font-semibold mb-1.5 block">Phone</Label>
+            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">Phone</Label>
             <Input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98765 43210"
-              className="rounded-xl h-11"
+              className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[16px]"
             />
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" onClick={() => setIsPhoneModalOpen(false)} className="rounded-xl">
+          <DialogFooter className="flex-row gap-2.5 sm:gap-2.5 sm:space-x-0">
+            <Button variant="outline" onClick={() => setIsPhoneModalOpen(false)} className="h-12 flex-1 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-[0.97]">
               Cancel
             </Button>
             <Button
@@ -427,7 +443,7 @@ function EditProfilePage() {
                 saveField({ phone: phone.trim() }, "Phone updated");
                 setIsPhoneModalOpen(false);
               }}
-              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+              className="h-12 flex-1 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
             >
               Save
             </Button>

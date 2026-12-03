@@ -6,7 +6,7 @@ export function HelpSettings() {
   const navigate = useNavigate();
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
+    <div className="stagger animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
       <SettingsGroup title="Need Help?">
         <SettingsRow
           icon={HelpCircle}

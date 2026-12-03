@@ -46,26 +46,26 @@ export function AccountSettings() {
   };
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="space-y-6">
+    <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="stagger">
         <SettingsGroup title="Login & Account">
           <SettingsRow
             icon={Mail}
             iconBg="bg-blue-500"
             title="Email"
-            value={<span className="text-sm font-medium text-muted-foreground truncate max-w-[150px] sm:max-w-[200px] block">{user?.email}</span>}
+            value={<span className="block max-w-[160px] truncate text-[15px] text-muted-foreground sm:max-w-[240px]">{user?.email}</span>}
           />
           <SettingsRow
             icon={UserCircle}
             iconBg="bg-indigo-500"
             title="Login Provider"
-            value={<span className="text-sm font-medium text-muted-foreground whitespace-nowrap text-right block">{isGoogle ? "Google" : "Email & Password"}</span>}
+            value={<span className="block whitespace-nowrap text-right text-[15px] text-muted-foreground">{isGoogle ? "Google" : "Email & Password"}</span>}
           />
           <SettingsRow
             icon={Key}
             iconBg="bg-amber-500"
             title="Password"
-            value={<span className="text-sm font-medium text-muted-foreground whitespace-nowrap text-right block">{isGoogle ? "Managed by Google" : "Change Password"}</span>}
+            value={<span className="block whitespace-nowrap text-right text-[15px] text-primary">{isGoogle ? "Managed by Google" : "Change Password"}</span>}
             onClick={isGoogle ? undefined : () => navigate({ to: '/settings', search: { view: 'account', subview: 'change-password' } })}
           />
         </SettingsGroup>
@@ -88,21 +88,23 @@ export function AccountSettings() {
       </div>
 
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <DialogContent className="sm:max-w-md bg-card border-0 shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-bold text-foreground flex items-center gap-2">
-              <Shield className="size-5 text-red-500" />
+        <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
+          <DialogHeader className="items-center text-center sm:items-start sm:text-left">
+            <DialogTitle className="flex flex-col items-center gap-3 font-display text-[20px] font-semibold tracking-tight text-foreground sm:flex-row">
+              <span className="pop-in grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
+                <Shield className="size-6" />
+              </span>
               Delete Account?
             </DialogTitle>
-            <DialogDescription className="text-[15px] text-muted-foreground pt-3">
+            <DialogDescription className="pt-2 text-[15px] leading-relaxed text-muted-foreground">
               This will permanently delete your account and associated financial data. This action cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="mt-6 flex flex-col-reverse sm:flex-row gap-2">
-            <Button variant="outline" className="w-full sm:w-auto rounded-xl border-border" onClick={() => setShowDeleteConfirm(false)}>
+          <DialogFooter className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
+            <Button variant="outline" className="h-12 w-full rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground sm:w-auto sm:px-6" onClick={() => setShowDeleteConfirm(false)}>
               Cancel
             </Button>
-            <Button variant="destructive" className="w-full sm:w-auto rounded-xl bg-red-500 hover:bg-red-600" onClick={handleDeleteAccount} disabled={isDeleting}>
+            <Button variant="destructive" className="h-12 w-full rounded-full bg-destructive text-[16px] font-semibold text-white shadow-none transition-[background-color,scale] hover:bg-destructive/90 hover:shadow-none active:scale-[0.98] sm:w-auto sm:px-6" onClick={handleDeleteAccount} disabled={isDeleting}>
               {isDeleting ? "Deleting..." : "Delete Account"}
             </Button>
           </DialogFooter>

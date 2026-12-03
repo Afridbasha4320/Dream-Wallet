@@ -1,7 +1,18 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus } from "lucide-react";
+import { ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, CheckCheck, Paperclip, ShieldCheck, UserPlus } from "lucide-react";
+import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 import { AppShell, Avatar } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
@@ -32,24 +43,28 @@ function FamilyDetailsRoute() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
   const [searchQuery, setSearchQuery] = useState("");
   const [memberFilter, setMemberFilter] = useState<string>("all");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   // Queries
   const { data: family, isLoading: familyLoading } = useQuery({
     queryKey: ["family", familyId],
     queryFn: () => fetchFamilyById(familyId),
-    enabled: !!familyId,
+    enabled: !!familyId && !!user,
   });
 
   const { data: members = [], isLoading: membersLoading } = useQuery({
     queryKey: ["familyMembers", familyId],
     queryFn: () => fetchFamilyMembers(familyId),
-    enabled: !!familyId,
+    enabled: !!familyId && !!user,
   });
 
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!familyId) return;
+    // Wait for sign-in (Firebase ready) before listening — fixes crash on refresh / direct link
+    if (!familyId || !user) return;
     
     // Subscribe to family details (for pendingMemberIds)
     const unsubFamily = onSnapshot(doc(firebaseDb(), "families", familyId), (snap) => {
@@ -68,7 +83,7 @@ function FamilyDetailsRoute() {
       unsubFamily();
       unsubMembers();
     };
-  }, [familyId, queryClient]);
+  }, [familyId, queryClient, user]);
 
   const activeMembers = members.filter(m => m.status === "active");
   const activeMemberIds = activeMembers.map(m => m.userId);
@@ -84,13 +99,13 @@ function FamilyDetailsRoute() {
   const { data: budgets = [] } = useQuery({
     queryKey: ["familyBudgets", familyId],
     queryFn: () => fetchFamilyBudgets(familyId),
-    enabled: !!familyId,
+    enabled: !!familyId && !!user,
   });
 
   const { data: expenses = [], isLoading: expensesLoading } = useQuery({
     queryKey: ["familyExpenses", familyId],
     queryFn: () => fetchFamilyExpenses(familyId),
-    enabled: !!familyId,
+    enabled: !!familyId && !!user,
   });
 
   // Derived State
@@ -143,10 +158,34 @@ function FamilyDetailsRoute() {
     filteredExpenses = filteredExpenses.filter(e => e.addedBy === memberFilter);
   }
 
+  // Group info behaves like a screen: the phone/browser Back button closes it (WhatsApp style)
+  useEffect(() => {
+    if (!infoOpen) return;
+    const openedAt = window.location.pathname;
+    window.history.pushState(window.history.state, "", window.location.href);
+    let popped = false;
+    const onPop = () => {
+      popped = true;
+      setInfoOpen(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      // Closed with the back arrow / overlay: drop the extra history entry we added
+      if (!popped && window.location.pathname === openedAt) window.history.back();
+    };
+  }, [infoOpen]);
+
+  // Chat view: keep the newest expense in view (like a messaging app)
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [filteredExpenses.length, selectedMonth, expensesLoading, familyLoading]);
+
   if (familyLoading) {
     return (
       <AppShell>
-        <div className="py-12 text-center text-muted-foreground">Loading family details...</div>
+        <div className="fade-in py-12 text-center text-muted-foreground animate-pulse">Loading family details...</div>
       </AppShell>
     );
   }
@@ -154,299 +193,399 @@ function FamilyDetailsRoute() {
   if (!family) {
     return (
       <AppShell>
-        <div className="py-12 text-center text-destructive">Family not found.</div>
+        <div className="fade-in py-12 text-center text-destructive">Family not found.</div>
       </AppShell>
     );
   }
 
+  // ---- Chat presentation (display only) ----
+  const memberName = (uid: string) => usersInfo.find(ui => ui["uid"] === uid)?.["username"] || "Member";
+  const memberPhoto = (uid: string) => usersInfo.find(ui => ui["uid"] === uid)?.["photoURL"];
+  const NAME_COLORS = ["#06a77d", "#3b82f6", "#d97706", "#db2777", "#7c3aed", "#0891b2", "#dc2626"];
+  const nameColor = (uid: string) => {
+    const i = activeMembers.findIndex(m => m.userId === uid);
+    return NAME_COLORS[(i < 0 ? 0 : i) % NAME_COLORS.length];
+  };
+  const chatMessages = [...filteredExpenses].sort((a, b) =>
+    a.date === b.date ? (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0) : a.date < b.date ? -1 : 1
+  );
+  const dayLabel = (iso: string) => {
+    const dt = new Date(`${iso}T00:00:00`);
+    if (isNaN(dt.getTime())) return iso;
+    const today = new Date();
+    const y = new Date();
+    y.setDate(today.getDate() - 1);
+    if (dt.toDateString() === today.toDateString()) return "Today";
+    if (dt.toDateString() === y.toDateString()) return "Yesterday";
+    return `${String(dt.getDate()).padStart(2, "0")} ${dt.toLocaleDateString("en-US", { month: "short" })} ${dt.getFullYear()}`;
+  };
+  const timeLabel = (secs?: number) =>
+    secs ? new Date(secs * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+  const subtitleNames = activeMembers
+    .map(m => (m.userId === user?.uid ? "You" : memberName(m.userId).split(" ")[0]))
+    .sort((a, b) => (a === "You" ? -1 : b === "You" ? 1 : 0))
+    .join(", ");
+  const familyInitials = (family.familyName || "F")
+    .split(/\s+/)
+    .map((w: string) => w[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
   return (
     <AppShell>
-      <div className="space-y-6 pb-20">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <BackButton fallback="/family-budget" className="h-8 w-8 -ml-2 sm:hidden" />
-            <div className="bg-emerald-100 text-emerald-600 p-2 sm:p-2.5 rounded-2xl flex-shrink-0">
-              <Users className="size-6" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <BackButton fallback="/family-budget" className="h-6 w-6 -ml-2 hidden sm:inline-flex" iconClassName="size-4" />
-                <h1 className="text-xl sm:text-2xl font-bold text-foreground leading-tight">Family Budget</h1>
-              </div>
-              <p className="text-sm font-medium text-muted-foreground">Together for a better tomorrow</p>
-            </div>
-          </div>
-          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[180px] bg-card h-10 shadow-sm border-border rounded-xl">
-              <Calendar className="mr-2 size-4 text-muted-foreground" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {monthsList.map(m => (
-                <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <div className="fixed inset-0 z-40 flex flex-col bg-[#eef0f4] dark:bg-[#0b0b0d] md:left-[248px] [font-family:Inter,ui-sans-serif,system-ui,sans-serif]">
+        {/* ===== Chat header (Paytm / WhatsApp style) ===== */}
+        <header className="relative z-20 flex h-[64px] shrink-0 items-center gap-1 border-b border-black/[0.06] bg-white px-1.5 pt-[env(safe-area-inset-top)] dark:border-white/[0.08] dark:bg-[#1c1c1e] md:h-[72px] md:px-4">
+          <BackButton fallback="/family-budget" className="size-10 shrink-0 bg-transparent shadow-none hover:bg-black/[0.05] dark:hover:bg-white/10" />
+          <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
+            <SheetTrigger asChild>
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pr-2 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbd5d5] text-[15px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]">
+                  {familyInitials}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[16.5px] font-semibold leading-tight text-[#1d1d1f] dark:text-white">{family.familyName}</span>
+                  <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{subtitleNames || `${activeMembers.length} members`}</span>
+                </span>
+              </button>
+            </SheetTrigger>
 
-        {/* COMMON FAMILY SUMMARY */}
-        <Card className="border-0 shadow-sm overflow-hidden bg-gradient-to-br from-[#e0fcf0] to-[#c7f4de] relative">
-          {/* Decorative background shapes */}
-          <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none overflow-hidden h-full w-full">
-             <Leaf className="absolute -top-10 -right-10 size-64 text-emerald-600 rotate-12" strokeWidth={0.5} />
-             <Leaf className="absolute top-20 right-20 size-32 text-emerald-600 -rotate-45" strokeWidth={0.5} />
-          </div>
-          
-          <CardContent className="p-4 sm:p-6 relative z-10">
-            {/* Top row of card */}
-            <div className="flex items-start justify-between mb-5 sm:mb-6">
-              <div className="flex items-center gap-3 sm:gap-4">
-                <div className="bg-[#b5f0d4] p-3 rounded-2xl sm:rounded-3xl shadow-sm">
-                  <Home className="size-6 sm:size-8 text-emerald-800" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-foreground mb-0.5">{family.familyName}</h2>
-                  <p className="text-sm font-medium text-muted-foreground">{activeMembers.length} Members • {status.state === "exceeded" ? "Exceeded" : "On Track"}</p>
-                </div>
-              </div>
-              <div className="hidden sm:block text-right transform -rotate-6 mr-2 mt-2 opacity-80">
-                <p className="font-serif italic text-xl text-emerald-800 leading-tight">Better<br/>Together <Heart className="inline size-4 ml-0.5 fill-emerald-800" /></p>
-              </div>
-            </div>
-
-            {/* White inner panel containing stats and progress */}
-            <div className="bg-card/80 sm:bg-card/90 backdrop-blur-md rounded-[1.5rem] sm:rounded-[2rem] p-4 sm:p-6 shadow-sm border border-white/60">
-              <div className="grid grid-cols-3 divide-x divide-slate-200/80 mb-5">
-                
-                <div className="py-1 pr-2 sm:pr-6">
-                  <p className="text-[11px] sm:text-[13px] font-semibold text-muted-foreground mb-1">Total Budget</p>
-                  <p className="text-[15px] sm:text-2xl font-bold text-foreground leading-none tracking-tight">{formatINR(totalFamilyBudget)}</p>
-                </div>
-                
-                <div className="py-1 px-3 sm:px-6">
-                  <p className="text-[11px] sm:text-[13px] font-semibold text-muted-foreground mb-1">Total Expenses</p>
-                  <p className="text-[15px] sm:text-2xl font-bold text-foreground leading-none tracking-tight">{formatINR(totalFamilySpent)}</p>
-                </div>
-
-                <div className="py-1 pl-3 sm:pl-6">
-                  <p className="text-[11px] sm:text-[13px] font-semibold text-muted-foreground mb-1">Remaining</p>
-                  <p className={`text-[15px] sm:text-2xl font-bold leading-none tracking-tight ${statusColor}`}>{formatINR(status.remaining)}</p>
-                </div>
+            {/* ===== Group info ===== */}
+            <SheetContent side="right" className="w-full overflow-y-auto border-0 bg-[#f4f5f8] p-0 sm:max-w-[420px] dark:bg-[#111113] [&>button:first-child]:hidden">
+              <SheetHeader className="sticky top-0 z-10 flex-row items-center gap-1 space-y-0 border-b border-black/[0.06] bg-white px-1.5 pt-[env(safe-area-inset-top)] text-left dark:border-white/[0.08] dark:bg-[#1c1c1e]">
+                <SheetClose asChild>
+                  <button type="button" aria-label="Back to chat" className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] active:scale-95 dark:text-white dark:hover:bg-white/10">
+                    <ArrowLeft className="size-[22px]" />
+                  </button>
+                </SheetClose>
+                <SheetTitle className="flex h-[60px] items-center text-[18px] font-semibold">Group info</SheetTitle>
+              </SheetHeader>
+              <div className="flex flex-col items-center bg-white px-6 pb-6 pt-8 text-center dark:bg-[#1c1c1e]">
+                <span className="grid size-24 place-items-center rounded-full bg-[#fbd5d5] text-[30px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]">
+                  {familyInitials}
+                </span>
+                <h2 className="mt-4 text-[22px] font-semibold tracking-tight">{family.familyName}</h2>
+                <p className="mt-1 text-[14px] text-muted-foreground">Family · {activeMembers.length} {activeMembers.length === 1 ? "member" : "members"}</p>
               </div>
 
-              {/* Progress Bar inside white panel */}
-              <div className="px-0.5 sm:px-1 pt-1">
-                <div className="h-3 w-full bg-[#e2f5ec] rounded-full overflow-hidden mb-2.5">
+              <div className="mt-2 bg-white px-5 py-5 dark:bg-[#1c1c1e]">
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px] font-semibold">Expense Contributions</p>
+                  <span className="text-[12px] text-muted-foreground">{selectedMonthLabel}</span>
+                </div>
+
+                {/* Family overview — combined figures (shown once) */}
+                <div className="mt-4 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[12px] text-muted-foreground">Total Expenses</p>
+                    <p key={totalFamilySpent} className="value-pop num origin-left truncate text-[26px] font-bold leading-tight tracking-tight">{formatINR(totalFamilySpent)}</p>
+                  </div>
+                  {status.percent < 100 ? (
+                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0a8a5f]/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]"><Leaf className="size-3" /> On Track</span>
+                  ) : (
+                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive"><AlertCircle className="size-3" /> Exceeded!</span>
+                  )}
+                </div>
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10">
                   <div
-                    className={`h-full ${status.state === 'exceeded' ? 'bg-destructive' : 'bg-emerald-600'} rounded-full transition-all duration-700 ease-out`}
+                    className={`h-full rounded-full ${status.state === 'exceeded' ? 'bg-destructive' : status.state === 'near' ? 'bg-chart-3' : 'bg-[#0a8a5f]'} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
                     style={{ width: `${Math.min(status.percent, 100)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] sm:text-[13px] font-semibold mt-1">
-                  <span className="text-foreground">{status.percent.toFixed(1)}% Used</span>
-                  {status.percent < 100 ? (
-                    <span className="text-emerald-700 flex items-center gap-1"><Leaf className="size-3 fill-emerald-700" /> On Track</span>
-                  ) : (
-                    <span className="text-destructive flex items-center gap-1"><AlertCircle className="size-3" /> Exceeded!</span>
-                  )}
+                <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f5f8] px-3 py-2.5 text-[12px] dark:bg-white/5">
+                  <div className="min-w-0">
+                    <p className="text-muted-foreground">Budget</p>
+                    <p className="num truncate text-[13.5px] font-semibold">{formatINR(totalFamilyBudget)}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-muted-foreground">Remaining</p>
+                    <p className={`num truncate text-[13.5px] font-semibold ${status.state === "exceeded" ? "text-destructive" : "text-[#0a8a5f]"}`}>{formatINR(status.remaining)}</p>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <p className="text-muted-foreground">Used</p>
+                    <p className="num text-[13.5px] font-semibold">{status.percent.toFixed(1)}%</p>
+                  </div>
                 </div>
-              </div>
-            </div>
-            
-            {pieData.length > 0 && (
-              <div className="mt-6 pt-6 border-t border-border">
-                <p className="text-sm font-semibold text-foreground mb-4 text-center">Expense Contributions</p>
-                <div className="h-[180px]">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={pieData}
-                        cx="50%"
-                        cy="50%"
-                        innerRadius={55}
-                        outerRadius={75}
-                        paddingAngle={5}
-                        dataKey="value"
-                        stroke="none"
-                      >
-                        {pieData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <Tooltip 
-                        formatter={(value: number) => formatINR(value)}
-                        contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)" }}
-                      />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
-                  {pieData.map((entry, index) => (
-                    <div key={index} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted px-2 py-1 rounded-md border border-border">
-                      <div className="size-2.5 rounded-full" style={{ backgroundColor: entry.color }} />
-                      {entry.name} ({(entry.value / totalFamilySpent * 100).toFixed(0)}%)
+
+                {pieData.length > 0 ? (
+                  <>
+                    <div className="relative mt-3 h-[170px]">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={pieData} cx="50%" cy="50%" innerRadius={56} outerRadius={74} paddingAngle={pieData.length > 1 ? 3 : 0} cornerRadius={pieData.length > 1 ? 8 : 0} dataKey="value" stroke="none">
+                            {pieData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value: number) => formatINR(value)}
+                            contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 24px rgb(0 0 0 / 0.12)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
+                        <Users className="size-5 text-muted-foreground/60" />
+                      </div>
                     </div>
-                  ))}
-                </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                      {pieData.map((entry, index) => (
+                        <div key={index} className="flex items-center gap-1.5 rounded-full bg-secondary/70 px-2.5 py-1 text-[12px] text-foreground/80 dark:bg-white/5">
+                          <div className="size-2 rounded-full" style={{ backgroundColor: entry.color }} />
+                          {entry.name} ({(entry.value / totalFamilySpent * 100).toFixed(0)}%)
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-4 text-center text-[12.5px] text-muted-foreground">No contributions yet in {selectedMonthLabel}.</p>
+                )}
+              </div>
+
+              <div className="mt-2 bg-white pb-2 dark:bg-[#1c1c1e]">
+                <p className="px-5 pb-1 pt-4 text-[13px] font-medium text-muted-foreground">{activeMembers.length} {activeMembers.length === 1 ? "member" : "members"}</p>
+                {isOwner && (
+                  <AddFamilyMemberDialog familyId={familyId} customTrigger={
+                    <button type="button" className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5">
+                      <span className="grid size-11 place-items-center rounded-full bg-[#0a8a5f] text-white">
+                        <UserPlus className="size-5" />
+                      </span>
+                      <span className="text-[15.5px] font-medium">Add member</span>
+                    </button>
+                  } />
+                )}
+                {activeMembers.map(member => (
+                  <Link
+                    key={member.userId}
+                    to="/family-budget/$familyId/member/$memberId"
+                    params={{ familyId, memberId: member.userId }}
+                    replace
+                    className="flex items-center gap-4 px-5 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5"
+                  >
+                    <Avatar name={memberName(member.userId)} photoURL={memberPhoto(member.userId)} size={44} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15.5px] font-medium">
+                        {member.userId === user?.uid ? "You" : memberName(member.userId)}
+                      </span>
+                      <span className="block truncate text-[13px] text-muted-foreground">Tap to view profile & expenses</span>
+                    </span>
+                    {member.role === "owner" ? (
+                      <span className="rounded-md bg-[#0a8a5f]/10 px-2 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]">Owner</span>
+                    ) : (
+                      <ChevronRight className="size-4 text-muted-foreground" />
+                    )}
+                  </Link>
+                ))}
+                {pendingIds.map(userId => (
+                  <div key={userId} className="flex items-center gap-4 px-5 py-3 opacity-60">
+                    <span className="rounded-full border border-dashed border-muted-foreground/50 p-[1px] grayscale">
+                      <Avatar name={memberName(userId)} photoURL={memberPhoto(userId)} size={42} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15.5px] font-medium text-muted-foreground">{memberName(userId)}</span>
+                      <span className="block text-[13px] text-muted-foreground">Invitation pending</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* Month */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label="Choose month" className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10">
+                <CalendarDays className="size-[21px]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-[320px] overflow-y-auto">
+              <DropdownMenuLabel>Month</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={selectedMonth} onValueChange={setSelectedMonth}>
+                {monthsList.map(m => (
+                  <DropdownMenuRadioItem key={m.key} value={m.key}>{m.label}</DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* More */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button type="button" aria-label="More options" className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10">
+                <MoreVertical className="size-[21px]" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-[220px]">
+              <DropdownMenuItem onClick={() => setInfoOpen(true)}>
+                <Users className="size-4" /> Group info
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setSearchOpen(true)}>
+                <Search className="size-4" /> Search
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Show expenses from</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={memberFilter} onValueChange={setMemberFilter}>
+                <DropdownMenuRadioItem value="all">All Members</DropdownMenuRadioItem>
+                {activeMembers.map(m => (
+                  <DropdownMenuRadioItem key={m.userId} value={m.userId}>
+                    {m.userId === user?.uid ? "You" : memberName(m.userId)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </header>
+
+        {/* Search bar (WhatsApp style) */}
+        {searchOpen && (
+          <div className="relative z-10 flex shrink-0 items-center gap-2 border-b border-black/[0.06] bg-white px-3 py-2 dark:border-white/[0.08] dark:bg-[#1c1c1e]">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <Input
+              autoFocus
+              placeholder="Search expenses..."
+              className="h-9 border-0 bg-transparent px-1 text-[15px] shadow-none focus-visible:ring-0"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
+              className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-black/[0.05]"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+
+        {/* ===== Conversation ===== */}
+        <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {/* faint doodle wallpaper */}
+          <div
+            aria-hidden
+            className="pointer-events-none fixed inset-0 opacity-[0.05] dark:opacity-[0.07] md:left-[248px]"
+            style={{
+              backgroundImage:
+                "radial-gradient(circle at 20px 20px, currentColor 1.4px, transparent 1.6px), radial-gradient(circle at 60px 50px, currentColor 1px, transparent 1.2px)",
+              backgroundSize: "80px 80px",
+            }}
+          />
+          <div className="relative mx-auto w-full max-w-[860px] px-3 pb-6 pt-3 md:px-8">
+            {(searchQuery.trim() || memberFilter !== "all") && (
+              <div className="mb-3 flex justify-center">
+                <span className="rounded-lg bg-[#fff6d6] px-3 py-1 text-center text-[12px] text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
+                  Showing {memberFilter !== "all" ? `${memberFilter === user?.uid ? "your" : `${memberName(memberFilter)}'s`} expenses` : "matching expenses"}
+                  {searchQuery.trim() ? ` for “${searchQuery.trim()}”` : ""}
+                </span>
               </div>
             )}
-          </CardContent>
-        </Card>
 
-        {/* FAMILY MEMBERS */}
-        <div>
-          <div className="flex items-center justify-between mb-4 px-1">
-            <h2 className="text-xl font-bold text-foreground">Family Members</h2>
-            <Button variant="ghost" className="text-muted-foreground font-medium p-0 h-auto hover:bg-transparent">See All <ChevronRight className="ml-1 size-4" /></Button>
-          </div>
-          <div className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 px-1 scrollbar-hide">
-            {activeMembers.map(member => {
-              const u = usersInfo.find(ui => ui["uid"] === member.userId);
-              const isOwnerRole = member.role === "owner";
-              return (
-                <Link 
-                  key={member.userId} 
-                  to="/family-budget/$familyId/member/$memberId"
-                  params={{ familyId, memberId: member.userId }}
-                  className="flex flex-col items-center flex-shrink-0 gap-1.5"
-                >
-                  <div className={`rounded-full p-[3px] border-2 ${isOwnerRole ? 'border-emerald-500' : 'border-[#e1e7fa]'}`}>
-                    <Avatar name={u?.["username"] || "User"} photoURL={u?.["photoURL"]} size={68} />
-                  </div>
-                  <p className="font-bold text-foreground text-[15px]">{u?.["username"] || "Member"}</p>
-                  <div className={`px-3 py-[2px] rounded-full text-[11px] font-medium ${isOwnerRole ? 'bg-[#d1fae5] text-emerald-700' : 'bg-[#eff3ff] text-[#4f649a]'}`}>
-                    {member.role === "owner" ? "Owner" : "Member"}
-                  </div>
-                </Link>
-              );
-            })}
-
-            {(family.pendingMemberIds as string[] || []).map(userId => {
-              const u = usersInfo.find(ui => ui["uid"] === userId);
-              return (
-                <div key={userId} className="flex flex-col items-center flex-shrink-0 gap-1.5 opacity-60 grayscale-[0.5]">
-                  <div className="rounded-full p-[3px] border-2 border-dashed border-muted-foreground/30">
-                    <Avatar name={u?.["username"] || "User"} photoURL={u?.["photoURL"]} size={68} />
-                  </div>
-                  <p className="font-bold text-muted-foreground text-[15px]">{u?.["username"] || "Member"}</p>
-                  <div className="px-3 py-[2px] rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
-                    Pending
-                  </div>
+            {expensesLoading ? (
+              <div className="py-10 text-center text-[13px] text-muted-foreground">Loading expenses…</div>
+            ) : chatMessages.length === 0 ? (
+              <div className="flex justify-center py-8">
+                <div className="max-w-[300px] rounded-xl bg-[#fff6d6] px-4 py-3 text-center text-[12.5px] leading-snug text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
+                  <Lock className="mb-1 inline size-3.5" /> No expenses found for {selectedMonthLabel}. Tap “Add Family Expense” to share the first one with your family.
                 </div>
-              );
-            })}
-            
-            {/* Add Member Button (dashed circle) */}
-            {isOwner && (
-              <div className="flex flex-col items-center flex-shrink-0 gap-1.5 justify-start">
-                <AddFamilyMemberDialog familyId={familyId} customTrigger={
-                  <button className="rounded-full h-[78px] w-[78px] border-2 border-dashed border-[#e1e7fa] flex items-center justify-center bg-transparent mt-0.5">
-                    <div className="h-12 w-12 rounded-full bg-[#eff3ff] flex items-center justify-center">
-                      <Plus className="size-6 text-[#4f649a]" strokeWidth={2.5} />
-                    </div>
-                  </button>
-                } />
-                <p className="font-semibold text-[#4f649a] text-[15px] mt-0.5">Add</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* FAMILY EXPENSES */}
-        <div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-foreground">Family Expenses</h2>
-              <div className="md:hidden">
-                {/* Mobile spacing adjustment if needed */}
-              </div>
-              <div className="hidden md:block">
-                <AddFamilyExpenseDialog 
-                  familyId={familyId} 
-                  customTrigger={
-                    <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white ml-4">
-                      <Plus className="mr-1.5 size-4" /> Add Expense
-                    </Button>
-                  }
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Select value={memberFilter} onValueChange={setMemberFilter}>
-                <SelectTrigger className="w-[140px] h-9 bg-card border-border">
-                  <SelectValue placeholder="All Members" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Members</SelectItem>
-                  {activeMembers.map(m => {
-                    const u = usersInfo.find(ui => ui["uid"] === m.userId);
-                    return <SelectItem key={m.userId} value={m.userId}>{u?.["username"] || "Member"}</SelectItem>;
-                  })}
-                </SelectContent>
-              </Select>
-              <div className="relative flex-1 sm:w-48">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search..." 
-                  className="pl-8 h-9 bg-card border-border" 
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-          
-          <div className="space-y-3">
-            {filteredExpenses.length === 0 ? (
-              <div className="text-center py-10 bg-card rounded-xl border border-border shadow-sm">
-                <p className="text-muted-foreground">No expenses found.</p>
               </div>
             ) : (
-              filteredExpenses.map((exp) => {
+              chatMessages.map((exp, idx) => {
+                const prev = chatMessages[idx - 1];
+                const next = chatMessages[idx + 1];
+                const showDay = !prev || prev.date !== exp.date;
+                const mine = exp.addedBy === user?.uid;
+                const firstOfRun = showDay || prev?.addedBy !== exp.addedBy;
+                const lastOfRun = !next || next.addedBy !== exp.addedBy || next.date !== exp.date;
                 const meta = categoryMeta(exp.category);
-                const u = usersInfo.find(ui => ui["uid"] === exp.addedBy);
+                const who = memberName(exp.addedBy);
                 return (
-                  <FamilyExpenseDetailsDialog key={exp.id} expense={exp} username={u?.["username"] || "Member"}>
-                    <div className="flex items-center justify-between p-4 bg-card rounded-xl shadow-sm border border-border hover:border-emerald-200 hover:shadow-md transition-all">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted border border-border group-hover:bg-emerald-50">
-                          <meta.icon className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold text-foreground">{exp.title}</p>
-                          <p className="text-xs font-medium text-muted-foreground">
-                            {exp.category} • {formatDisplayDate(exp.date)}
-                          </p>
-                          <p className="text-[11px] font-medium text-emerald-600 mt-0.5">
-                            Added by {u?.["username"] || "Member"}
-                          </p>
-                        </div>
+                  <div key={exp.id}>
+                    {showDay && (
+                      <div className="sticky top-2 z-10 my-3 flex justify-center">
+                        <span className="rounded-lg bg-[#e1e4ea] px-3 py-1 text-[12px] font-medium text-[#54585f] shadow-[0_1px_1px_rgb(0_0_0/0.05)] dark:bg-[#2c2c2e] dark:text-[#c7c7cc]">
+                          {dayLabel(exp.date)}
+                        </span>
                       </div>
-                      <p className="font-semibold sm:font-bold text-foreground text-right">{formatINR(exp.amount)}</p>
+                    )}
+                    <div className={`flex items-end gap-2 ${mine ? "justify-end" : "justify-start"} ${firstOfRun ? "mt-3" : "mt-1"}`}>
+                      {!mine && (
+                        <span className="w-8 shrink-0">
+                          {lastOfRun && <Avatar name={who} photoURL={memberPhoto(exp.addedBy)} size={32} />}
+                        </span>
+                      )}
+                      <div className="max-w-[78%] sm:max-w-[340px]">
+                        <FamilyExpenseDetailsDialog expense={exp} username={who}>
+                          <div
+                            className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale] duration-200 active:scale-[0.98] ${
+                              mine
+                                ? `bg-[#e4effd] dark:bg-[#1e3352] ${firstOfRun ? "rounded-[18px] rounded-tr-[4px]" : "rounded-[18px]"}`
+                                : `bg-white dark:bg-[#1c1c1e] ${firstOfRun ? "rounded-[18px] rounded-tl-[4px]" : "rounded-[18px]"}`
+                            }`}
+                          >
+                            {/* stamp watermark */}
+                            <span aria-hidden className="pointer-events-none absolute -bottom-3 -right-4 grid size-[78px] rotate-[-18deg] place-items-center rounded-full border-2 border-dashed border-[#1d4ed8]/15 opacity-80">
+                              <img src="/logo.png" alt="" className="size-7 object-contain opacity-25 grayscale" />
+                            </span>
+                            <div className="relative px-4 pb-2 pt-3">
+                              {!mine && firstOfRun && (
+                                <p className="mb-1 truncate text-[13px] font-semibold" style={{ color: nameColor(exp.addedBy) }}>{who}</p>
+                              )}
+                              <div className="flex items-center gap-2">
+                                <p className="num flex items-start text-[#1d1d1f] dark:text-white">
+                                  <span className="mt-1 text-[16px] font-medium">₹</span>
+                                  <span className="text-[34px] font-semibold leading-none tracking-tight">{Number(exp.amount).toLocaleString("en-IN")}</span>
+                                </p>
+                                <BadgeCheck className="size-6 shrink-0 fill-[#22b573] text-white" />
+                              </div>
+                              <p className="mt-1.5 truncate text-[15px] text-[#1d1d1f] dark:text-white/90">
+                                {mine ? "Paid by you" : "Paid"} · {exp.title}
+                              </p>
+                              <div className="mt-2 flex items-center justify-between gap-3">
+                                <span
+                                  className="inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                  style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 14%, transparent)`, color: meta.color }}
+                                >
+                                  <meta.icon className="size-3 shrink-0" />
+                                  <span className="truncate">{exp.category}</span>
+                                </span>
+                                <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
+                                  {exp.imageUrl && <Paperclip className="size-3" />}
+                                  {timeLabel(exp.createdAt?.seconds)}
+                                  {mine && <CheckCheck className="size-3.5 text-[#34b7f1]" />}
+                                </span>
+                              </div>
+                            </div>
+                            {/* Paytm-style edge */}
+                            <div className="h-[5px] bg-gradient-to-r from-[#00b9f5] via-[#1e88e5] to-[#002970]" />
+                          </div>
+                        </FamilyExpenseDetailsDialog>
+                      </div>
                     </div>
-                  </FamilyExpenseDetailsDialog>
+                  </div>
                 );
               })
             )}
           </div>
         </div>
 
+        {/* ===== Composer ===== */}
+        <div className="relative z-20 shrink-0 bg-gradient-to-t from-[#eef0f4] via-[#eef0f4] to-[#eef0f4]/0 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2 dark:from-[#0b0b0d] dark:via-[#0b0b0d] dark:to-transparent">
+          <div className="mx-auto max-w-[860px] md:px-5">
+            <AddFamilyExpenseDialog
+              familyId={familyId}
+              customTrigger={
+                <button
+                  type="button"
+                  className="flex h-[56px] w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#1546a8] to-[#0b3489] text-[17px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(11_52_137/0.7)] transition-[scale,filter] duration-200 hover:brightness-110 active:scale-[0.98]"
+                >
+                  <ShieldCheck className="size-5" />
+                  Add Family Expense
+                </button>
+              }
+            />
+          </div>
+        </div>
       </div>
-      
-      {/* Floating Add Family Expense Button (Mobile) */}
-      <div className="fixed right-5 bottom-28 z-50 md:hidden pointer-events-auto">
-        <AddFamilyExpenseDialog 
-          familyId={familyId} 
-          customTrigger={
-            <button className="flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition-transform active:scale-95 hover:bg-emerald-700">
-              <Plus className="size-6" />
-            </button>
-          } 
-        />
-      </div>
-      
-      {/* Desktop Add Family Expense Button (Added to header) */}
     </AppShell>
   );
 }

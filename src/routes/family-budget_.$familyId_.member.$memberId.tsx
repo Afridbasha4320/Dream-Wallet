@@ -59,7 +59,7 @@ function MemberProfileRoute() {
   if (familyLoading) {
     return (
       <AppShell>
-        <div className="py-12 text-center text-muted-foreground">Loading member profile...</div>
+        <div className="fade-in py-12 text-center text-muted-foreground animate-pulse">Loading member profile...</div>
       </AppShell>
     );
   }
@@ -67,7 +67,7 @@ function MemberProfileRoute() {
   if (!family || !memberInfo || !userInfo) {
     return (
       <AppShell>
-        <div className="py-12 text-center text-destructive">Member not found in this family.</div>
+        <div className="fade-in py-12 text-center text-destructive">Member not found in this family.</div>
       </AppShell>
     );
   }
@@ -101,132 +101,143 @@ function MemberProfileRoute() {
 
   return (
     <AppShell>
-      <div className="space-y-6">
-        <div className="flex items-center gap-2">
-          <BackButton fallback={`/family-budget/${familyId}`} className="h-8 w-8 -ml-2" />
+      <div className="stagger space-y-7 pb-8 md:mx-auto md:max-w-[980px] md:space-y-14 md:pt-4 md:pb-24">
+        <div className="flex items-center gap-2 pt-1">
+          <BackButton fallback={`/family-budget/${familyId}`} className="h-10 w-10 shrink-0 bg-secondary hover:bg-secondary/80" />
           <div className="flex-1" />
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger className="w-[180px] bg-card h-9 shadow-sm border-border">
-              <Calendar className="mr-2 size-4 text-muted-foreground" />
-              <SelectValue />
+            <SelectTrigger className="chip h-10 w-auto min-w-[172px] gap-2 rounded-full border-0 px-4 text-[15px] shadow-none focus:border-0 data-[state=open]:bg-foreground data-[state=open]:text-background">
+              <div className="flex min-w-0 items-center gap-2 overflow-hidden">
+                <Calendar className="size-4 shrink-0 opacity-60" />
+                <SelectValue className="truncate" />
+              </div>
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="rounded-2xl p-1">
               {monthsList.map(m => (
-                <SelectItem key={m.key} value={m.key}>{m.label}</SelectItem>
+                <SelectItem key={m.key} value={m.key} className="min-h-10 rounded-xl text-[15px]">{m.label}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
 
-        <div className="flex items-center gap-4 bg-card p-5 rounded-2xl shadow-sm border border-border">
-          <Avatar name={userInfo["username"] || "User"} photoURL={userInfo["photoURL"]} size={64} />
-          <div className="flex-1">
-            <h1 className="text-xl font-bold text-foreground">{userInfo["username"]}</h1>
-            <p className="text-sm font-medium text-emerald-600 uppercase tracking-wider">{memberInfo.role}</p>
+        {/* Person-centric profile header (contact card) */}
+        <div className="flex flex-col items-center text-center md:pt-6">
+          <div className="pop-in rounded-full bg-card p-1 shadow-[var(--shadow-card)] md:mb-4 md:scale-[1.3]">
+            <Avatar name={userInfo["username"] || "User"} photoURL={userInfo["photoURL"]} size={92} />
+          </div>
+          <div className="mt-4 min-w-0 max-w-full">
+            <h1 className="truncate text-[28px] leading-tight font-semibold tracking-tight md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">{userInfo["username"]}</h1>
+            <p className="mt-1.5 inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] md:mt-4 md:px-4 md:py-1 md:text-[15px] font-medium text-muted-foreground capitalize">{memberInfo.role}</p>
           </div>
           {isMe && (
             <SetFamilyMemberBudgetDialog familyId={familyId} month={selectedMonth} currentBudget={memberBudgetAmount} />
           )}
         </div>
 
-        <Card className="border-0 shadow-sm overflow-hidden bg-card">
-          <div className="p-6 pb-0">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-foreground">{selectedMonthLabel} Overview</h2>
+        {/* Budget meter — the screen's light hero */}
+        <section className="hero-card p-5 xs:p-6 md:rounded-[36px] md:p-12 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="truncate text-[15px] font-semibold tracking-tight md:text-[28px]">{selectedMonthLabel} Overview</h2>
+            <p className="num shrink-0 rounded-full bg-secondary/70 px-2.5 py-0.5 text-[13px] md:px-4 md:py-1.5 md:text-[15px] font-medium dark:bg-white/5">
+              {status.percent.toFixed(1)}% <span className="font-normal text-muted-foreground">Used</span>
+            </p>
+          </div>
+
+          <div className="mt-6 md:mt-12">
+            <p className="text-[13px] text-muted-foreground md:text-[17px]">Remaining</p>
+            <p className={`num mt-1 truncate text-[38px] leading-none font-bold tracking-tight xs:text-[42px] md:mt-2 md:text-[64px] lg:text-[72px] ${status.state === "exceeded" ? "text-destructive" : "text-foreground"}`}>{formatINR(status.remaining)}</p>
+          </div>
+
+          <div className="mt-5 h-2 w-full overflow-hidden md:mt-10 md:h-2.5 rounded-full bg-foreground/[0.07] dark:bg-white/10">
+            <div
+              className={`h-full rounded-full ${status.state === "exceeded" ? "bg-destructive" : status.state === "near" ? "bg-chart-3" : "bg-primary"} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+              style={{ width: `${Math.min(status.percent, 100)}%` }}
+            />
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-2 md:mt-8 md:gap-3">
+            <div className="min-w-0 rounded-2xl bg-secondary/70 px-4 py-3 dark:bg-white/5 md:rounded-[22px] md:px-6 md:py-5">
+              <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground md:text-[14px]">
+                <Target className="size-3.5 text-primary" /> My Budget
+              </p>
+              <p className="num mt-0.5 truncate text-[17px] font-semibold md:mt-1 md:text-[28px]">{formatINR(memberBudgetAmount)}</p>
+            </div>
+            <div className="min-w-0 rounded-2xl bg-secondary/70 px-4 py-3 dark:bg-white/5 md:rounded-[22px] md:px-6 md:py-5">
+              <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground md:text-[14px]">
+                <ArrowDownCircle className="size-3.5 text-chart-3" /> Total Spent
+              </p>
+              <p key={totalSpent} className="value-pop num mt-0.5 origin-left truncate text-[17px] font-semibold md:mt-1 md:text-[28px]">{formatINR(totalSpent)}</p>
             </div>
           </div>
-          <CardContent className="p-6">
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="p-4 rounded-xl bg-muted border border-border">
-                <p className="text-sm text-muted-foreground font-medium flex items-center gap-1.5 mb-1">
-                  <Target className="size-4" /> My Budget
-                </p>
-                <p className="text-2xl font-semibold sm:font-bold text-foreground">{formatINR(memberBudgetAmount)}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-muted border border-border">
-                <p className="text-sm text-muted-foreground font-medium flex items-center gap-1.5 mb-1">
-                  <ArrowDownCircle className="size-4" /> Total Spent
-                </p>
-                <p className="text-2xl font-semibold sm:font-bold text-foreground">{formatINR(totalSpent)}</p>
-              </div>
-            </div>
 
-            <div>
-              <div className="flex items-end justify-between mb-2">
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Remaining</p>
-                  <p className={`text-2xl font-semibold sm:font-bold ${statusColor}`}>{formatINR(status.remaining)}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold sm:font-bold text-foreground">{status.percent.toFixed(1)}%</p>
-                  <p className="text-xs text-muted-foreground uppercase font-medium">Used</p>
-                </div>
-              </div>
-              <div className="h-2.5 w-full bg-muted rounded-full overflow-hidden">
-                <div
-                  className={`h-full ${statusBg} rounded-full transition-all duration-500 ease-out`}
-                  style={{ width: `${Math.min(status.percent, 100)}%` }}
-                />
-              </div>
-              {status.percent >= 100 && (
-                <div className="mt-3 flex items-start gap-2 text-sm text-destructive bg-destructive/10 p-3 rounded-lg border border-destructive/20">
-                  <Info className="size-4 mt-0.5 shrink-0" />
-                  <p>Budget exceeded by {formatINR(totalSpent - memberBudgetAmount)}</p>
-                </div>
-              )}
+          {status.percent >= 100 && (
+            <div className="slide-down mt-4 flex items-start gap-2 rounded-2xl bg-destructive/10 p-3 text-[13px] font-medium text-destructive">
+              <Info className="mt-0.5 size-4 shrink-0" />
+              <p>Budget exceeded by {formatINR(totalSpent - memberBudgetAmount)}</p>
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </section>
 
-        <div>
-          <div className="flex items-center justify-between mb-3 ml-1">
-            <h2 className="text-lg font-semibold text-foreground">{userInfo["username"]}'s Expenses</h2>
+        {/* Personal timeline */}
+        <section>
+          <div className="mb-2.5 flex items-center justify-between gap-3 px-1 md:mb-6">
+            <h2 className="section-title min-w-0 truncate md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">{userInfo["username"]}'s Expenses</h2>
+            <Calendar className="size-4 shrink-0 text-muted-foreground" />
           </div>
-          
+
           {monthExpenses.length === 0 ? (
-            <div className="text-center py-10 bg-card rounded-xl border border-border shadow-sm">
-              <p className="text-muted-foreground">No expenses added by {userInfo["username"]} for this month.</p>
+            <div className="fade-in surface flex flex-col items-center justify-center px-6 py-10 text-center md:rounded-[28px] md:py-20">
+              <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+                <ArrowDownCircle className="size-6 stroke-[1.8]" />
+              </div>
+              <p className="max-w-[260px] text-[15px] text-muted-foreground">No expenses added by {userInfo["username"]} for this month.</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="surface relative p-1.5 md:rounded-[28px] md:p-3">
+              <span aria-hidden className="pointer-events-none absolute top-9 bottom-9 left-[36px] w-px bg-border md:top-12 md:bottom-12 md:left-[48px]" />
+              <div className="stagger">
               {monthExpenses.map((exp) => {
                 const meta = categoryMeta(exp.category);
                 return (
                   <FamilyExpenseDetailsDialog key={exp.id} expense={exp} username={userInfo["username"] || "Member"}>
-                    <div className="flex items-center justify-between p-4 bg-card rounded-xl shadow-sm border border-border hover:border-emerald-200 hover:shadow-md transition-all">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted border border-border group-hover:bg-emerald-50">
-                          <meta.icon className="h-5 w-5 text-muted-foreground" />
-                        </div>
-                        <div className="text-left">
-                          <p className="font-semibold text-foreground">{exp.title}</p>
-                          <p className="text-xs font-medium text-muted-foreground">
-                            {exp.category} • {formatDisplayDate(exp.date)}
-                          </p>
-                          <p className="text-[11px] font-medium text-emerald-600 mt-0.5">
-                            Added by {userInfo["username"]}
-                          </p>
+                    <div className="flex min-h-[64px] items-center gap-3 px-2.5 py-2.5 md:min-h-[80px] md:gap-4 md:px-4">
+                      <div className="relative z-[1] shrink-0 rounded-xl bg-card">
+                        <div
+                          className="grid size-10 place-items-center rounded-xl"
+                          style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 14%, transparent)`, color: meta.color }}
+                        >
+                          <meta.icon className="size-[18px]" />
                         </div>
                       </div>
-                      <p className="font-semibold sm:font-bold text-foreground text-right">{formatINR(exp.amount)}</p>
+                      <div className="min-w-0 flex-1 text-left">
+                        <p className="truncate text-[15px] font-medium tracking-tight text-foreground md:text-[17px]">{exp.title}</p>
+                        <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+                          {exp.category} • {formatDisplayDate(exp.date)}
+                        </p>
+                        <p className="mt-0.5 truncate text-[12px] text-primary">
+                          Added by {userInfo["username"]}
+                        </p>
+                      </div>
+                      <p className="num shrink-0 text-right text-[15px] font-semibold text-foreground md:text-[19px]">{formatINR(exp.amount)}</p>
                     </div>
                   </FamilyExpenseDetailsDialog>
                 );
               })}
+              </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
       {/* Floating Add Family Expense Button (Mobile) */}
       {isMe && (
-        <div className="fixed right-5 bottom-28 z-50 md:hidden pointer-events-auto">
-          <AddFamilyExpenseDialog 
-            familyId={familyId} 
+        <div className="pop-in pointer-events-auto fixed right-5 bottom-28 z-50 md:hidden">
+          <AddFamilyExpenseDialog
+            familyId={familyId}
             customTrigger={
-              <button className="flex size-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition-transform active:scale-95">
-                <Plus className="size-6" />
+              <button className="group grid size-14 place-items-center rounded-full bg-card text-primary shadow-[0_2px_6px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.22)] ring-1 ring-black/[0.04] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90 dark:bg-secondary dark:ring-white/10">
+                <Plus className="size-6 stroke-[2.4] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-90" />
               </button>
-            } 
+            }
           />
         </div>
       )}

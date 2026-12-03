@@ -1,0 +1,775 @@
+import { useState, useRef, type ReactNode } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  ArrowLeft,
+  Tag,
+  Calendar,
+  LayoutGrid,
+  CreditCard,
+  Landmark,
+  UploadCloud,
+  Check,
+  ChevronRight,
+  X,
+  Loader2,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { toast } from "sonner";
+import { format } from "date-fns";
+
+import { CATEGORIES } from "@/lib/expense-utils";
+import { optimizedImage } from "@/lib/cloudinary";
+
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+/**
+ * The one expense form used across the app (Add Expense, Add Budget Expense,
+ * Edit Expense). It only renders the form and collects values — saving is done
+ * by the page that uses it, so each flow keeps its own data behaviour.
+ */
+
+export const expenseFormSchema = z.object({
+  title: z.string().min(2, "Expense name must be at least 2 characters").max(60, "Name is too long"),
+  amount: z.coerce.number().positive("Amount must be greater than 0"),
+  category: z.string().min(1, "Please select a category"),
+  customCategory: z.string().max(30, "Custom category name is too long").optional(),
+  date: z.string().min(1, "Please select a date"),
+  paymentType: z.string(),
+  upiApp: z.string(),
+  customUpiApp: z.string().max(50, "App name is too long").optional(),
+  description: z.string().max(200, "Notes cannot exceed 200 characters").optional(),
+  isBudgetExpense: z.boolean(),
+});
+
+export type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
+
+export const PAYMENT_METHODS = [
+  { id: "UPI", label: "UPI", image: "/payment-icons/upi.png" },
+  { id: "Cash", label: "Cash", image: "/payment-icons/cash.png" },
+  { id: "Debit Card", label: "Debit Card", icon: CreditCard },
+  { id: "Credit Card", label: "Credit Card", icon: CreditCard },
+  { id: "Bank Transfer", label: "Bank Transfer", icon: Landmark },
+] as const;
+
+export const UPI_APPS = [
+  { id: "PhonePe", label: "PhonePe", image: "/payment-icons/phonepe.png" },
+  { id: "Google Pay", label: "GPay", image: "/payment-icons/gpay.png" },
+  { id: "Paytm", label: "Paytm", image: "/payment-icons/paytm.png" },
+  { id: "CRED", label: "CRED", image: "/payment-icons/cred.png" },
+  { id: "BHIM", label: "BHIM", image: "/payment-icons/bhim.png" },
+  { id: "Amazon Pay", label: "Amazon Pay", image: "/payment-icons/amazonpay.png" },
+  { id: "FamPay", label: "FamPay", image: "/payment-icons/fampay.png" },
+  { id: "MobiKwik", label: "MobiKwik", image: "/payment-icons/mobikwik.png" },
+  { id: "Others", label: "Others", image: "/payment-icons/upi.png" },
+] as const;
+
+export type ExpenseFormSubmitExtras = {
+  /** newly picked receipt file, if any */
+  file: File | null;
+  /** true when an existing receipt was removed (edit mode) */
+  imageRemoved: boolean;
+};
+
+export function ExpenseForm({
+  titlePrefix,
+  titleAccent,
+  subtitle,
+  defaultValues,
+  existingImageUrl = null,
+  submitLabel,
+  pendingLabel,
+  isPending,
+  uploadProgress,
+  onBack,
+  onSubmit: onValidSubmit,
+  onDelete,
+  deletePending = false,
+}: {
+  titlePrefix: string;
+  titleAccent: string;
+  subtitle?: ReactNode;
+  defaultValues: ExpenseFormValues;
+  existingImageUrl?: string | null;
+  submitLabel: string;
+  pendingLabel: string;
+  isPending: boolean;
+  uploadProgress: number;
+  onBack: () => void;
+  onSubmit: (values: ExpenseFormValues, extras: ExpenseFormSubmitExtras) => void;
+  onDelete?: () => void;
+  deletePending?: boolean;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(existingImageUrl);
+  const [imageRemoved, setImageRemoved] = useState(false);
+
+  const [showCategoryDialog, setShowCategoryDialog] = useState(false);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [showCustomInput, setShowCustomInput] = useState(false);
+
+  const form = useForm<ExpenseFormValues>({
+    resolver: zodResolver(expenseFormSchema),
+    defaultValues,
+  });
+
+  const selectedCategory = form.watch("category");
+  const selectedPaymentType = form.watch("paymentType");
+  const selectedUpiApp = form.watch("upiApp");
+  const notesValue = form.watch("description") || "";
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = e.target.files?.[0];
+    if (selected) {
+      if (selected.size > 5 * 1024 * 1024) {
+        toast.error("Image must be less than 5MB");
+        return;
+      }
+      setFile(selected);
+      const url = URL.createObjectURL(selected);
+      setPreview(url);
+      setImageRemoved(false);
+    }
+  };
+
+  const clearImage = () => {
+    setFile(null);
+    setPreview(null);
+    if (existingImageUrl) setImageRemoved(true);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  function onSubmit(values: ExpenseFormValues) {
+    if (values.category === "Other" && !values.customCategory?.trim()) {
+      form.setError("customCategory", {
+        type: "manual",
+        message: "Please enter custom category name",
+      });
+      setShowCategoryDialog(true);
+      return;
+    }
+    onValidSubmit(values, { file, imageRemoved });
+  }
+
+  const filteredCategories = CATEGORIES.filter((c) =>
+    c.name.toLowerCase().includes(categorySearch.toLowerCase())
+  );
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col font-sans select-none">
+      {/* ========================================================================= */}
+      {/* TOP BAR: [← Back]  [Logo Dream Pocket]  [spacer]                          */}
+      {/* ========================================================================= */}
+      <div className="slide-down mx-auto flex w-full max-w-xl items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] pb-2 md:max-w-[980px] md:px-6 md:pt-10">
+        <button
+          type="button"
+          onClick={onBack}
+          className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
+          aria-label="Back"
+        >
+          <ArrowLeft className="size-5" />
+        </button>
+
+        {/* Logo: Logo PNG + Dream Pocket */}
+        <div className="flex items-center gap-2">
+          <img
+            src="/logo.png"
+            alt="Dream Pocket"
+            className="size-7 object-contain shrink-0"
+          />
+          <span className="text-[15px] font-semibold tracking-tight text-foreground">
+            Dream Pocket
+          </span>
+        </div>
+
+        {/* Right slot: delete (edit mode) or spacer for centered alignment */}
+        {onDelete ? (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                type="button"
+                aria-label="Delete expense"
+                className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-destructive transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
+              >
+                <Trash2 className="size-[18px]" />
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="rounded-[1.75rem] border-0">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-[19px] font-semibold tracking-tight">Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This action cannot be undone. This will permanently delete your expense and remove
+                  it from your budget calculations.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="h-11 rounded-full border-0 bg-secondary shadow-none hover:bg-secondary/80">Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => onDelete()}
+                  className="h-11 rounded-full bg-destructive text-white shadow-none hover:bg-destructive/90"
+                >
+                  {deletePending ? <Loader2 className="size-4 animate-spin" /> : "Delete Expense"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        ) : (
+          <div className="size-10 pointer-events-none" />
+        )}
+      </div>
+
+      {/* ========================================================================= */}
+      {/* LARGE TITLE                                                               */}
+      {/* ========================================================================= */}
+      <div className="slide-down mx-auto w-full max-w-xl px-4 pt-4 pb-4 md:max-w-[980px] md:px-6 md:pt-12 md:pb-12 md:text-center">
+        <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-foreground md:text-[48px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[56px]">
+          {titlePrefix} <span className="text-primary">{titleAccent}</span>
+        </h1>
+        {subtitle && (
+          <p className="eyebrow mt-0.5 md:mt-3 md:text-[21px] md:leading-[1.38]">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      {/* ========================================================================= */}
+      {/* FORM BODY: amount-first hero, then grouped fields                         */}
+      {/* ========================================================================= */}
+      <div className="flex-1 mx-auto w-full max-w-xl px-4 pb-2 md:max-w-[680px] md:px-6 md:pb-24">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="stagger space-y-6 md:space-y-8">
+          {/* 1. AMOUNT HERO with date */}
+          <div className="hero-card p-5 xs:p-6 md:rounded-[36px] md:p-10 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
+            {/* Amount */}
+            <div className="group min-w-0">
+              <div className="flex items-center gap-2">
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-card/80 text-[15px] font-semibold text-primary shadow-[var(--shadow-card)]">
+                  ₹
+                </div>
+                <label className="flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
+                  Amount <span className="text-destructive">*</span>
+                </label>
+              </div>
+              <input
+                type="number"
+                step="0.01"
+                placeholder="₹ 0.00"
+                {...form.register("amount")}
+                className="num mt-4 block w-full min-w-0 bg-transparent text-[44px] font-semibold leading-none tracking-tight text-foreground caret-primary outline-none placeholder:text-muted-foreground/35 xs:text-[48px] md:mt-6 md:text-[64px]"
+              />
+              {form.formState.errors.amount && (
+                <p className="mt-2 text-[13px] text-destructive">
+                  {form.formState.errors.amount.message}
+                </p>
+              )}
+            </div>
+
+            {/* Date */}
+            <div className="group mt-5 flex min-w-0 items-center justify-between gap-3 border-t border-foreground/[0.08] pt-4">
+              <label className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-muted-foreground">
+                Date <span className="text-destructive">*</span>
+              </label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="inline-flex h-10 min-w-0 cursor-pointer items-center gap-2 rounded-full bg-secondary/70 px-4 text-[15px] font-medium text-foreground transition-[background-color,color,scale] duration-200 hover:bg-secondary active:scale-[0.98] data-[state=open]:bg-foreground data-[state=open]:text-background dark:bg-white/5"
+                  >
+                    <Calendar className="size-4 shrink-0 opacity-70" />
+                    <span className="truncate">
+                      {form.watch("date")
+                        ? format(new Date(form.watch("date")), "dd MMM yyyy")
+                        : "Select date"}
+                    </span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto rounded-2xl border-0 p-0 shadow-[var(--shadow-soft)]" align="end">
+                  <CalendarComponent
+                    mode="single"
+                    captionLayout="dropdown"
+                    startMonth={new Date(2000, 0)}
+                    endMonth={new Date(2035, 11)}
+                    selected={form.watch("date") ? new Date(form.watch("date")) : undefined}
+                    onSelect={(d) => form.setValue("date", d ? format(d, "yyyy-MM-dd") : "")}
+                    disabled={(d) => d > new Date("2035-12-31") || d < new Date("1990-01-01")}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
+
+          {/* 2 + 3. Name & Category — inset-grouped list */}
+          <div className="group-list md:rounded-[28px]">
+            {/* 2. Expense Name */}
+            <div className="flex items-start gap-3 px-4 py-3 transition-colors duration-200 focus-within:bg-primary/[0.03]">
+              <div className="mt-1 grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-foreground/70">
+                <Tag className="size-[18px] -rotate-45" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <label className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                  Expense Name <span className="text-destructive">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g., Lunch at Restaurant"
+                  {...form.register("title")}
+                  className="h-8 w-full bg-transparent text-[17px] font-medium text-foreground caret-primary outline-none placeholder:font-normal placeholder:text-muted-foreground/50"
+                />
+                {form.formState.errors.title && (
+                  <p className="pt-0.5 text-[13px] text-destructive">
+                    {form.formState.errors.title.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* 3. Category */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => setShowCategoryDialog(true)}
+              className="group flex min-h-[64px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-colors duration-200 hover:bg-muted active:bg-secondary/70"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-foreground/70">
+                  <LayoutGrid className="size-[18px]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
+                    Category <span className="text-destructive">*</span>
+                  </div>
+                  <div className="truncate text-[17px] font-medium text-foreground">
+                    {selectedCategory === "Other" && form.watch("customCategory")
+                      ? form.watch("customCategory")
+                      : selectedCategory || "Select category"}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="size-5 shrink-0 text-muted-foreground/60 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
+            </div>
+          </div>
+
+          {/* 4. Payment Type */}
+          <div className="space-y-2">
+            <div className="px-4">
+              <span className="text-[13px] text-muted-foreground">
+                Payment Type <span className="text-destructive">*</span>
+              </span>
+            </div>
+
+            {/* 5 Payment Methods as tiles */}
+            <div className="grid grid-cols-5 gap-2 md:gap-3">
+              {PAYMENT_METHODS.map((method) => {
+                const isSelected = selectedPaymentType === method.id;
+                const IconComponent = "icon" in method ? method.icon : null;
+                const imageSrc = "image" in method ? method.image : null;
+
+                return (
+                  <button
+                    key={method.id}
+                    type="button"
+                    onClick={() => {
+                      form.setValue("paymentType", method.id);
+                    }}
+                    className={`group relative flex cursor-pointer flex-col items-center justify-start gap-1.5 rounded-2xl px-1 pt-2.5 pb-2 transition-[background-color,box-shadow,scale] duration-200 active:scale-95 ${
+                      isSelected
+                        ? "bg-primary/10 ring-1 ring-primary/40"
+                        : "bg-card hover:bg-card/70"
+                    }`}
+                  >
+                    {/* Tile Icon */}
+                    <div className="relative">
+                      <div
+                        className={`size-10 rounded-xl overflow-hidden flex items-center justify-center ${
+                          imageSrc
+                            ? "bg-white ring-1 ring-border"
+                            : isSelected
+                            ? "bg-card"
+                            : "bg-secondary"
+                        }`}
+                      >
+                        {imageSrc ? (
+                          <img
+                            src={imageSrc}
+                            alt={method.label}
+                            className="size-full object-contain p-1.5"
+                          />
+                        ) : (
+                          IconComponent && (
+                            <IconComponent
+                              className={`size-5 ${
+                                isSelected
+                                  ? "text-primary"
+                                  : "text-foreground/70"
+                              }`}
+                            />
+                          )
+                        )}
+                      </div>
+
+                      {/* Selected Checkmark Badge */}
+                      {isSelected && (
+                        <div className="pop-in absolute -top-1.5 -right-1.5 grid size-4.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
+                          <Check className="size-2.5 stroke-[3]" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Label */}
+                    <span
+                      className={`line-clamp-2 min-h-[2.4em] max-w-full text-center text-[11px] leading-[1.2] transition-colors duration-200 ${
+                        isSelected
+                          ? "font-semibold text-primary"
+                          : "font-medium text-foreground/75"
+                      }`}
+                    >
+                      {method.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* UPI Sub-Options: Occurs DIRECTLY under the UPI option */}
+            {selectedPaymentType === "UPI" && (
+              <div className="relative mt-2 space-y-3 rounded-[1.25rem] bg-card p-3.5 animate-in fade-in slide-in-from-top-1 duration-300">
+                {/* Pointer indicator aligned right under UPI */}
+                <div className="absolute -top-1.5 left-[8%] size-3 rotate-45 rounded-[3px] bg-card" />
+
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <span className="text-[13px] font-medium text-muted-foreground">
+                    Select UPI App:
+                  </span>
+                  <span className="truncate rounded-full bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary">
+                    {selectedUpiApp === "Others" && form.watch("customUpiApp")?.trim()
+                      ? form.watch("customUpiApp")
+                      : selectedUpiApp}
+                  </span>
+                </div>
+
+                {/* 3x3 grid of UPI app tiles */}
+                <div className="grid grid-cols-3 gap-2">
+                  {UPI_APPS.map((app) => {
+                    const isSelected = selectedUpiApp === app.id;
+                    const isWhiteBgNeeded =
+                      app.id === "Google Pay" ||
+                      app.id === "Others" ||
+                      app.id === "BHIM" ||
+                      app.id === "Amazon Pay";
+
+                    return (
+                      <button
+                        key={app.id}
+                        type="button"
+                        onClick={() => form.setValue("upiApp", app.id)}
+                        className={`group relative flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl px-1 py-2.5 transition-[background-color,box-shadow,scale] duration-200 active:scale-95 ${
+                          isSelected
+                            ? "bg-primary/10 ring-1 ring-primary/40"
+                            : "bg-secondary/50 hover:bg-secondary dark:bg-white/5"
+                        }`}
+                      >
+                        {/* App icon */}
+                        <div className="relative">
+                          <div className="size-11 rounded-full overflow-hidden flex items-center justify-center bg-transparent">
+                            {isWhiteBgNeeded ? (
+                              <div className="size-full rounded-full bg-white flex items-center justify-center p-2 ring-1 ring-border">
+                                <img
+                                  src={app.image}
+                                  alt={app.label}
+                                  className="size-full object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <img
+                                src={app.image}
+                                alt={app.label}
+                                className="size-full object-cover rounded-full"
+                              />
+                            )}
+                          </div>
+
+                          {/* Selected Checkmark Badge */}
+                          {isSelected && (
+                            <div className="pop-in absolute -top-1 -right-1 grid size-4.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
+                              <Check className="size-2.5 stroke-[3]" />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Label */}
+                        <span
+                          className={`max-w-full truncate text-center text-[12px] leading-tight transition-colors duration-200 ${
+                            isSelected
+                              ? "font-semibold text-primary"
+                              : "font-medium text-foreground/75"
+                          }`}
+                        >
+                          {app.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Custom UPI Input when "Others" is selected */}
+                {selectedUpiApp === "Others" && (
+                  <div className="slide-down pt-1 space-y-1">
+                    <input
+                      type="text"
+                      placeholder="e.g. UPI ID or custom app"
+                      {...form.register("customUpiApp")}
+                      className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-4 focus:ring-primary/15"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* 5. Notes */}
+          <div className="space-y-2">
+            <div className="px-4">
+              <span className="text-[13px] text-muted-foreground">
+                Notes
+              </span>
+            </div>
+
+            <div className="relative rounded-[1.25rem] border border-transparent bg-card transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15">
+              <textarea
+                placeholder="Add notes..."
+                maxLength={200}
+                rows={2}
+                {...form.register("description")}
+                className="w-full resize-none bg-transparent p-4 pb-8 text-[16px] text-foreground caret-primary placeholder:text-muted-foreground/60 focus:outline-none"
+              />
+              <span className="num absolute right-4 bottom-2.5 text-[12px] text-muted-foreground">
+                {notesValue.length} / 200
+              </span>
+            </div>
+          </div>
+
+          {/* 6. Receipt (Optional) */}
+          <div className="space-y-2">
+            <div className="px-4">
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-[13px] text-muted-foreground">
+                  Receipt
+                </span>
+                <span className="text-[13px] text-muted-foreground/70">
+                  (Optional)
+                </span>
+              </div>
+            </div>
+
+            {/* Hidden native input: triggers mobile OS chooser (Gallery, Files, Camera) */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,.pdf,application/pdf"
+              className="hidden"
+              onChange={handleImageChange}
+            />
+
+            {preview ? (
+              /* Attached Preview */
+              <div className="slide-down relative flex items-center justify-between gap-3 rounded-[1.25rem] bg-card p-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <img
+                    src={file ? preview : optimizedImage(preview, 400)}
+                    alt="Receipt preview"
+                    className="pop-in size-14 shrink-0 rounded-xl object-cover ring-1 ring-border"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-medium text-foreground max-w-[190px]">
+                      {file?.name || "Current receipt"}
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-primary">
+                      {file ? "✓ Attached successfully" : "✓ Attached"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={clearImage}
+                  className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground/70 transition-[background-color,color,scale] duration-200 hover:text-destructive active:scale-90"
+                  title="Remove image"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
+            ) : (
+              /* Single Unified Upload Option: tap opens mobile OS chooser (Camera, Gallery, Files) */
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="group flex w-full cursor-pointer flex-col items-center justify-center rounded-[1.25rem] border border-dashed border-input bg-card px-3 py-6 text-center transition-[background-color,border-color,scale] duration-200 hover:border-primary/50 active:scale-[0.99]"
+              >
+                <div className="mb-2.5 grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                  <UploadCloud className="size-5" />
+                </div>
+                <span className="text-[15px] font-semibold tracking-tight text-foreground">
+                  Upload Receipt
+                </span>
+                <span className="mt-0.5 text-[13px] text-muted-foreground">
+                  Add a bill, invoice or payment screenshot
+                </span>
+                <span className="mt-2.5 inline-block rounded-full bg-secondary px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                  JPG, PNG or PDF (Max 5 MB)
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* 7. Bottom Button: Add Expense (sticky on mobile) */}
+          <div className="sticky bottom-0 z-20 -mx-4 bg-gradient-to-t from-background from-60% to-transparent px-4 pt-5 pb-[max(env(safe-area-inset-bottom),16px)] md:static md:mx-0 md:bg-none md:px-0 md:pt-0 md:pb-0">
+            <button
+              type="submit"
+              disabled={isPending}
+              className="btn-pill btn-primary h-12 w-full cursor-pointer border-0 text-[16px] font-semibold disabled:opacity-60 md:h-14 md:text-[17px]"
+            >
+              {isPending ? (
+                <>
+                  <Loader2 className="size-5 animate-spin" />
+                  <span>
+                    {uploadProgress > 0 && uploadProgress < 100
+                      ? `Uploading Receipt (${uploadProgress}%)...`
+                      : pendingLabel}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Check className="size-5" />
+                  <span>{submitLabel}</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* CATEGORY PICKER POPUP DIALOG                                              */}
+      {/* ========================================================================= */}
+      <Dialog open={showCategoryDialog} onOpenChange={setShowCategoryDialog}>
+        <DialogContent className="w-[94vw] max-w-lg rounded-[1.75rem] border-0 bg-background p-5 sm:p-6">
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-[22px] font-semibold tracking-tight">Select Category</DialogTitle>
+            <DialogDescription className="text-[13px] text-muted-foreground">
+              Choose the category that best describes this expense
+            </DialogDescription>
+          </DialogHeader>
+
+          {/* Search bar */}
+          <div className="relative mt-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+            <input
+              type="text"
+              placeholder="Search category..."
+              value={categorySearch}
+              onChange={(e) => setCategorySearch(e.target.value)}
+              className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-4 text-[15px] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15"
+            />
+          </div>
+
+          {/* Category tiles */}
+          <div className="stagger grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[50vh] overflow-y-auto mt-2 p-1">
+            {filteredCategories.map((c) => {
+              const Icon = c.icon;
+              const isSelected = selectedCategory === c.name;
+
+              return (
+                <button
+                  key={c.name}
+                  type="button"
+                  onClick={() => {
+                    form.setValue("category", c.name);
+                    if (c.name === "Other") {
+                      setShowCustomInput(true);
+                    } else {
+                      form.setValue("customCategory", "");
+                      setShowCustomInput(false);
+                      setShowCategoryDialog(false);
+                    }
+                  }}
+                  className={`group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl p-3 text-center transition-[background-color,box-shadow,scale] duration-200 active:scale-95 ${
+                    isSelected
+                      ? "bg-primary/10 text-primary ring-1 ring-primary/40"
+                      : "bg-card text-foreground hover:bg-card/70"
+                  }`}
+                >
+                  <div
+                    className={`grid size-10 place-items-center rounded-xl ${
+                      isSelected
+                        ? "bg-primary text-primary-foreground"
+                        : ""
+                    }`}
+                    style={isSelected ? undefined : { backgroundColor: `color-mix(in oklab, ${c.color} 14%, transparent)`, color: c.color }}
+                  >
+                    <Icon className="size-5" />
+                  </div>
+                  <span className="text-[12px] font-medium tracking-tight leading-tight">
+                    {c.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Custom Category Input if "Other" is chosen */}
+          {(showCustomInput || selectedCategory === "Other") && (
+            <div className="slide-down mt-2 space-y-2 border-t border-border pt-4">
+              <label className="px-1 text-[13px] text-muted-foreground">
+                Custom Category Name
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="e.g. Subscriptions, Pet Care"
+                  {...form.register("customCategory")}
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-3.5 text-[15px] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-4 focus:ring-primary/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (form.watch("customCategory")?.trim()) {
+                      setShowCategoryDialog(false);
+                    } else {
+                      toast.error("Please enter a category name");
+                    }
+                  }}
+                  className="btn-pill btn-primary shrink-0 cursor-pointer"
+                >
+                  Confirm
+                </button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

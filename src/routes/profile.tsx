@@ -151,9 +151,10 @@ function ProfileRoute() {
   const totalExpenses = sumAmount(monthExpenses);
 
   const hasData = expenses.length > 0 || incomes.length > 0;
-  const incomeAmount = hasData ? currentIncome : 35000;
-  const expenseAmount = hasData ? totalExpenses : 12450;
-  const savingsAmount = hasData ? currentIncome - totalExpenses : 22550;
+  // Always show the user's real figures (no sample numbers for new accounts)
+  const incomeAmount = currentIncome;
+  const expenseAmount = totalExpenses;
+  const savingsAmount = currentIncome - totalExpenses;
 
   if (!profile) return null;
 
@@ -168,14 +169,14 @@ function ProfileRoute() {
       title: "My Reports",
       subtitle: "View and download your monthly financial reports",
       onClick: () => navigate({ to: "/reports" }),
-      trailing: <ChevronRight className="size-5 text-muted-foreground/50" />,
+      trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
     {
       icon: CreditCard,
       title: "Accounts",
       subtitle: "Manage cash, bank, UPI and card accounts",
       onClick: () => navigate({ to: "/settings", search: { view: "account" } }),
-      trailing: <ChevronRight className="size-5 text-muted-foreground/50" />,
+      trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
     {
       icon: Cloud,
@@ -183,12 +184,12 @@ function ProfileRoute() {
       subtitle: "Keep your data safe and in sync",
       onClick: () => {},
       trailing: (
-        <div className="flex items-center gap-1">
-          <span className="flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-0.5 text-xs font-semibold text-emerald-600 border border-emerald-200/60 dark:border-emerald-800/60 shrink-0">
-            <Check className="size-3 stroke-[3]" />
+        <div className="flex items-center gap-1.5">
+          <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[12px] font-medium text-primary">
+            <Check className="pop-in size-3 stroke-[3]" />
             Synced
           </span>
-          <ChevronRight className="size-5 text-muted-foreground/50 shrink-0" />
+          <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />
         </div>
       ),
     },
@@ -197,375 +198,378 @@ function ProfileRoute() {
       title: "App Settings",
       subtitle: "Currency, theme, notifications and more",
       onClick: () => navigate({ to: "/settings" }),
-      trailing: <ChevronRight className="size-5 text-muted-foreground/50" />,
+      trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
     {
       icon: HelpCircle,
       title: "Help & Support",
       subtitle: "FAQs and contact support",
       onClick: () => navigate({ to: "/settings", search: { view: "help" } }),
-      trailing: <ChevronRight className="size-5 text-muted-foreground/50" />,
+      trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
   ];
 
   return (
     <AppShell>
       {/* ============================================================ */}
-      {/* MOBILE PROFILE PAGE — matches reference image ditto          */}
+      {/* MOBILE PROFILE — Apple ID style                              */}
       {/* ============================================================ */}
-      <div className="-mt-2 space-y-3.5 md:hidden">
-        {/* ONE SINGLE COMBINED CARD: Profile (top) + Financial Statistics (bottom) */}
-        <div className="overflow-hidden rounded-[26px] bg-card shadow-sm border border-border/40">
-          {/* Top: Dark Green Profile Section */}
-          <div className="relative overflow-hidden bg-gradient-to-br from-[#064e3b] via-[#043d2e] to-[#022c22] p-5 text-white">
-            {/* Glowing neon emerald wavy SVG at bottom */}
-            <svg
-              className="absolute right-0 bottom-0 w-48 h-20 pointer-events-none opacity-60"
-              viewBox="0 0 200 80"
+      <div className="stagger space-y-6 pb-24 md:hidden">
+        {/* Identity header — centred avatar + name */}
+        <section className="relative flex flex-col items-center px-4 pt-2 text-center">
+          <svg
+            className="hidden"
+            viewBox="0 0 200 80"
+            fill="none"
+          >
+            <defs>
+              <linearGradient id="profileWave" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#34d399" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="#043d2e" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <path d="M 0 60 Q 60 40 100 55 T 200 20 L 200 80 L 0 80 Z" fill="url(#profileWave)" />
+            <path
+              d="M 0 60 Q 60 40 100 55 T 200 20"
               fill="none"
-            >
-              <defs>
-                <linearGradient id="profileWave" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#34d399" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="#043d2e" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0 60 Q 60 40 100 55 T 200 20 L 200 80 L 0 80 Z" fill="url(#profileWave)" />
-              <path
-                d="M 0 60 Q 60 40 100 55 T 200 20"
-                fill="none"
-                stroke="#34d399"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
 
-            <div className="relative z-10 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5 min-w-0">
-                {/* Avatar with Camera badge on bottom right */}
-                <div
-                  className="relative shrink-0 cursor-pointer"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    ref={fileInputRef}
-                    onChange={handleFileChange}
-                  />
-                  {isUploading ? (
-                    <div className="flex size-[72px] items-center justify-center rounded-full bg-white/20 ring-2 ring-white/60">
-                      <Loader2 className="h-6 w-6 animate-spin text-white" />
-                    </div>
-                  ) : (
-                    <>
-                      <div className="size-[72px] rounded-full ring-2 ring-white/60 overflow-hidden shadow-md">
-                        <Avatar photoURL={profile.photoURL} name={profile.username || "User"} size={72} />
-                      </div>
-                      <div className="absolute -bottom-0.5 -right-0.5 size-6 rounded-full bg-emerald-600 border-2 border-[#043d2e] text-white flex items-center justify-center shadow-md">
-                        <Camera className="size-3.5 stroke-[2.5]" />
-                      </div>
-                    </>
-                  )}
-                </div>
+          {/* Edit Profile Button */}
+          <button
+            type="button"
+            onClick={() => navigate({ to: "/edit-profile" })}
+            className="group absolute right-4 top-0 grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
+            aria-label="Edit Profile"
+          >
+            <Pencil className="size-[17px] stroke-[2.1]" />
+          </button>
 
-                {/* Name / Email / Premium Badge (Single Line) */}
-                <div className="min-w-0">
-                  <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight truncate leading-tight">
-                    {profile.username}
-                  </h2>
-                  <p className="text-xs text-emerald-100/75 truncate mt-0.5 font-normal">
-                    {profile.email}
-                  </p>
-                  <div className="mt-1.5 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/25 backdrop-blur-xs border border-amber-400/25 whitespace-nowrap shrink-0">
-                    <Crown className="size-3 shrink-0 fill-amber-300 stroke-amber-400" />
-                    <span className="text-[11px] font-semibold text-amber-300 whitespace-nowrap">
-                      Premium User
-                    </span>
-                  </div>
-                </div>
+          {/* Avatar with camera badge */}
+          <div
+            className="group pop-in relative cursor-pointer"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+            />
+            {isUploading ? (
+              <div className="grid size-[92px] place-items-center rounded-full bg-secondary">
+                <Loader2 className="size-6 animate-spin text-muted-foreground" />
               </div>
-
-              {/* Edit Profile Button - Pencil Icon Only */}
-              <button
-                type="button"
-                onClick={() => navigate({ to: "/edit-profile" })}
-                className="shrink-0 size-9 rounded-full border border-white/30 bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white backdrop-blur-xs transition-all shadow-xs cursor-pointer"
-                aria-label="Edit Profile"
-              >
-                <Pencil className="size-4 stroke-[2.2]" />
-              </button>
-            </div>
+            ) : (
+              <>
+                <div className="relative size-[92px] overflow-hidden rounded-full shadow-[0_8px_24px_-10px_rgb(0_0_0/0.3)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-[1.03] group-active:scale-95 [&>*]:!border-0">
+                  <Avatar photoURL={profile.photoURL} name={profile.username || "User"} size={92} />
+                </div>
+                <div className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-card text-foreground shadow-[0_2px_8px_rgb(0_0_0/0.15)] ring-1 ring-black/5 transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-active:scale-90 dark:ring-white/10">
+                  <Camera className="size-4 stroke-[2]" />
+                </div>
+              </>
+            )}
           </div>
 
-          {/* Bottom: Financial Statistics Section (seamlessly merged) */}
-          <div className="bg-card px-2 py-3.5">
-            <div className="grid grid-cols-3 divide-x divide-border/40 py-1 text-center">
-              {/* Total Income */}
-              <div className="flex flex-col items-center px-0.5 xs:px-1 min-w-0">
-                <div className="flex size-7.5 xs:size-8 items-center justify-center text-emerald-600 dark:text-emerald-400 mb-1.5">
-                  <Target className="size-4.5 xs:size-5 stroke-[2.2]" />
-                </div>
-                <span className="text-sm xs:text-base font-bold text-foreground font-display tracking-tight truncate max-w-full">
-                  {formatINR(incomeAmount, true)}
-                </span>
-                <span className="text-[10px] xs:text-[11px] font-medium text-muted-foreground mt-0.5 whitespace-nowrap">Total Income</span>
-              </div>
-
-              {/* Total Expenses */}
-              <div className="flex flex-col items-center px-0.5 xs:px-1 min-w-0">
-                <div className="flex size-7.5 xs:size-8 items-center justify-center text-emerald-600 dark:text-emerald-400 mb-1.5">
-                  <ArrowUp className="size-4.5 xs:size-5 stroke-[2.2]" />
-                </div>
-                <span className="text-sm xs:text-base font-bold text-foreground font-display tracking-tight truncate max-w-full">
-                  {formatINR(expenseAmount, true)}
-                </span>
-                <span className="text-[10px] xs:text-[11px] font-medium text-muted-foreground mt-0.5 whitespace-nowrap">Total Expenses</span>
-              </div>
-
-              {/* Net Savings */}
-              <div className="flex flex-col items-center px-0.5 xs:px-1 min-w-0">
-                <div className="flex size-7.5 xs:size-8 items-center justify-center text-emerald-600 dark:text-emerald-400 mb-1.5">
-                  <Coins className="size-4.5 xs:size-5 stroke-[2]" />
-                </div>
-                <span className="text-sm xs:text-base font-bold text-foreground font-display tracking-tight truncate max-w-full">
-                  {formatINR(savingsAmount, true)}
-                </span>
-                <span className="text-[10px] xs:text-[11px] font-medium text-muted-foreground mt-0.5 whitespace-nowrap">Net Savings</span>
-              </div>
+          {/* Name / Email / Premium Badge */}
+          <div className="slide-down mt-4 min-w-0 max-w-full">
+            <h2 className="truncate font-display text-[26px] font-semibold leading-tight tracking-tight text-foreground">
+              {profile.username}
+            </h2>
+            <p className="mt-0.5 truncate text-[15px] text-muted-foreground">
+              {profile.email}
+            </p>
+            <div className="mt-2.5 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff9500]/12 px-2.5 py-1">
+              <Crown className="size-3 shrink-0 fill-[#ff9500] stroke-[#ff9500]" />
+              <span className="whitespace-nowrap text-[12px] font-medium text-[#b35c00] dark:text-[#ffb340]">
+                Premium User
+              </span>
             </div>
+          </div>
+        </section>
+
+        {/* Stats strip — Apple Card style tiles */}
+        <div className="stagger grid grid-cols-3 gap-2.5">
+          {/* Total Income */}
+          <div className="min-w-0 rounded-[18px] bg-card p-3.5 shadow-[var(--shadow-card)]">
+            <div className="flex items-center gap-1.5 text-primary">
+              <Target className="size-3.5 stroke-[2.4]" />
+              <span aria-hidden className="h-1 w-5 rounded-full bg-primary" />
+            </div>
+            <span key={`inc-${incomeAmount}`} className="value-pop num mt-2.5 block max-w-full origin-left truncate text-[16px] font-semibold tracking-tight text-foreground">
+              {formatINR(incomeAmount, true)}
+            </span>
+            <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-muted-foreground">Total Income</span>
+          </div>
+
+          {/* Total Expenses */}
+          <div className="min-w-0 rounded-[18px] bg-card p-3.5 shadow-[var(--shadow-card)]">
+            <div className="flex items-center gap-1.5 text-[#ff3b30]">
+              <ArrowUp className="size-3.5 stroke-[2.6]" />
+              <span aria-hidden className="h-1 w-5 rounded-full bg-[#ff3b30]" />
+            </div>
+            <span key={`exp-${expenseAmount}`} className="value-pop num mt-2.5 block max-w-full origin-left truncate text-[16px] font-semibold tracking-tight text-foreground">
+              {formatINR(expenseAmount, true)}
+            </span>
+            <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-muted-foreground">Total Expenses</span>
+          </div>
+
+          {/* Net Savings */}
+          <div className="min-w-0 rounded-[18px] bg-card p-3.5 shadow-[var(--shadow-card)]">
+            <div className="flex items-center gap-1.5 text-[#0a84ff]">
+              <Coins className="size-3.5 stroke-[2.2]" />
+              <span aria-hidden className="h-1 w-5 rounded-full bg-[#0a84ff]" />
+            </div>
+            <span key={`sav-${savingsAmount}`} className="value-pop num mt-2.5 block max-w-full origin-left truncate text-[16px] font-semibold tracking-tight text-foreground">
+              {formatINR(savingsAmount, true)}
+            </span>
+            <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-muted-foreground">Net Savings</span>
           </div>
         </div>
 
-        {/* Card 3: Menu List of Individual Rounded Cards */}
-        <div className="space-y-2.5 pb-24">
+        {/* Grouped menu */}
+        <section className="stagger group-list">
           {menuItems.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div
                 key={idx}
                 onClick={item.onClick}
-                className="flex items-center justify-between rounded-2xl bg-card border border-border/40 p-3.5 shadow-2xs cursor-pointer active:scale-[0.99] transition-transform hover:bg-muted/30"
+                className="group relative flex min-h-[56px] cursor-pointer items-center justify-between px-4 py-2.5 shadow-none transition-[background-color] duration-150 after:pointer-events-none after:absolute after:bottom-0 after:left-[60px] after:right-0 after:h-px after:bg-border last:after:hidden hover:bg-muted/70 active:bg-secondary/80"
               >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex size-8 items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400">
-                    <Icon className="size-5 stroke-[2.2]" />
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <div
+                    className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white ${
+                      ["bg-[#5e5ce6]", "bg-[#34c759]", "bg-[#0a84ff]", "bg-[#8e8e93]", "bg-[#ff9500]"][idx] || "bg-primary"
+                    }`}
+                  >
+                    <Icon className="size-[17px] stroke-[2.1]" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-foreground">{item.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{item.subtitle}</p>
+                    <p className="text-[16px] font-normal tracking-[-0.012em] text-foreground">{item.title}</p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">{item.subtitle}</p>
                   </div>
                 </div>
-                <div className="shrink-0 ml-3">{item.trailing}</div>
+                <div className="ml-3 shrink-0">{item.trailing}</div>
               </div>
             );
           })}
+        </section>
 
-          {/* Logout — individual rounded card without icon background */}
+        {/* Logout */}
+        <section className="group-list">
           <div
             onClick={handleLogout}
-            className="flex items-center justify-between rounded-2xl bg-card border border-border/40 p-3.5 shadow-2xs cursor-pointer active:scale-[0.99] transition-transform hover:bg-muted/30"
+            className="group flex min-h-[56px] cursor-pointer items-center justify-between px-4 py-2.5 transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80"
           >
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="flex size-8 items-center justify-center shrink-0 text-emerald-600 dark:text-emerald-400">
-                <LogOut className="size-5 stroke-[2.2]" />
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-[#ff3b30] text-white">
+                <LogOut className="size-[17px] stroke-[2.1]" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-rose-600">Logout</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Sign out from your account</p>
+                <p className="text-[16px] font-normal text-destructive">Logout</p>
+                <p className="mt-0.5 text-[12.5px] text-muted-foreground">Sign out from your account</p>
               </div>
             </div>
-            <ChevronRight className="size-5 text-muted-foreground/50 shrink-0 ml-3" />
+            <ChevronRight className="ml-3 size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
           </div>
-        </div>
+        </section>
       </div>
 
       {/* ============================================================ */}
-      {/* DESKTOP PROFILE PAGE (preserved for md+ screens)             */}
+      {/* DESKTOP PROFILE — Apple ID (account.apple.com) layout         */}
       {/* ============================================================ */}
-      <div className="hidden md:block mx-auto max-w-xl min-h-screen pb-20 relative z-10">
-        <div className="relative z-10">
+      <div className="relative mx-auto hidden min-h-screen max-w-[1100px] pb-24 md:block">
+        <div className="relative">
           {/* Header */}
-          <div className="relative flex items-center justify-center px-4 py-4 pt-2">
+          <div className="md-reveal mb-12 pt-4">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => window.history.back()}
-              className="absolute left-4 hover:bg-black/5 dark:hover:bg-white/10 rounded-full text-foreground"
+              className="group grid size-10 place-items-center rounded-full bg-secondary text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
             >
-              <ArrowLeft className="size-6" strokeWidth={2.5} />
+              <ArrowLeft className="size-[19px] transition-[translate] duration-200 group-hover:-translate-x-0.5" strokeWidth={2.3} />
             </Button>
-            <h1 className="text-[22px] font-bold text-foreground tracking-tight">Profile</h1>
-          </div>
-
-          {/* Profile Info Header */}
-          <div className="flex flex-col items-center mt-2 mb-6 px-4">
-            <div
-              className="relative cursor-pointer group mb-2"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={fileInputRef}
-                onChange={handleFileChange}
-              />
-              <div className="absolute inset-0 bg-pink-500/50 dark:bg-pink-500/20 blur-[30px] rounded-full transform scale-110"></div>
-
-              {isUploading ? (
-                <div className="flex size-[120px] items-center justify-center rounded-full bg-muted shadow-sm border-[4px] border-card relative z-10">
-                  <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
-                <>
-                  <div className="rounded-full shadow-lg border-[4px] border-card relative overflow-hidden group-active:scale-95 transition-transform z-10">
-                    <Avatar photoURL={profile.photoURL} name={profile.username || "User"} size={120} />
-                  </div>
-                  <div className="absolute bottom-0 right-0 bg-card rounded-full p-2 shadow-md border border-border z-20 transition-transform group-active:scale-95">
-                    <Camera className="text-foreground size-5" strokeWidth={2} />
-                  </div>
-                </>
-              )}
-            </div>
-
-            <h2 className="text-[24px] font-bold text-foreground tracking-tight relative z-10 drop-shadow-sm">
-              {profile.username}
-            </h2>
-            <p className="text-[15px] text-muted-foreground mt-1 relative z-10 font-medium drop-shadow-sm">
-              {profile.email}
+            <p aria-hidden className="mt-8 flex items-center gap-1.5 text-[17px] font-semibold text-foreground">
+              <User className="size-[18px]" strokeWidth={2.2} /> Account
             </p>
+            <h1 className="md-headline-reveal mt-2 font-display text-[48px] font-semibold leading-[1.07] tracking-[-0.025em] text-foreground lg:text-[56px]">Profile</h1>
           </div>
 
-          {/* Info Cards */}
-          <div className="px-5 space-y-1.5">
-            {/* Name Row */}
-            <div className="bg-card rounded-[32px] px-4 py-3 flex items-center shadow-xs border border-border/40">
-              <div className="flex items-center justify-center size-[52px] rounded-full bg-muted text-foreground shrink-0 mr-4 border border-border/30">
-                <User className="size-6" strokeWidth={1.5} />
-              </div>
-              <div className="flex-1 min-w-0 pr-2">
-                <p className="text-[15px] font-bold text-foreground mb-0.5">Name</p>
-                {isEditingName ? (
-                  <Input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    className="h-6 px-0 border-0 shadow-none text-[15px] text-foreground focus-visible:ring-0 w-full p-0 bg-transparent placeholder:text-muted-foreground/50"
-                    placeholder="Enter full name"
-                    autoFocus
-                    onBlur={saveName}
-                    onKeyDown={(e) => e.key === "Enter" && saveName()}
-                  />
+          <div className="grid grid-cols-[minmax(0,300px)_minmax(0,1fr)] items-start gap-10 lg:gap-14">
+            {/* Sidebar — identity (Apple ID style) */}
+            <aside className="md-reveal sticky top-36 flex flex-col items-center text-center">
+              <div
+                className="group relative mb-6 cursor-pointer"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  ref={fileInputRef}
+                  onChange={handleFileChange}
+                />
+
+                {isUploading ? (
+                  <div className="relative grid size-[148px] place-items-center rounded-full bg-secondary">
+                    <Loader2 className="size-7 animate-spin text-muted-foreground" />
+                  </div>
                 ) : (
-                  <p className="text-[15px] font-medium text-muted-foreground truncate">{profile.username}</p>
+                  <>
+                    <div className="relative overflow-hidden rounded-full shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)] transition-[scale] duration-500 group-hover:scale-[1.03] group-active:scale-95 [&>*]:!border-0">
+                      <Avatar photoURL={profile.photoURL} name={profile.username || "User"} size={148} />
+                    </div>
+                    <div className="absolute bottom-1.5 right-1.5 grid size-10 place-items-center rounded-full bg-[#1d1d1f] text-white shadow-[0_4px_12px_rgb(0_0_0/0.2)] transition-[scale] duration-300 group-hover:scale-110 group-active:scale-90 dark:bg-white dark:text-black">
+                      <Camera className="size-[18px]" strokeWidth={2} />
+                    </div>
+                  </>
                 )}
               </div>
-              {!isEditingName ? (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={startEditing}
-                  className="size-10 text-foreground/70 hover:bg-muted rounded-full shrink-0 -mr-2"
-                >
-                  <Edit2 className="size-5" strokeWidth={2} />
-                </Button>
-              ) : (
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={saveName}
-                  className="size-10 text-emerald-600 hover:bg-muted rounded-full shrink-0 -mr-2"
-                >
-                  <Check className="size-6" strokeWidth={2.5} />
-                </Button>
-              )}
-            </div>
 
-            {/* Email Row */}
-            <div className="bg-card rounded-[32px] px-4 py-3 flex items-center shadow-xs border border-border/40">
-              <div className="flex items-center justify-center size-[52px] rounded-full bg-muted text-foreground shrink-0 mr-4 border border-border/30">
-                <Mail className="size-6" strokeWidth={1.5} />
-              </div>
-              <div className="flex-1 min-w-0 pr-2">
-                <p className="text-[15px] font-bold text-foreground mb-0.5">Email</p>
-                <p className="text-[15px] font-medium text-muted-foreground truncate">{profile.email}</p>
-              </div>
-              <ChevronRight className="size-5 text-foreground/40 shrink-0" strokeWidth={1.5} />
-            </div>
+              <h2 className="font-display text-[28px] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+                {profile.username}
+              </h2>
+              <p className="mt-1 text-[17px] text-muted-foreground">
+                {profile.email}
+              </p>
 
-            {/* Member Since Row */}
-            <div className="bg-card rounded-[32px] px-4 py-3 flex items-center shadow-xs border border-border/40">
-              <div className="flex items-center justify-center size-[52px] rounded-full bg-muted text-foreground shrink-0 mr-4 border border-border/30">
-                <Calendar className="size-6" strokeWidth={1.5} />
+              {/* Settings Row */}
+              <div
+                className="group mt-8 flex w-full cursor-pointer items-center gap-3 rounded-full bg-[#1d1d1f] px-[22px] py-[11px] text-white transition-[background-color,scale] duration-300 hover:bg-[#1d1d1f]/85 active:scale-[0.98] dark:bg-white dark:text-black"
+                onClick={() => navigate({ to: "/settings" })}
+              >
+                <SettingsIcon className="size-[18px] shrink-0" strokeWidth={2.1} />
+                <div className="min-w-0 flex-1 text-left">
+                  <p className="text-[17px] font-normal">Settings</p>
+                </div>
+                <ChevronRight className="size-[17px] shrink-0 opacity-70 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
               </div>
-              <div className="flex-1 min-w-0 pr-2">
-                <p className="text-[15px] font-bold text-foreground mb-0.5">Member Since</p>
-                <p className="text-[15px] font-medium text-muted-foreground truncate">
-                  {format(joinDate, "MMMM yyyy")}
-                </p>
-              </div>
-              <ChevronRight className="size-5 text-foreground/40 shrink-0" strokeWidth={1.5} />
-            </div>
+            </aside>
 
-            {/* Account Provider Row */}
-            <div className="bg-card rounded-[32px] px-4 py-3 flex items-center shadow-xs border border-border/40">
-              <div className="flex items-center justify-center size-[52px] rounded-full bg-muted shrink-0 mr-4 border border-border/30">
-                {profile.provider === "google.com" || profile.provider === "google" ? (
-                  <GoogleLogo />
-                ) : (
-                  <Shield className="size-6 text-foreground" strokeWidth={1.5} />
-                )}
+            {/* Info tiles — Apple bento */}
+            <div className="stagger grid grid-cols-1 gap-5 lg:grid-cols-2">
+              {/* Name Row */}
+              <div className="group md-reveal relative flex min-h-[200px] flex-col justify-between rounded-[28px] bg-card p-10 transition-[scale,box-shadow] duration-500 hover:scale-[1.015] hover:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)] lg:col-span-2">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-[#0a84ff] text-white">
+                    <User className="size-[22px]" strokeWidth={2.1} />
+                  </div>
+                  {!isEditingName ? (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={startEditing}
+                      className="h-auto w-auto shrink-0 rounded-full bg-primary px-[22px] py-[11px] text-[17px] font-normal text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:text-primary-foreground active:scale-95"
+                    >
+                      <Edit2 className="size-4" strokeWidth={2} />
+                    </Button>
+                  ) : (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={saveName}
+                      className="pop-in h-auto w-auto shrink-0 rounded-full bg-primary px-[22px] py-[11px] text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:text-primary-foreground active:scale-95"
+                    >
+                      <Check className="size-[18px]" strokeWidth={2.6} />
+                    </Button>
+                  )}
+                </div>
+                <div className="mt-8 min-w-0">
+                  <p className="text-[17px] text-muted-foreground">Name</p>
+                  {isEditingName ? (
+                    <Input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="mt-1 h-auto w-full rounded-none border-0 border-b-2 border-primary bg-transparent p-0 pb-1 font-display text-[40px] font-semibold tracking-[-0.025em] text-foreground shadow-none placeholder:text-muted-foreground/50 focus-visible:ring-0 md:text-[40px]"
+                      placeholder="Enter full name"
+                      autoFocus
+                      onBlur={saveName}
+                      onKeyDown={(e) => e.key === "Enter" && saveName()}
+                    />
+                  ) : (
+                    <p className="mt-1 truncate font-display text-[40px] font-semibold leading-tight tracking-[-0.025em] text-foreground">{profile.username}</p>
+                  )}
+                </div>
               </div>
-              <div className="flex-1 min-w-0 pr-2">
-                <p className="text-[15px] font-bold text-foreground mb-0.5">Account Provider</p>
-                <p className="text-[15px] font-medium text-muted-foreground truncate">
-                  {profile.provider === "google.com" || profile.provider === "google" ? "Google" : "Email"}
-                </p>
-              </div>
-              <ChevronRight className="size-5 text-foreground/40 shrink-0" strokeWidth={1.5} />
-            </div>
 
-            {/* Settings Row */}
-            <div
-              className="bg-card rounded-[32px] px-4 py-3 flex items-center shadow-xs border border-border/40 mb-6 cursor-pointer active:scale-[0.98] transition-transform mt-6"
-              onClick={() => navigate({ to: "/settings" })}
-            >
-              <div className="flex items-center justify-center size-[52px] rounded-full bg-muted text-foreground shrink-0 mr-4 border border-border/30">
-                <SettingsIcon className="size-6" strokeWidth={1.5} />
+              {/* Email Row */}
+              <div className="group md-reveal relative flex min-h-[200px] flex-col justify-between rounded-[28px] bg-card p-10 transition-[scale,box-shadow] duration-500 hover:scale-[1.015] hover:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
+                <div className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-[#34c759] text-white">
+                  <Mail className="size-[22px]" strokeWidth={2.1} />
+                </div>
+                <div className="mt-8 min-w-0">
+                  <p className="text-[17px] text-muted-foreground">Email</p>
+                  <p className="mt-1 truncate font-display text-[24px] font-semibold tracking-[-0.02em] text-foreground">{profile.email}</p>
+                </div>
+                <ChevronRight className="hidden" strokeWidth={2.4} />
               </div>
-              <div className="flex-1 min-w-0 pr-2">
-                <p className="text-[15px] font-bold text-foreground">Settings</p>
-              </div>
-              <ChevronRight className="size-5 text-foreground/40 shrink-0" strokeWidth={1.5} />
-            </div>
 
-            <div className="pb-8"></div>
+              {/* Member Since Row */}
+              <div className="group md-reveal relative flex min-h-[200px] flex-col justify-between rounded-[28px] bg-card p-10 transition-[scale,box-shadow] duration-500 hover:scale-[1.015] hover:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
+                <div className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-[#ff9500] text-white">
+                  <Calendar className="size-[22px]" strokeWidth={2.1} />
+                </div>
+                <div className="mt-8 min-w-0">
+                  <p className="text-[17px] text-muted-foreground">Member Since</p>
+                  <p className="mt-1 truncate font-display text-[24px] font-semibold tracking-[-0.02em] text-foreground">
+                    {format(joinDate, "MMMM yyyy")}
+                  </p>
+                </div>
+                <ChevronRight className="hidden" strokeWidth={2.4} />
+              </div>
+
+              {/* Account Provider Row */}
+              <div className="group md-reveal relative flex min-h-[200px] flex-col justify-between rounded-[28px] bg-card p-10 transition-[scale,box-shadow] duration-500 hover:scale-[1.015] hover:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)] lg:col-span-2">
+                <div className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-secondary text-foreground">
+                  {profile.provider === "google.com" || profile.provider === "google" ? (
+                    <GoogleLogo />
+                  ) : (
+                    <Shield className="size-[22px] text-foreground" strokeWidth={2.1} />
+                  )}
+                </div>
+                <div className="mt-8 min-w-0">
+                  <p className="text-[17px] text-muted-foreground">Account Provider</p>
+                  <p className="mt-1 truncate font-display text-[24px] font-semibold tracking-[-0.02em] text-foreground">
+                    {profile.provider === "google.com" || profile.provider === "google" ? "Google" : "Email"}
+                  </p>
+                </div>
+                <ChevronRight className="hidden" strokeWidth={2.4} />
+              </div>
+
+              <div className="pb-8"></div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Edit name dialog for mobile */}
       {isEditingName && (
-        <div className="md:hidden fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm flex items-center justify-center px-6">
-          <div className="bg-card rounded-2xl p-5 w-full max-w-sm shadow-xl border border-border/40">
-            <h3 className="text-lg font-bold text-foreground mb-4">Edit Name</h3>
+        <div className="fade-in fixed inset-0 z-[60] flex items-end justify-center bg-black/40 px-4 pb-[max(env(safe-area-inset-bottom),16px)] sm:items-center md:hidden">
+          <div className="w-full max-w-sm rounded-[28px] bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.3)] animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+            <h3 className="mb-4 font-display text-[20px] font-semibold tracking-tight text-foreground">Edit Name</h3>
             <Input
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="text-base mb-4"
+              className="mb-5 h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5"
               placeholder="Enter full name"
               autoFocus
               onKeyDown={(e) => e.key === "Enter" && saveName()}
             />
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setIsEditingName(false)}>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Button variant="outline" size="sm" onClick={() => setIsEditingName(false)} className="h-12 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground">
                 Cancel
               </Button>
               <Button
                 size="sm"
                 onClick={saveName}
-                className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="h-12 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
                 disabled={updateNameMutation.isPending}
               >
                 {updateNameMutation.isPending ? "Saving..." : "Save"}

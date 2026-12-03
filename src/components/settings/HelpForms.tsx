@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
-import { Mail, ChevronRight, AlertTriangle, MessageSquare } from "lucide-react";
+import { Mail, ChevronRight, AlertTriangle, MessageSquare, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
 export function ContactSupport() {
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="text-center px-4 pt-2 pb-6">
-        <h2 className="text-lg font-bold text-foreground">Need help with Expense Manager?</h2>
-        <p className="text-[14px] text-muted-foreground mt-1">Our support team is here for you.</p>
+    <div className="stagger animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="flex flex-col items-center px-4 pb-7 pt-3 text-center">
+        <span aria-hidden className="mb-4 grid size-14 place-items-center rounded-[16px] bg-[#30b0c7] text-white">
+          <Headphones className="size-7" />
+        </span>
+        <h2 className="font-display text-[22px] font-semibold tracking-tight text-foreground">Need help with Expense Manager?</h2>
+        <p className="mt-1.5 text-[15px] text-muted-foreground">Our support team is here for you.</p>
       </div>
 
       <SettingsGroup>
@@ -30,39 +33,39 @@ export function ReportProblem() {
   const [desc, setDesc] = useState("");
   
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="bg-card p-5 rounded-[24px] border border-border shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex items-center justify-center size-10 rounded-full bg-amber-100 text-amber-600">
-            <AlertTriangle className="size-5" strokeWidth={2} />
+    <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="surface p-5 sm:p-7">
+        <div className="mb-6 flex items-center gap-3.5">
+          <div className="pop-in grid size-11 place-items-center rounded-[12px] bg-[#ff9500] text-white">
+            <AlertTriangle className="size-[21px]" strokeWidth={2.1} />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-foreground">Report a Problem</h2>
+            <h2 className="font-display text-[19px] font-semibold tracking-tight text-foreground">Report a Problem</h2>
           </div>
         </div>
 
         <form onSubmit={(e) => { e.preventDefault(); alert("Report submitted successfully."); setTitle(""); setDesc(""); }} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground ml-1">Problem Title</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-[13px] font-medium text-muted-foreground">Problem Title</label>
             <Input 
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="bg-muted border-0 h-12 rounded-xl px-4 focus-visible:ring-1 focus-visible:ring-slate-300"
+              className="border-0 bg-secondary/60 shadow-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 h-12 rounded-xl px-4 text-[16px] md:text-[15px]"
               placeholder="Brief summary of the issue"
               required
             />
           </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground ml-1">Description</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-[13px] font-medium text-muted-foreground">Description</label>
             <Textarea 
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              className="bg-muted border-0 min-h-[120px] rounded-xl px-4 py-3 focus-visible:ring-1 focus-visible:ring-slate-300 resize-none"
+              className="border-0 bg-secondary/60 shadow-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 min-h-[130px] rounded-xl px-4 py-3 text-[16px] md:text-[15px] resize-none"
               placeholder="Please provide details about what went wrong..."
               required
             />
           </div>
-          <Button type="submit" className="w-full h-12 rounded-xl mt-6 text-[15px] font-semibold bg-amber-500 hover:bg-amber-600 text-white">
+          <Button type="submit" className="mt-6 h-12 w-full rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.98]">
             Submit Report
           </Button>
         </form>
@@ -75,29 +78,29 @@ export function SendFeedback() {
   const [desc, setDesc] = useState("");
   
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="bg-card p-5 rounded-[24px] border border-border shadow-sm">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="flex items-center justify-center size-10 rounded-full bg-emerald-100 text-emerald-600">
-            <MessageSquare className="size-5" strokeWidth={2} />
+    <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="surface p-5 sm:p-7">
+        <div className="mb-6 flex items-center gap-3.5">
+          <div className="pop-in grid size-11 place-items-center rounded-[12px] bg-primary text-primary-foreground">
+            <MessageSquare className="size-[21px]" strokeWidth={2.1} />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-foreground">Send Feedback</h2>
+            <h2 className="font-display text-[19px] font-semibold tracking-tight text-foreground">Send Feedback</h2>
           </div>
         </div>
 
         <form onSubmit={(e) => { e.preventDefault(); alert("Feedback sent! Thank you."); setDesc(""); }} className="space-y-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground ml-1">Tell us what you think...</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-[13px] font-medium text-muted-foreground">Tell us what you think...</label>
             <Textarea 
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
-              className="bg-muted border-0 min-h-[150px] rounded-xl px-4 py-3 focus-visible:ring-1 focus-visible:ring-slate-300 resize-none"
+              className="border-0 bg-secondary/60 shadow-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 min-h-[160px] rounded-xl px-4 py-3 text-[16px] md:text-[15px] resize-none"
               placeholder="I love the app, but it would be great if..."
               required
             />
           </div>
-          <Button type="submit" className="w-full h-12 rounded-xl mt-6 text-[15px] font-semibold bg-emerald-500 hover:bg-emerald-600 text-white">
+          <Button type="submit" className="mt-6 h-12 w-full rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.98]">
             Send Feedback
           </Button>
         </form>

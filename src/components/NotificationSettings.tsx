@@ -143,7 +143,7 @@ export function NotificationSettings() {
           description="Receive alerts for important activities"
           onClick={isMobile ? () => setIsMobilePrefsOpen(!isMobilePrefsOpen) : () => {}}
           value={
-            <div onClick={(e) => e.stopPropagation()}>
+            <div onClick={(e) => e.stopPropagation()} className="flex items-center">
               <Switch 
                 checked={isEnabled} 
                 onCheckedChange={handleToggle}
@@ -154,7 +154,7 @@ export function NotificationSettings() {
         />
       </SettingsGroup>
 
-      <div className={`md:block ${isMobilePrefsOpen ? 'block' : 'hidden'}`}>
+      <div className={`md:block ${isMobilePrefsOpen ? 'block slide-down' : 'hidden'}`}>
         <SettingsGroup title="Notification Preferences">
         <SettingsRow
           icon={Target}

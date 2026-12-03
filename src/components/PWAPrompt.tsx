@@ -52,32 +52,34 @@ export function PWAPrompt() {
     <>
       {/* Offline Warning */}
       {isOffline && (
-        <div className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl shadow-lg flex items-start gap-3 pointer-events-auto">
-          <WifiOff className="size-5 text-amber-600 mt-0.5 shrink-0" />
-          <div className="flex-1">
-            <p className="font-semibold text-sm">You're offline.</p>
-            <p className="text-xs mt-0.5 opacity-90">Some data may not be available until you reconnect.</p>
+        <div className="frosted fixed bottom-24 left-4 right-4 z-50 flex items-center gap-3 rounded-[20px] px-3.5 py-3 text-foreground shadow-[0_12px_40px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/5 pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:left-auto sm:right-4 sm:w-96 md:bottom-6 dark:ring-white/10">
+          <span className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-[#ff9500] text-white">
+            <WifiOff className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold tracking-[-0.01em]">You're offline.</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">Some data may not be available until you reconnect.</p>
           </div>
         </div>
       )}
 
       {/* Update Available Prompt */}
       {needRefresh && (
-        <div className="fixed bottom-24 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 bg-card border border-border px-4 py-4 rounded-2xl shadow-xl flex flex-col gap-3 pointer-events-auto">
+        <div className="frosted fixed bottom-24 left-4 right-4 z-50 flex flex-col gap-3 rounded-[22px] p-4 text-foreground shadow-[0_12px_40px_-8px_rgb(0_0_0/0.18)] ring-1 ring-black/5 pointer-events-auto animate-in fade-in slide-in-from-bottom-4 duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:left-auto sm:right-4 sm:w-96 md:bottom-6 dark:ring-white/10">
           <div className="flex items-start gap-3">
-            <div className="bg-emerald-100 p-2 rounded-full shrink-0">
-              <Download className="size-5 text-emerald-600" />
+            <div className="pop-in grid size-10 shrink-0 place-items-center rounded-[11px] bg-primary text-primary-foreground">
+              <Download className="size-5" />
             </div>
-            <div className="flex-1">
-              <p className="font-semibold text-sm text-foreground">New version available</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Update to get the latest features and fixes.</p>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">New version available</p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">Update to get the latest features and fixes.</p>
             </div>
           </div>
-          <div className="flex gap-2 justify-end mt-1">
-            <Button variant="outline" size="sm" onClick={() => setNeedRefresh(false)} className="text-xs h-8">
+          <div className="mt-1 flex justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setNeedRefresh(false)} className="h-9 rounded-full border-0 bg-secondary px-4 text-[14px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground">
               Later
             </Button>
-            <Button size="sm" onClick={() => updateServiceWorker(true)} className="bg-emerald-600 hover:bg-emerald-700 text-xs h-8">
+            <Button size="sm" onClick={() => updateServiceWorker(true)} className="h-9 rounded-full bg-primary px-4 text-[14px] font-medium text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]">
               Update now
             </Button>
           </div>
