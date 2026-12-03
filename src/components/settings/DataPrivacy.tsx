@@ -1,14 +1,17 @@
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
-import { FileText, Database, ChevronRight } from "lucide-react";
+import { FileText, Database, ChevronRight, ShieldCheck } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 
 export function DataPrivacy() {
   const navigate = useNavigate();
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-6">
-      <div className="text-center px-4 pt-4 pb-2">
-        <p className="text-[15px] text-muted-foreground font-medium">Your financial information is private to your account.</p>
+    <div className="stagger animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] space-y-7">
+      <div className="flex flex-col items-center px-6 pt-2 text-center">
+        <span aria-hidden className="mb-4 grid size-14 place-items-center rounded-[16px] bg-[#0a84ff] text-white">
+          <ShieldCheck className="size-7" />
+        </span>
+        <p className="max-w-[300px] text-[15px] leading-snug text-muted-foreground">Your financial information is private to your account.</p>
       </div>
 
       <SettingsGroup title="Personal Data">

@@ -77,47 +77,49 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         {customTrigger ? customTrigger : (
-          <Button variant="outline" size="sm" className="shadow-sm">
-            <UserPlus className="mr-2 size-4" /> Add Member
+          <Button variant="outline" size="sm" className="btn-pill btn-secondary h-10 rounded-full border-0 bg-secondary px-4 text-[14px] font-medium text-primary shadow-none hover:border-0 hover:bg-secondary/80 hover:text-primary">
+            <UserPlus className="size-4" /> Add Member
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Add Family Member</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="max-h-[92vh] gap-5 overflow-y-auto rounded-[1.75rem] border-0 p-5 sm:max-w-[425px] sm:p-6 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[1.75rem] max-sm:pb-[max(env(safe-area-inset-bottom),1.5rem)] md:max-w-[560px] md:gap-7 md:rounded-[28px] md:p-10">
+        <div aria-hidden className="mx-auto -mt-1 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
+        <DialogHeader className="space-y-1 text-left">
+          <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">Add Family Member</DialogTitle>
+          <DialogDescription className="text-[13px] leading-relaxed md:text-[15px]">
             Search and select registered users to add to your family.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 pt-4">
+        <div className="space-y-3">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search by name or email..."
-              className="pl-9"
+              className="h-11 rounded-xl border-0 bg-secondary/80 pl-10 text-[16px] shadow-none hover:border-0 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
 
-          <div className="space-y-2 max-h-[300px] overflow-y-auto">
-            {isLoading && <p className="text-center text-sm text-muted-foreground">Searching...</p>}
+          <div className="stagger group-list max-h-[320px] overflow-x-hidden overflow-y-auto md:max-h-[420px]">
+            {isLoading && <p className="animate-pulse py-5 text-center text-[15px] text-muted-foreground">Searching...</p>}
             {!isLoading && searchResults.length === 0 && (
-              <p className="text-center text-sm text-muted-foreground py-4">No users found.</p>
+              <p className="flex flex-col items-center gap-2 py-7 text-center text-[15px] text-muted-foreground"><User className="size-5 opacity-60" />No users found.</p>
             )}
             {searchResults.map((u: any) => {
               const isPending = pendingMemberIds.has(u["uid"]);
               return (
-                <div key={u["uid"]} className="flex items-center justify-between p-3 rounded-xl border border-border/50 bg-secondary/20">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={u["username"] || u["email"]} photoURL={u["photoURL"]} size={36} />
-                    <div>
-                      <p className="font-semibold text-sm">{u["username"] || "User"}</p>
-                      <p className="text-xs text-muted-foreground">{u["email"]}</p>
+                <div key={u["uid"]} className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={u["username"] || u["email"]} photoURL={u["photoURL"]} size={40} />
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-medium tracking-tight">{u["username"] || "User"}</p>
+                      <p className="truncate text-[13px] text-muted-foreground">{u["email"]}</p>
                     </div>
                   </div>
                   <Button 
                     size="sm" 
+                    className="btn-pill h-8 shrink-0 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100 disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100"
                     variant={isPending ? "secondary" : "default"}
                     onClick={() => addMutation.mutate(u["uid"])}
                     disabled={addMutation.isPending || isPending}

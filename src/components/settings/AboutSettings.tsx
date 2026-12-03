@@ -1,22 +1,23 @@
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
-import { Star, ChevronRight, FileText, Sparkles, Scale, Info, ExternalLink } from "lucide-react";
+import { Star, ChevronRight, FileText, Sparkles, Scale, Info, ExternalLink, Heart } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 
 export function AboutSettings() {
   const navigate = useNavigate();
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-5">
-      
-      <div className="flex flex-col items-center justify-center pt-2 pb-2">
-        <div className="size-20 rounded-3xl flex items-center justify-center mb-2">
-          <img src="/logo.png" alt="Dream Pocket" className="size-full object-contain drop-shadow-sm" />
+    <div className="stagger animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] space-y-7">
+
+      {/* App identity — Apple "About" style */}
+      <div className="flex flex-col items-center px-6 pb-2 pt-2 text-center">
+        <div className="mb-4 grid size-[84px] place-items-center rounded-[22px] bg-card p-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-10px_rgb(0_0_0/0.18)]">
+          <img src="/logo.png" alt="Dream Pocket" className="size-full object-contain" />
         </div>
-        <h2 className="text-2xl font-bold text-foreground tracking-tight">Dream Pocket</h2>
-        <p className="text-[14px] text-muted-foreground text-center max-w-[260px] mt-1">
+        <h2 className="font-display text-[26px] font-semibold leading-tight tracking-tight text-foreground">Dream Pocket</h2>
+        <p className="mt-1.5 max-w-[280px] text-[15px] leading-snug text-muted-foreground">
           Manage your personal expenses, income and family finances in one place.
         </p>
-        <div className="mt-4 px-3 py-1 bg-muted rounded-full text-xs font-semibold text-muted-foreground tracking-wider">
+        <div className="mt-4 rounded-full bg-secondary px-3 py-1 text-[12px] font-medium tracking-[0.06em] text-muted-foreground">
           VERSION 1.0.0
         </div>
       </div>
@@ -52,13 +53,16 @@ export function AboutSettings() {
           title="Rate the App"
           onClick={() => {}}
         >
-          <ExternalLink className="size-4 text-muted-foreground ml-1" />
+          <ExternalLink className="ml-1 size-4 text-muted-foreground transition-[translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </SettingsRow>
       </SettingsGroup>
 
-      <div className="text-center pt-4 pb-8">
-        <p className="text-xs font-medium text-muted-foreground">Made with care</p>
-        <p className="text-xs font-medium text-muted-foreground mt-1">© 2026 Dream Pocket</p>
+      <div className="flex flex-col items-center pb-8 pt-2 text-center">
+        <p className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Heart aria-hidden className="size-3.5 fill-[#ff3b30] text-[#ff3b30]" />
+          Made with care
+        </p>
+        <p className="mt-1 text-[13px] text-muted-foreground">© 2026 Dream Pocket</p>
       </div>
     </div>
   );

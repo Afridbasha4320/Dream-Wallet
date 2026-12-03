@@ -182,6 +182,10 @@ export async function saveIncome(userId: string, month: string, amount: number) 
   return id;
 }
 
+export async function removeIncome(userId: string, month: string) {
+  await deleteDoc(doc(firebaseDb(), "monthlyIncome", `${userId}_${month}`));
+}
+
 /* --------------------------------- families ------------------------------- */
 
 export async function createFamily(name: string, ownerId: string, initialBudget: number) {

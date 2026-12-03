@@ -7,7 +7,7 @@ export function PrivacySettings() {
   const navigate = useNavigate();
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300 space-y-6">
+    <div className="stagger animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] space-y-6">
       <AppLockSettings />
 
       <SettingsGroup title="Privacy">

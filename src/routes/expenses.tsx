@@ -34,6 +34,9 @@ import {
   SlidersHorizontal,
   ArrowUpRight,
   ArrowDownLeft,
+  ReceiptText,
+  Paperclip,
+  ChevronRight,
 } from "lucide-react";
 import {
   Sheet,
@@ -196,11 +199,11 @@ function ExpensesRoute() {
   }, [sourceExpenses, timeFilter, selectedMonth, categoryFilter, search, sortOrder]);
 
   const FilterOptions = () => (
-    <div className="space-y-4 py-2">
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Time Period</label>
+    <div className="space-y-5 pb-2">
+      <div className="space-y-1.5">
+        <label className="block px-1 text-[13px] text-muted-foreground">Time Period</label>
         <Select value={timeFilter} onValueChange={setTimeFilter}>
-          <SelectTrigger>
+          <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -214,10 +217,10 @@ function ExpensesRoute() {
       </div>
 
       {timeFilter === "select_month" && (
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Month</label>
+        <div className="slide-down space-y-1.5">
+          <label className="block px-1 text-[13px] text-muted-foreground">Month</label>
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-            <SelectTrigger>
+            <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -232,30 +235,32 @@ function ExpensesRoute() {
       )}
 
       {timeFilter === "custom_range" && (
-        <div className="space-y-3">
+        <div className="slide-down grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">From Date</label>
+            <label className="block px-1 text-[13px] text-muted-foreground">From Date</label>
             <Input
               type="date"
               value={customRange.from}
               onChange={(e) => setCustomRange((prev) => ({ ...prev, from: e.target.value }))}
+              className="h-12 rounded-xl border border-input bg-card px-3.5 text-[15px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 md:text-[15px]"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-medium text-muted-foreground">To Date</label>
+            <label className="block px-1 text-[13px] text-muted-foreground">To Date</label>
             <Input
               type="date"
               value={customRange.to}
               onChange={(e) => setCustomRange((prev) => ({ ...prev, to: e.target.value }))}
+              className="h-12 rounded-xl border border-input bg-card px-3.5 text-[15px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 md:text-[15px]"
             />
           </div>
         </div>
       )}
 
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Category</label>
+      <div className="space-y-1.5">
+        <label className="block px-1 text-[13px] text-muted-foreground">Category</label>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-          <SelectTrigger>
+          <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -269,10 +274,10 @@ function ExpensesRoute() {
         </Select>
       </div>
 
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Sort By</label>
+      <div className="space-y-1.5">
+        <label className="block px-1 text-[13px] text-muted-foreground">Sort By</label>
         <Select value={sortOrder} onValueChange={setSortOrder}>
-          <SelectTrigger>
+          <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -284,10 +289,11 @@ function ExpensesRoute() {
         </Select>
       </div>
 
-      <div className="pt-2 flex justify-end">
+      <div className="pt-1">
         <Button
           variant="outline"
           size="sm"
+          className="h-12 w-full rounded-full border-0 bg-secondary text-[15px] font-medium text-secondary-foreground shadow-none hover:bg-secondary/80 hover:text-secondary-foreground"
           onClick={() => {
             setTimeFilter("all");
             setCategoryFilter("all");
@@ -303,15 +309,18 @@ function ExpensesRoute() {
 
   return (
     <AppShell>
-      <div className="space-y-3.5 max-w-3xl mx-auto pb-10">
-        {/* Top Header: Title & Total Count (Clean, no cut-off icon) */}
-        <div className="pt-1">
-          <h1 className="text-2xl sm:text-3xl font-bold font-display tracking-tight text-foreground">
-            History
-          </h1>
-          <div className="flex items-center justify-between gap-2 mt-0.5">
-            <p className="text-xs text-muted-foreground">
-              {filteredExpenses.length} {filteredExpenses.length === 1 ? "transaction" : "transactions"}
+      <div className="mx-auto max-w-3xl pb-10 md:max-w-[1100px] md:pt-6 md:pb-20">
+        {/* DESKTOP: Apple-style section headline */}
+        <div className="hidden md:block md-reveal mb-10">
+          <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
+            <ReceiptText className="size-5 text-primary" />
+            Expenses
+          </p>
+          <h1 className="md-headline-reveal mt-3 text-[48px] font-semibold leading-[1.07] tracking-[-0.025em] text-foreground lg:text-[56px]">History.</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <p className="text-[21px] leading-[1.38] text-muted-foreground">
+              <span key={`dcount-${filteredExpenses.length}`} className="value-pop num inline-block font-semibold text-foreground">{filteredExpenses.length}</span>{" "}
+              {filteredExpenses.length === 1 ? "transaction" : "transactions"}
               {(timeFilter !== "all" || categoryFilter !== "all" || search) ? " found" : " recorded"}
             </p>
             {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest" || search) && (
@@ -324,146 +333,226 @@ function ExpensesRoute() {
                   setSearch("");
                   setCustomRange({ from: "", to: "" });
                 }}
-                className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                className="inline-flex cursor-pointer items-center gap-0.5 text-[17px] text-primary hover:underline"
               >
                 Clear filters
+                <ChevronRight className="size-4" />
               </button>
             )}
           </div>
         </div>
 
-        {/* Clean Search Input with Embedded Filter Button */}
-        <Sheet>
-          <div className="relative flex items-center h-11 sm:h-12 w-full rounded-2xl bg-card border border-border/70 shadow-2xs px-3.5 transition-all focus-within:ring-2 focus-within:ring-emerald-500/30 focus-within:border-emerald-500">
-            <Search className="size-4.5 text-muted-foreground/80 shrink-0 mr-2.5" />
-            <input
-              type="text"
-              placeholder="Search by name, category or note..."
-              className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/70 outline-none min-w-0 pr-1"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground text-xs transition-colors cursor-pointer mr-1 shrink-0"
-                aria-label="Clear search"
-              >
-                ✕
-              </button>
-            )}
-            <div className="h-5 w-px bg-border/70 mx-1.5 shrink-0" />
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                className="p-1 text-muted-foreground hover:text-foreground relative transition-colors cursor-pointer shrink-0 rounded-lg hover:bg-muted/60"
-                aria-label="Filter transactions"
-              >
-                <SlidersHorizontal className="size-4.5 stroke-[1.8]" />
-                {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest") && (
-                  <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-card" />
+        <div className="md:block">
+          {/* ================================================================= */}
+          {/* LEFT RAIL: light hero (title + count) and search                   */}
+          {/* ================================================================= */}
+          <div className="stagger space-y-3 md:mb-6 md:max-w-[640px]">
+            <div className="hero-card p-5 md:hidden">
+              <div className="flex items-center justify-between gap-3">
+                <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight text-foreground md:text-[32px]">
+                  History
+                </h1>
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-card/80 text-primary shadow-[var(--shadow-card)]">
+                  <ReceiptText className="size-5" />
+                </span>
+              </div>
+
+              <div className="mt-5 flex items-end justify-between gap-3">
+                <p className="flex min-w-0 items-baseline gap-2 text-[13px] text-muted-foreground">
+                  <span
+                    key={`count-${filteredExpenses.length}`}
+                    className="value-pop num origin-left text-[40px] font-semibold leading-none tracking-tight text-foreground"
+                  >
+                    {filteredExpenses.length}
+                  </span>
+                  <span className="truncate">
+                    {filteredExpenses.length === 1 ? "transaction" : "transactions"}
+                    {(timeFilter !== "all" || categoryFilter !== "all" || search) ? " found" : " recorded"}
+                  </span>
+                </p>
+                {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest" || search) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimeFilter("all");
+                      setCategoryFilter("all");
+                      setSortOrder("newest");
+                      setSearch("");
+                      setCustomRange({ from: "", to: "" });
+                    }}
+                    className="btn-pill btn-secondary pop-in shrink-0 cursor-pointer !px-4 text-[13px]"
+                  >
+                    Clear filters
+                  </button>
                 )}
-              </button>
-            </SheetTrigger>
+              </div>
+            </div>
+
+            {/* Search with embedded filter trigger */}
+            <Sheet>
+              <div className="group/search relative flex h-12 w-full items-center rounded-xl border border-border bg-card pl-3.5 pr-1 md:h-14 md:rounded-full md:pl-5 md:pr-2 transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15">
+                <Search className="mr-2 size-[18px] shrink-0 text-muted-foreground transition-colors duration-200 group-focus-within/search:text-primary" />
+                <input
+                  type="text"
+                  placeholder="Search by name, category or note..."
+                  className="min-w-0 flex-1 bg-transparent pr-1 text-[15px] md:text-[17px] text-foreground outline-none placeholder:text-muted-foreground"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch("")}
+                    className="pop-in mr-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-muted-foreground/25 text-[10px] font-semibold text-foreground/70 transition-[background-color,scale] duration-200 hover:bg-muted-foreground/35 active:scale-90"
+                    aria-label="Clear search"
+                  >
+                    ✕
+                  </button>
+                )}
+                <SheetTrigger asChild>
+                  <button
+                    type="button"
+                    className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-90"
+                    aria-label="Filter transactions"
+                  >
+                    <SlidersHorizontal className="size-[18px]" />
+                    {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest") && (
+                      <span className="pop-in absolute right-1.5 top-1.5 size-2.5 rounded-full bg-primary ring-2 ring-card" />
+                    )}
+                  </button>
+                </SheetTrigger>
+              </div>
+
+              <SheetContent
+                side="bottom"
+                className="max-h-[85vh] overflow-y-auto rounded-t-[1.75rem] border-0 bg-background px-5 pt-3 pb-[max(env(safe-area-inset-bottom),24px)] md:bottom-4 md:left-[calc(50%-260px)] md:right-auto md:w-[520px] md:rounded-[1.75rem]"
+              >
+                <div aria-hidden className="mx-auto mb-2 h-1.5 w-9 rounded-full bg-muted-foreground/30" />
+                <SheetHeader className="mb-4 text-left">
+                  <SheetTitle className="text-[22px] font-semibold tracking-tight">Filters</SheetTitle>
+                  <SheetDescription className="text-[13px]">Refine your transaction history</SheetDescription>
+                </SheetHeader>
+                <FilterOptions />
+              </SheetContent>
+            </Sheet>
           </div>
 
-          <SheetContent side="bottom" className="rounded-t-3xl max-h-[85vh] overflow-y-auto">
-            <SheetHeader className="mb-4">
-              <SheetTitle>Filters</SheetTitle>
-              <SheetDescription>Refine your transaction history</SheetDescription>
-            </SheetHeader>
-            <FilterOptions />
-          </SheetContent>
-        </Sheet>
+          {/* ================================================================= */}
+          {/* ACTIVITY FEED: one white list, sticky month headers                */}
+          {/* ================================================================= */}
+          <div className="fade-in mt-5 rounded-[1.375rem] bg-card pb-2 shadow-[var(--shadow-card)] md:mt-0 md:rounded-[36px] md:pb-5 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
+            {isLoading ? (
+              <div className="px-4 py-3">
+                <div aria-hidden className="flex items-center gap-3 py-2.5">
+                  <span className="size-10 shrink-0 rounded-xl bg-secondary" />
+                  <span className="flex-1 space-y-2">
+                    <span className="block h-3 w-3/5 rounded-full bg-secondary" />
+                    <span className="block h-2.5 w-2/5 rounded-full bg-secondary/70" />
+                  </span>
+                  <span className="h-3.5 w-14 rounded-full bg-secondary" />
+                </div>
+                <div aria-hidden className="flex items-center gap-3 py-2.5">
+                  <span className="size-10 shrink-0 rounded-xl bg-secondary" />
+                  <span className="flex-1 space-y-2">
+                    <span className="block h-3 w-1/2 rounded-full bg-secondary" />
+                    <span className="block h-2.5 w-1/3 rounded-full bg-secondary/70" />
+                  </span>
+                  <span className="h-3.5 w-12 rounded-full bg-secondary" />
+                </div>
+                <div aria-hidden className="flex items-center gap-3 py-2.5">
+                  <span className="size-10 shrink-0 rounded-xl bg-secondary" />
+                  <span className="flex-1 space-y-2">
+                    <span className="block h-3 w-2/3 rounded-full bg-secondary" />
+                    <span className="block h-2.5 w-2/5 rounded-full bg-secondary/70" />
+                  </span>
+                  <span className="h-3.5 w-16 rounded-full bg-secondary" />
+                </div>
+                <p className="pt-3 text-center text-[13px] text-muted-foreground animate-pulse">Loading history...</p>
+              </div>
+            ) : isError ? (
+              <div className="fade-in m-3 rounded-2xl bg-destructive/10 px-4 py-8 text-center text-[14px] font-medium text-destructive">
+                Failed to load transactions: {error?.message || "Unknown error"}
+              </div>
+            ) : filteredExpenses.length > 0 ? (
+              <div>
+                {filteredExpenses.map((expense, idx) => {
+                  const isIncome = (expense.category || "").toLowerCase() === "income" || expense.amount < 0;
+                  const displayTitle = expense.title.startsWith("Paid to") || expense.title.startsWith("Received from") || expense.title.startsWith("Cashback from")
+                    ? expense.title
+                    : isIncome ? `Received from ${expense.title}` : `Paid to ${expense.title}`;
+                  const timeLabel = formatExpenseTime(expense);
+                  const currentMonth = getMonthYearHeader(expense.date);
+                  const prevMonth = idx > 0 ? getMonthYearHeader(filteredExpenses[idx - 1].date) : null;
+                  const showMonthHeader = idx === 0 || currentMonth !== prevMonth;
 
-        {/* Transactions List */}
-        <div className="pt-1">
-          {isLoading ? (
-            <div className="py-12 text-center text-muted-foreground">Loading history...</div>
-          ) : isError ? (
-            <div className="py-12 text-center text-destructive">
-              Failed to load transactions: {error?.message || "Unknown error"}
-            </div>
-          ) : filteredExpenses.length > 0 ? (
-            <div className="divide-y divide-border/20 dark:divide-border/15">
-              {filteredExpenses.map((expense, idx) => {
-                const isIncome = (expense.category || "").toLowerCase() === "income" || expense.amount < 0;
-                const displayTitle = expense.title.startsWith("Paid to") || expense.title.startsWith("Received from") || expense.title.startsWith("Cashback from")
-                  ? expense.title
-                  : isIncome ? `Received from ${expense.title}` : `Paid to ${expense.title}`;
-                const timeLabel = formatExpenseTime(expense);
-                const currentMonth = getMonthYearHeader(expense.date);
-                const prevMonth = idx > 0 ? getMonthYearHeader(filteredExpenses[idx - 1].date) : null;
-                const showMonthHeader = idx === 0 || currentMonth !== prevMonth;
+                  return (
+                    <div key={expense.id || idx} className="contents">
+                      {/* Sticky month header: e.g. "October 2026" */}
+                      {showMonthHeader && (
+                        <div className="sticky top-[68px] z-10 select-none bg-card px-4 pt-4 pb-1.5 md:top-0 md:px-8 md:pt-7 md:pb-3 [:first-child>&]:rounded-t-[1.375rem] md:[:first-child>&]:rounded-t-[36px]">
+                          <span className="text-[15px] font-semibold tracking-tight text-foreground md:text-[21px]">{currentMonth}</span>
+                        </div>
+                      )}
 
-                return (
-                  <div key={expense.id || idx}>
-                    {/* Month Bar: e.g. "October 2026" */}
-                    {showMonthHeader && (
-                      <div className="-mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 my-1.5 bg-[#ede8dd] dark:bg-[#181f1c] text-[13px] font-semibold text-foreground/80 dark:text-muted-foreground/90 tracking-tight flex items-center border-y border-border/25 dark:border-white/5 select-none">
-                        <span>{currentMonth}</span>
-                      </div>
-                    )}
-
-                    {/* Transaction Row (Matching reference image exactly) */}
-                    <div
-                      onClick={() => {
-                        sessionStorage.setItem("expense_" + expense.id, JSON.stringify(expense));
-                        navigate({ to: "/expense/$id", params: { id: expense.id } });
-                      }}
-                      className="py-3.5 transition-colors cursor-pointer hover:bg-muted/30 active:scale-[0.99] rounded-xl px-1 -mx-1"
-                    >
-                      {/* Top Line: Icon + Title + Amount */}
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5 xs:gap-3.5 min-w-0">
-                          {/* Professional Green Squircle Icon */}
-                          <div className="flex size-9 xs:size-10 items-center justify-center rounded-[12px] xs:rounded-[14px] bg-gradient-to-br from-[#059669] to-[#047857] text-white shrink-0 shadow-xs">
-                            {isIncome ? (
-                              <ArrowDownLeft className="size-4.5 xs:size-5 stroke-[2.4]" />
-                            ) : (
-                              <ArrowUpRight className="size-4.5 xs:size-5 stroke-[2.4]" />
-                            )}
-                          </div>
-
-                          {/* Title */}
-                          <span className="text-[14.5px] xs:text-[16px] font-medium text-foreground tracking-tight truncate">
-                            {displayTitle}
-                          </span>
+                      {/* Transaction row (hairline above every row that follows another row) */}
+                      <div
+                        onClick={() => {
+                          sessionStorage.setItem("expense_" + expense.id, JSON.stringify(expense));
+                          navigate({ to: "/expense/$id", params: { id: expense.id } });
+                        }}
+                        className="relative mx-2 flex min-h-[60px] cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 transition-[background-color,scale] duration-200 hover:bg-muted active:scale-[0.99] active:bg-secondary/70 first:before:absolute first:before:top-0 first:before:right-2 first:before:left-[60px] first:before:h-px first:before:bg-border md:mx-4 md:min-h-[76px] md:gap-4 md:px-4 md:first:before:left-[80px] md:first:before:right-4"
+                      >
+                        <div
+                          className={`grid size-10 shrink-0 place-items-center rounded-xl md:size-12 md:rounded-2xl ${
+                            isIncome
+                              ? "bg-primary/10 text-primary"
+                              : "bg-secondary text-foreground/75"
+                          }`}
+                        >
+                          {isIncome ? (
+                            <ArrowDownLeft className="size-[18px] stroke-[2.2]" />
+                          ) : (
+                            <ArrowUpRight className="size-[18px] stroke-[2.2]" />
+                          )}
                         </div>
 
-                        {/* Amount */}
-                        <span className="text-[14.5px] xs:text-[16px] font-medium text-foreground tracking-tight shrink-0 ml-2.5 xs:ml-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-medium tracking-tight text-foreground md:text-[17px]">
+                            {displayTitle}
+                          </p>
+                          <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                            <span className="truncate text-[13px] text-muted-foreground md:text-[14px]">
+                              {timeLabel}
+                            </span>
+                            {expense.imageUrl && (
+                              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                                <Paperclip className="size-2.5" />
+                                Receipt
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <span className={`num ml-1 shrink-0 text-[15px] font-semibold md:text-[19px] ${isIncome ? "text-primary" : "text-foreground"}`}>
                           ₹{Math.abs(expense.amount).toLocaleString("en-IN")}
                         </span>
                       </div>
-
-                      {/* Bottom Line: Timestamp only */}
-                      <div className="flex items-center justify-between text-xs text-muted-foreground mt-2">
-                        <span className="text-[12px] text-muted-foreground/80 font-normal">
-                          {timeLabel}
-                        </span>
-                        {expense.imageUrl && (
-                          <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            Receipt
-                          </span>
-                        )}
-                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <Card className="mt-4">
-              <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                <Wallet className="mb-4 size-12 text-muted-foreground/30" />
-                <h3 className="mb-1 font-semibold text-lg">No transactions found</h3>
-                <p className="mb-4 text-sm text-muted-foreground max-w-[260px]">
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="fade-in flex flex-col items-center justify-center px-4 py-14 text-center">
+                <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+                  <Wallet className="size-7 stroke-[1.6]" />
+                </div>
+                <h3 className="text-[17px] font-semibold tracking-tight">No transactions found</h3>
+                <p className="mt-1 mb-5 max-w-[260px] text-[13px] text-muted-foreground">
                   No transactions match your current search or filters.
                 </p>
                 <Button
                   variant="outline"
+                  className="h-11 rounded-full border-0 bg-primary px-6 text-[15px] font-medium text-primary-foreground shadow-none hover:bg-primary/90 hover:text-primary-foreground"
                   onClick={() => {
                     setSearch("");
                     setTimeFilter("all");
@@ -472,9 +561,9 @@ function ExpensesRoute() {
                 >
                   Clear Filters
                 </Button>
-              </CardContent>
-            </Card>
-          )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

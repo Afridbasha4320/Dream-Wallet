@@ -208,17 +208,17 @@ function ExpenseDetailPage() {
 
   if (!expense) {
     return (
-      <div className="min-h-screen bg-[#f7f9f7] dark:bg-[#0f1412] flex flex-col items-center justify-center p-6 text-center">
-        <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4 text-muted-foreground">
-          <CreditCard className="size-8" />
+      <div className="stagger min-h-screen bg-background flex flex-col items-center justify-center p-6 text-center">
+        <div className="mb-5 grid size-16 place-items-center rounded-2xl bg-secondary text-muted-foreground">
+          <CreditCard className="size-8 stroke-[1.6]" />
         </div>
-        <h2 className="text-xl font-bold font-display text-foreground">Transaction not found</h2>
-        <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+        <h2 className="text-[22px] font-semibold tracking-tight text-foreground">Transaction not found</h2>
+        <p className="text-[15px] text-muted-foreground mt-1 max-w-sm">
           This transaction may have been removed or does not exist.
         </p>
         <button
           onClick={() => navigate({ to: "/expenses" })}
-          className="mt-5 px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm shadow-xs hover:bg-emerald-700 cursor-pointer"
+          className="btn-pill btn-primary mt-6 h-12 cursor-pointer px-6 font-semibold"
         >
           View All Expenses
         </button>
@@ -291,159 +291,162 @@ function ExpenseDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0f1412] flex flex-col font-sans select-none">
+    <div className="min-h-screen bg-background flex flex-col font-sans select-none">
       {/* ========================================================================= */}
-      {/* HERO SECTION: Organic Green Silk Waves with Amount & Category Badge       */}
+      {/* TOP BAR: [← Back]  [Logo Dream Pocket]  [spacer]                          */}
       {/* ========================================================================= */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#064e3b] via-[#043d2e] to-[#022c22] text-white pt-3 pb-0 select-none shadow-md">
-        {/* Background Organic Wave Layers */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent pointer-events-none" />
-
-        {/* Fluid curved line artwork overlays */}
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none opacity-25"
-          viewBox="0 0 400 300"
-          preserveAspectRatio="none"
+      <div className="slide-down mx-auto flex w-full max-w-xl items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] pb-3 md:max-w-[1100px] md:px-6 md:pt-10">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
+          aria-label="Go back"
         >
-          <path
-            d="M-50,80 C100,180 250,20 450,140 L450,300 L-50,300 Z"
-            fill="url(#wave-grad-page)"
+          <ArrowLeft className="size-5" />
+        </button>
+
+        {/* Logo: Dream Pocket PNG Logo beside Dream Pocket title */}
+        <div className="flex items-center gap-2">
+          <img
+            src="/logo.png"
+            alt="Dream Pocket"
+            className="size-7 object-contain shrink-0"
           />
-          <defs>
-            <linearGradient id="wave-grad-page" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#34d399" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#047857" stopOpacity="0" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        {/* Top Navigation Bar: [← Back]  [Logo Dream Pocket]  [spacer] */}
-        <div className="relative z-20 flex items-center justify-between px-4 sm:px-6 pt-3 pb-3 max-w-2xl mx-auto w-full">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="size-10 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-colors cursor-pointer"
-            aria-label="Go back"
-          >
-            <ArrowLeft className="size-5.5 stroke-[2.3]" />
-          </button>
-
-          {/* Logo: Dream Pocket PNG Logo beside Dream Pocket title */}
-          <div className="flex items-center gap-2">
-            <img
-              src="/logo.png"
-              alt="Dream Pocket"
-              className="size-8.5 object-contain shrink-0 drop-shadow-sm"
-            />
-            <span className="font-display font-semibold text-[18px] text-white tracking-tight">
-              Dream Pocket
-            </span>
-          </div>
-
-          {/* Spacer for centered alignment without three dots */}
-          <div className="size-10 pointer-events-none" />
-        </div>
-
-        {/* Hero Main Content */}
-        <div className="relative z-10 flex flex-col items-center text-center px-4 pt-2 pb-5 max-w-2xl mx-auto w-full">
-          {/* Category Circle Sphere (Peach circular badge with vibrant red/coral icon) */}
-          <div className={`size-15 sm:size-16 rounded-full ${visual.circleBg} ${visual.iconColor} flex items-center justify-center shadow-lg border-2 border-white/50 mb-2`}>
-            <Icon className="size-7 sm:size-8 stroke-[2.2]" />
-          </div>
-
-          {/* "Expense" / "Income" Label */}
-          <span className="text-[12.5px] font-semibold text-white/80 tracking-wider uppercase">
-            {isIncome ? "Income" : "Expense"}
+          <span className="text-[15px] font-semibold tracking-tight text-foreground">
+            Dream Pocket
           </span>
-
-          {/* Amount: - ₹420 */}
-          <div className="text-[30px] xs:text-[38px] sm:text-[44px] font-extrabold text-white tracking-tight font-display leading-tight my-1 drop-shadow-sm truncate max-w-full">
-            {isIncome ? "+ " : "- "}₹{Math.abs(expense.amount).toLocaleString("en-IN")}
-          </div>
-
-          {/* Title with Edit Pencil: Lunch at Restaurant ✎ */}
-          <div className="flex items-center justify-center gap-2 max-w-[95%]">
-            <span className="text-[16px] xs:text-[18px] sm:text-[20px] font-bold text-white tracking-tight truncate font-display">
-              {cleanTitle}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                navigate({ to: "/edit-expense/$id", params: { id: expense.id } });
-              }}
-              className="text-white/80 hover:text-white p-1 transition-transform active:scale-90 cursor-pointer"
-              aria-label="Edit title"
-            >
-              <Pencil className="size-3.5 stroke-[2.4]" />
-            </button>
-          </div>
-
-          {/* Timestamp: Today, 1:24 PM */}
-          <p className="text-[12.5px] font-normal text-white/80 mt-0.5">
-            {dateTimeStr}
-          </p>
-
-          {/* Category Pill: [ 🍴 Food & Dining ] */}
-          <div className="mt-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-md px-4 py-1 text-xs font-semibold text-white border border-white/25 shadow-xs">
-            <Icon className="size-3.5" />
-            <span>{expense.category || visual.label}</span>
-          </div>
         </div>
 
-        {/* Bottom Organic Wave: Smooth curve transitioning into pure white body */}
-        <div className="w-full overflow-hidden leading-none select-none pointer-events-none -mb-[1px]">
-          <svg
-            viewBox="0 0 500 65"
-            preserveAspectRatio="none"
-            className="w-full h-8 sm:h-11 block text-white dark:text-[#0f1412]"
-          >
-            <path
-              d="M0,0 C160,55 340,-15 500,40 L500,65 L0,65 Z"
-              fill="currentColor"
-            />
-          </svg>
-        </div>
+        {/* Spacer for centered alignment */}
+        <div className="size-10 pointer-events-none" />
       </div>
 
       {/* ========================================================================= */}
-      {/* BODY SECTION: Details Rows + Contact Support + Action Buttons             */}
+      {/* RECEIPT LAYOUT: amount hero + grouped details + actions                   */}
       {/* ========================================================================= */}
-      <div className="flex-1 px-5 sm:px-6 pt-3 pb-12 max-w-2xl mx-auto w-full space-y-4 bg-white dark:bg-[#0f1412]">
-        {/* Details Table: Pure white rounded container */}
-        <div className="divide-y divide-slate-100 dark:divide-border/25 text-[14px] bg-white dark:bg-card/20 rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-border/40 shadow-sm">
-          {/* Row 1: Date & Time */}
-          <div className="flex items-center justify-between py-3 first:pt-0">
-            <div className="flex items-center gap-3">
-              <div className="size-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <Calendar className="size-4.5 stroke-[2]" />
-              </div>
-              <span className="font-medium text-foreground/80 tracking-tight">Date & Time</span>
+      <div className="stagger mx-auto grid w-full max-w-xl flex-1 content-start gap-4 px-4 pt-1 pb-12 md:max-w-[1100px] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:grid-rows-[auto_auto_1fr] md:gap-x-6 md:gap-y-5 md:px-6 md:pt-6 md:pb-20">
+        {/* ---------- HERO: amount ---------- */}
+        <div className="hero-card px-5 pt-7 pb-8 text-center md:col-start-1 md:row-start-1 md:rounded-[36px] md:px-10 md:pt-14 md:pb-16 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
+          {/* Fluid curved line artwork overlays */}
+          <svg
+            aria-hidden
+            className="absolute inset-0 -z-10 w-full h-full pointer-events-none opacity-[0.12]"
+            viewBox="0 0 400 300"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M-50,80 C100,180 250,20 450,140 L450,300 L-50,300 Z"
+              fill="url(#wave-grad-page)"
+            />
+            <defs>
+              <linearGradient id="wave-grad-page" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stopColor="#34d399" stopOpacity="0.4" />
+                <stop offset="100%" stopColor="#047857" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+          </svg>
+
+          <div className="relative flex flex-col items-center">
+            {/* Category tile */}
+            <div
+              className="grid size-14 place-items-center rounded-2xl md:size-16 md:rounded-[20px]"
+              style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 14%, transparent)`, color: meta.color }}
+            >
+              <Icon className="size-7" />
             </div>
-            <span className="font-semibold text-foreground text-right">{dateTimeStr}</span>
+
+            {/* "Expense" / "Income" Label */}
+            <span className="mt-4 text-[13px] font-medium text-muted-foreground md:mt-6 md:text-[17px] md:font-semibold md:text-foreground">
+              {isIncome ? "Income" : "Expense"}
+            </span>
+
+            {/* Amount */}
+            <div className="value-pop num mt-1 max-w-full truncate text-[42px] font-bold leading-none tracking-tight text-foreground xs:text-[46px] md:mt-3 md:text-[64px] lg:text-[80px]">
+              {isIncome ? "+ " : "- "}₹{Math.abs(expense.amount).toLocaleString("en-IN")}
+            </div>
+
+            {/* Title with Edit Pencil */}
+            <div className="mt-4 flex max-w-[95%] items-center justify-center gap-1">
+              <span className="truncate text-[17px] font-semibold tracking-tight text-foreground md:text-[24px]">
+                {cleanTitle}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigate({ to: "/edit-expense/$id", params: { id: expense.id } });
+                }}
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-[background-color,color,scale] duration-200 hover:bg-secondary hover:text-foreground active:scale-90"
+                aria-label="Edit title"
+              >
+                <Pencil className="size-3.5" />
+              </button>
+            </div>
+
+            {/* Timestamp */}
+            <p className="text-[13px] text-muted-foreground md:text-[17px]">
+              {dateTimeStr}
+            </p>
+
+            {/* Category Pill */}
+            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-1 text-[13px] font-medium text-foreground dark:bg-white/5">
+              <Icon className="size-3.5" />
+              <span>{expense.category || visual.label}</span>
+            </div>
+          </div>
+
+          {/* Bottom wave artwork */}
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 leading-none">
+            <svg
+              viewBox="0 0 500 65"
+              preserveAspectRatio="none"
+              className="block h-10 w-full text-foreground/[0.03]"
+            >
+              <path
+                d="M0,0 C160,55 340,-15 500,40 L500,65 L0,65 Z"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+        </div>
+
+        {/* ---------- DETAILS: inset-grouped list ---------- */}
+        <div className="stagger group-list text-[15px] md:rounded-[28px] md:text-[17px] md:col-start-2 md:row-span-3 md:row-start-1 md:self-start">
+          {/* Row 1: Date & Time */}
+          <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
+            <div className="flex items-center gap-3">
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                <Calendar className="size-4" />
+              </div>
+              <span className="text-foreground">Date & Time</span>
+            </div>
+            <span className="text-right text-muted-foreground">{dateTimeStr}</span>
           </div>
 
           {/* Row 2: Category */}
-          <div className="flex items-center justify-between py-3">
+          <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
             <div className="flex items-center gap-3">
-              <div className="size-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <LayoutGrid className="size-4.5 stroke-[2]" />
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                <LayoutGrid className="size-4" />
               </div>
-              <span className="font-medium text-foreground/80 tracking-tight">Category</span>
+              <span className="text-foreground">Category</span>
             </div>
-            <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60">
+            <div
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium"
+              style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 12%, transparent)`, color: meta.color }}
+            >
               <Icon className="size-3.5" />
               <span>{expense.category || visual.label}</span>
-              <ChevronRight className="size-3 text-emerald-700/60 dark:text-emerald-400/60 ml-0.5" />
+              <ChevronRight className="size-3 opacity-60" />
             </div>
           </div>
 
           {/* Row 3: Payment Method */}
-          <div className="flex items-center justify-between py-3">
+          <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
             <div className="flex items-center gap-3">
-              <div className="size-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <CreditCard className="size-4.5 stroke-[2]" />
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                <CreditCard className="size-4" />
               </div>
-              <span className="font-medium text-foreground/80 tracking-tight">Payment Method</span>
+              <span className="text-foreground">Payment Method</span>
             </div>
             {(() => {
               const pm = getPaymentMethodDetails(expense.paymentMethod);
@@ -451,23 +454,23 @@ function ExpenseDetailPage() {
                 <div className="flex items-center justify-end">
                   {pm.icon ? (
                     <div
-                      className="size-8.5 rounded-full overflow-hidden flex items-center justify-center bg-transparent"
+                      className="grid size-9 place-items-center overflow-hidden rounded-lg bg-white p-1 ring-1 ring-border"
                       title={pm.label}
                       aria-label={pm.label}
                     >
                       <img
                         src={pm.icon}
                         alt={pm.label}
-                        className="size-7.5 object-contain"
+                        className="size-full object-contain"
                       />
                     </div>
                   ) : (
                     <div
-                      className="size-8.5 rounded-full flex items-center justify-center bg-transparent text-emerald-700 dark:text-emerald-400"
+                      className="grid size-9 place-items-center rounded-lg bg-secondary text-foreground/70"
                       title={pm.label}
                       aria-label={pm.label}
                     >
-                      <CreditCard className="size-5.5 stroke-[2]" />
+                      <CreditCard className="size-[18px]" />
                     </div>
                   )}
                 </div>
@@ -476,36 +479,36 @@ function ExpenseDetailPage() {
           </div>
 
           {/* Row 4: Transaction Type */}
-          <div className="flex items-center justify-between py-3">
+          <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
             <div className="flex items-center gap-3">
-              <div className="size-8.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
                 {isIncome ? (
-                  <ArrowDownLeft className="size-4.5 stroke-[2.2]" />
+                  <ArrowDownLeft className="size-4" />
                 ) : (
-                  <ArrowUpRight className="size-4.5 stroke-[2.2]" />
+                  <ArrowUpRight className="size-4" />
                 )}
               </div>
-              <span className="font-medium text-foreground/80 tracking-tight">Transaction Type</span>
+              <span className="text-foreground">Transaction Type</span>
             </div>
-            <span className={`font-semibold ${isIncome ? "text-emerald-600" : "text-rose-500 font-bold"}`}>
+            <span className={`font-medium ${isIncome ? "text-primary" : "text-destructive"}`}>
               {isIncome ? "Income" : "Expense"}
             </span>
           </div>
 
           {/* Row 5: Notes */}
-          <div className="flex items-center justify-between py-3 last:pb-0">
-            <div className="flex items-center gap-3">
-              <div className="size-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <FileText className="size-4.5 stroke-[2]" />
+          <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
+            <div className="flex shrink-0 items-center gap-3">
+              <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                <FileText className="size-4" />
               </div>
-              <span className="font-medium text-foreground/80 tracking-tight">Notes</span>
+              <span className="text-foreground">Notes</span>
             </div>
             {expense.description && expense.description.trim() ? (
-              <span className="font-medium text-foreground/90 max-w-[60%] truncate text-right">
+              <span className="text-muted-foreground max-w-[60%] truncate text-right">
                 {expense.description.trim()}
               </span>
             ) : (
-              <span className="text-muted-foreground/60 text-xs italic">
+              <span className="text-muted-foreground/70 text-[13px]">
                 No notes added
               </span>
             )}
@@ -513,67 +516,65 @@ function ExpenseDetailPage() {
 
           {/* Row 6: Attachment (Only visible if user attached an image) */}
           {expense.imageUrl && (
-            <div className="flex items-center justify-between py-3 last:pb-0">
+            <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
               <div className="flex items-center gap-3">
-                <div className="size-8.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <ImageIcon className="size-4.5 stroke-[2]" />
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                  <ImageIcon className="size-4" />
                 </div>
-                <span className="font-medium text-foreground/80 tracking-tight">Attachment</span>
+                <span className="text-foreground">Attachment</span>
               </div>
 
               <div
                 role="button"
                 tabIndex={0}
                 onClick={() => setShowFullImage(true)}
-                className="relative cursor-pointer group active:scale-95 transition-transform"
+                className="group relative cursor-pointer rounded-lg transition-[scale] duration-200 active:scale-95"
                 title="View full attachment"
               >
                 <img
                   src={optimizedImage(expense.imageUrl, 200)}
                   alt="Receipt thumbnail"
-                  className="h-10 w-14 rounded-lg object-cover border border-slate-200 dark:border-border/80 shadow-xs group-hover:scale-105 group-hover:ring-2 group-hover:ring-emerald-500/40 transition-all"
+                  className="h-10 w-14 rounded-lg object-cover ring-1 ring-border transition-[box-shadow] duration-200 group-hover:ring-2 group-hover:ring-primary/40"
                 />
               </div>
             </div>
           )}
         </div>
 
-        {/* ========================================================================= */}
-        {/* BOTTOM ACTION BUTTONS: Exactly 3 Actions (Edit | Share Receipt | Delete)  */}
-        {/* ========================================================================= */}
-        <div className="grid grid-cols-3 gap-2 xs:gap-4 pt-2 pb-2 max-w-sm mx-auto w-full">
+        {/* ---------- ACTIONS: Share Receipt | Edit | Delete ---------- */}
+        <div className="stagger grid grid-cols-2 gap-2.5 md:col-start-1 md:row-start-2">
+          {/* 2. Share Receipt (primary) */}
+          <button
+            type="button"
+            disabled={isSharingReceipt}
+            onClick={handleShareReceipt}
+            className="btn-pill btn-primary col-span-2 h-12 w-full cursor-pointer font-semibold disabled:opacity-60 md:h-14 md:text-[17px]"
+          >
+            <span className="grid place-items-center">
+              {isSharingReceipt ? (
+                <Loader2 className="size-[18px] animate-spin" />
+              ) : (
+                <Share2 className="size-[18px]" />
+              )}
+            </span>
+            <span className="whitespace-nowrap">
+              Share Receipt
+            </span>
+          </button>
+
           {/* 1. Edit */}
           <button
             type="button"
             onClick={() => {
               navigate({ to: "/edit-expense/$id", params: { id: expense.id } });
             }}
-            className="flex flex-col items-center justify-center group active:scale-95 transition-transform cursor-pointer"
+            className="btn-pill btn-secondary h-12 w-full cursor-pointer md:h-14 md:text-[17px]"
           >
-            <div className="size-12 xs:size-13 rounded-full bg-[#e8f7ee] dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/40 flex items-center justify-center shadow-xs group-hover:bg-emerald-100 transition-colors">
-              <Pencil className="size-5 xs:size-5.5 stroke-[2]" />
-            </div>
-            <span className="text-[11px] xs:text-[12px] font-semibold text-foreground/85 mt-2">
-              Edit
+            <span className="grid place-items-center">
+              <Pencil className="size-[17px]" />
             </span>
-          </button>
-
-          {/* 2. Share Receipt */}
-          <button
-            type="button"
-            disabled={isSharingReceipt}
-            onClick={handleShareReceipt}
-            className="flex flex-col items-center justify-center group active:scale-95 transition-transform cursor-pointer disabled:opacity-60"
-          >
-            <div className="size-12 xs:size-13 rounded-full bg-[#e8f7ee] dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/40 flex items-center justify-center shadow-xs group-hover:bg-emerald-100 transition-colors">
-              {isSharingReceipt ? (
-                <Loader2 className="size-5 xs:size-5.5 stroke-[2] animate-spin text-emerald-600" />
-              ) : (
-                <Share2 className="size-5 xs:size-5.5 stroke-[2]" />
-              )}
-            </div>
-            <span className="text-[11px] xs:text-[12px] font-semibold text-foreground/85 mt-2 whitespace-nowrap">
-              Share Receipt
+            <span>
+              Edit
             </span>
           </button>
 
@@ -581,33 +582,33 @@ function ExpenseDetailPage() {
           <button
             type="button"
             onClick={() => setIsDeleting(true)}
-            className="flex flex-col items-center justify-center group active:scale-95 transition-transform cursor-pointer"
+            className="btn-pill btn-secondary h-12 w-full cursor-pointer md:h-14 md:text-[17px] !text-destructive"
           >
-            <div className="size-12 xs:size-13 rounded-full bg-[#fde8e8] dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/40 flex items-center justify-center shadow-xs group-hover:bg-rose-100 transition-colors">
-              <Trash2 className="size-5 xs:size-5.5 stroke-[2]" />
-            </div>
-            <span className="text-[11px] xs:text-[12px] font-semibold text-rose-600 dark:text-rose-400 mt-2">
+            <span className="grid place-items-center">
+              <Trash2 className="size-[17px]" />
+            </span>
+            <span>
               Delete
             </span>
           </button>
         </div>
 
-        {/* ========================================================================= */}
-        {/* CONTACT DREAM POCKET SUPPORT: Positioned below the 3 options              */}
-        {/* ========================================================================= */}
+        {/* ---------- CONTACT DREAM POCKET SUPPORT ---------- */}
         <div
           role="button"
           tabIndex={0}
           onClick={() => setShowSupportModal(true)}
-          className="w-full rounded-2xl bg-[#111613] dark:bg-[#151c17] text-white px-4.5 py-4 flex items-center justify-between shadow-xs hover:bg-[#19211c] dark:hover:bg-[#1c2620] active:scale-[0.99] transition-all cursor-pointer border border-emerald-900/30 dark:border-emerald-800/30 mt-2"
+          className="group flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 rounded-[1.25rem] bg-card px-4 py-3 transition-[background-color,scale] duration-200 hover:bg-card/80 active:scale-[0.99] md:col-start-1 md:row-start-3 md:self-start md:min-h-[72px] md:rounded-[28px] md:px-6"
         >
-          <div className="flex items-center gap-3.5">
-            <MessageCircleQuestion className="size-6 stroke-[1.9] text-white shrink-0" />
-            <span className="text-[15px] font-semibold tracking-tight text-white">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+              <MessageCircleQuestion className="size-5" />
+            </span>
+            <span className="text-[15px] font-medium tracking-tight text-foreground">
               Contact Dream Pocket Support
             </span>
           </div>
-          <ChevronRight className="size-5 text-white/70 stroke-[2] shrink-0" />
+          <ChevronRight className="size-5 shrink-0 text-muted-foreground/70 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
         </div>
       </div>
 
@@ -615,18 +616,18 @@ function ExpenseDetailPage() {
       {/* DELETE CONFIRMATION POPUP DIALOG                                          */}
       {/* ========================================================================= */}
       <AlertDialog open={isDeleting} onOpenChange={setIsDeleting}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-[1.75rem] border-0">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this transaction?</AlertDialogTitle>
+            <AlertDialogTitle className="text-[19px] font-semibold tracking-tight">Delete this transaction?</AlertDialogTitle>
             <AlertDialogDescription>
               This will permanently remove "{cleanTitle}" (₹{Math.abs(expense.amount)}). This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="h-11 rounded-full border-0 bg-secondary shadow-none hover:bg-secondary/80">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteMutation.mutate()}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="h-11 rounded-full bg-destructive text-white shadow-none hover:bg-destructive/90"
             >
               {deleteMutation.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
@@ -643,11 +644,11 @@ function ExpenseDetailPage() {
       {/* ========================================================================= */}
       {expense.imageUrl && (
         <Dialog open={showFullImage} onOpenChange={setShowFullImage}>
-          <DialogContent className="max-w-md p-4 bg-background">
-            <DialogHeader className="flex flex-row items-center justify-between pr-6">
-              <div>
-                <DialogTitle className="text-base font-semibold">Attached Receipt</DialogTitle>
-                <DialogDescription className="text-xs">
+          <DialogContent className="max-w-md rounded-[1.75rem] border-0 p-4 bg-background">
+            <DialogHeader className="flex flex-row items-center justify-between gap-3 pr-6 text-left">
+              <div className="min-w-0">
+                <DialogTitle className="text-[17px] font-semibold tracking-tight">Attached Receipt</DialogTitle>
+                <DialogDescription className="truncate text-[13px]">
                   {cleanTitle} · {dateTimeStr}
                 </DialogDescription>
               </div>
@@ -673,14 +674,14 @@ function ExpenseDetailPage() {
                     toast.success("Downloading receipt image...");
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                className="btn-pill btn-primary !h-9 shrink-0 cursor-pointer !px-4 text-[13px]"
                 title="Download Image"
               >
-                <Download className="size-3.5 stroke-[2.2]" />
+                <Download className="size-3.5" />
                 <span>Download</span>
               </button>
             </DialogHeader>
-            <div className="mt-2 rounded-xl overflow-hidden border border-border/70 max-h-[70vh] flex items-center justify-center bg-black/5">
+            <div className="fade-in mt-2 flex max-h-[70vh] items-center justify-center overflow-hidden rounded-2xl bg-card">
               <img
                 src={expense.imageUrl}
                 alt="Full receipt"
@@ -695,33 +696,33 @@ function ExpenseDetailPage() {
       {/* CONTACT DREAM POCKET SUPPORT DIALOG                                       */}
       {/* ========================================================================= */}
       <Dialog open={showSupportModal} onOpenChange={setShowSupportModal}>
-        <DialogContent className="max-w-md p-6 bg-card">
+        <DialogContent className="max-w-md rounded-[1.75rem] border-0 p-6 bg-background">
           <DialogHeader className="text-left">
-            <div className="size-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-2 border border-emerald-200/60 dark:border-emerald-800/60">
-              <MessageCircleQuestion className="size-6 stroke-[2]" />
+            <div className="pop-in mb-2 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <MessageCircleQuestion className="size-6" />
             </div>
-            <DialogTitle className="text-lg font-bold">Dream Pocket Support</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-              Need help with this transaction? Reference ID: <span className="font-mono font-semibold text-foreground">DP-{(expense.id || "0000").slice(0, 10).toUpperCase()}</span>
+            <DialogTitle className="text-[20px] font-semibold tracking-tight">Dream Pocket Support</DialogTitle>
+            <DialogDescription className="text-[13px] text-muted-foreground mt-0.5">
+              Need help with this transaction? Reference ID: <span className="num font-medium text-foreground">DP-{(expense.id || "0000").slice(0, 10).toUpperCase()}</span>
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-2.5 mt-3">
+          <div className="stagger group-list mt-3">
             {/* Email Support */}
             <a
               href={`mailto:support@dreampocket.app?subject=Support%20Request%20for%20Transaction%20DP-${(expense.id || "").slice(0, 10).toUpperCase()}&body=Hello%20Dream%20Pocket%20Support,%0A%0AI%20need%20assistance%20with%20my%20transaction:%0ATitle:%20${encodeURIComponent(cleanTitle)}%0AAmount:%20%E2%82%B9${Math.abs(expense.amount)}%0ADate:%20${encodeURIComponent(dateTimeStr)}%0A%0APlease%20help.`}
-              className="flex items-center justify-between p-3.5 rounded-xl border border-border/80 hover:bg-muted/60 transition-colors"
+              className="group flex min-h-[56px] items-center justify-between gap-3 px-4 py-3 transition-[background-color] duration-200 hover:bg-muted"
             >
               <div className="flex items-center gap-3">
-                <div className="size-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Mail className="size-4.5" />
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                  <Mail className="size-4" />
                 </div>
                 <div className="text-left">
-                  <div className="text-sm font-semibold text-foreground">Email Support</div>
-                  <div className="text-xs text-muted-foreground">support@dreampocket.app</div>
+                  <div className="text-[15px] font-medium text-foreground">Email Support</div>
+                  <div className="text-[13px] text-muted-foreground">support@dreampocket.app</div>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-muted-foreground" />
+              <ChevronRight className="size-4 text-muted-foreground/70 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
             </a>
 
             {/* Copy Reference ID */}
@@ -731,18 +732,18 @@ function ExpenseDetailPage() {
                 navigator.clipboard.writeText(`DP-${(expense.id || "").slice(0, 10).toUpperCase()}`);
                 toast.success("Transaction ID copied!");
               }}
-              className="w-full flex items-center justify-between p-3.5 rounded-xl border border-border/80 hover:bg-muted/60 transition-colors cursor-pointer"
+              className="group flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-[background-color] duration-200 hover:bg-muted"
             >
               <div className="flex items-center gap-3">
-                <div className="size-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                  <Copy className="size-4.5" />
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                  <Copy className="size-4" />
                 </div>
                 <div className="text-left">
-                  <div className="text-sm font-semibold text-foreground">Copy Transaction ID</div>
-                  <div className="text-xs text-muted-foreground">DP-{(expense.id || "0000").slice(0, 10).toUpperCase()}</div>
+                  <div className="text-[15px] font-medium text-foreground">Copy Transaction ID</div>
+                  <div className="num text-[13px] text-muted-foreground">DP-{(expense.id || "0000").slice(0, 10).toUpperCase()}</div>
                 </div>
               </div>
-              <ChevronRight className="size-4 text-muted-foreground" />
+              <ChevronRight className="size-4 text-muted-foreground/70 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
             </button>
           </div>
         </DialogContent>

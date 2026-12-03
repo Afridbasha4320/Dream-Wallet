@@ -3,6 +3,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from "firebase/auth";
+import { KeyRound, ShieldCheck } from "lucide-react";
 
 export function ChangePassword() {
   const { user } = useAuth();
@@ -55,52 +56,61 @@ export function ChangePassword() {
   };
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="bg-card p-5 rounded-[24px] border border-border shadow-sm">
-        <h2 className="text-lg font-bold text-foreground mb-1">Change Password</h2>
-        <p className="text-sm text-muted-foreground mb-6">Update your account password securely.</p>
+    <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="surface p-5 sm:p-7">
+        <div className="mb-6 flex items-center gap-3.5">
+          <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-[#ff9500] text-white">
+            <KeyRound className="size-[21px]" />
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-display text-[19px] font-semibold tracking-tight text-foreground">Change Password</h2>
+            <p className="mt-0.5 text-[14px] text-muted-foreground">Update your account password securely.</p>
+          </div>
+        </div>
         
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && <div className="p-3 bg-red-50 text-red-600 text-sm rounded-xl font-medium border border-red-100">{error}</div>}
-          {success && <div className="p-3 bg-emerald-50 text-emerald-600 text-sm rounded-xl font-medium border border-emerald-100">Password changed successfully!</div>}
+          {error && <div className="slide-down rounded-xl bg-destructive/10 px-4 py-3 text-[14px] font-medium text-destructive">{error}</div>}
+          {success && <div className="pop-in flex items-center gap-2 rounded-xl bg-primary/10 px-4 py-3 text-[14px] font-medium text-primary"><ShieldCheck aria-hidden className="size-4 shrink-0" />Password changed successfully!</div>}
           
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground ml-1">Current Password</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-[13px] font-medium text-muted-foreground">Current Password</label>
             <Input 
               type="password" 
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="bg-muted border-0 h-12 rounded-xl px-4 focus-visible:ring-1 focus-visible:ring-slate-300"
+              className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[15px]"
               placeholder="Enter current password"
               required
             />
           </div>
+
+          <div aria-hidden className="h-px bg-border" />
           
-          <div className="space-y-1.5 pt-2">
-            <label className="text-sm font-semibold text-foreground ml-1">New Password</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-[13px] font-medium text-muted-foreground">New Password</label>
             <Input 
               type="password" 
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="bg-muted border-0 h-12 rounded-xl px-4 focus-visible:ring-1 focus-visible:ring-slate-300"
+              className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[15px]"
               placeholder="Enter new password"
               required
             />
           </div>
           
-          <div className="space-y-1.5">
-            <label className="text-sm font-semibold text-foreground ml-1">Confirm New Password</label>
+          <div className="space-y-2">
+            <label className="ml-1 text-[13px] font-medium text-muted-foreground">Confirm New Password</label>
             <Input 
               type="password" 
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="bg-muted border-0 h-12 rounded-xl px-4 focus-visible:ring-1 focus-visible:ring-slate-300"
+              className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 placeholder:text-muted-foreground hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[15px]"
               placeholder="Confirm new password"
               required
             />
           </div>
           
-          <Button type="submit" className="w-full h-12 rounded-xl mt-6 text-[15px] font-semibold" disabled={isLoading}>
+          <Button type="submit" className="mt-6 h-12 w-full rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.98]" disabled={isLoading}>
             {isLoading ? "Updating..." : "Update Password"}
           </Button>
         </form>

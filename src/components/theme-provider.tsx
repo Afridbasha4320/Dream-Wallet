@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react"
+import { flushSync } from "react-dom"
 
 type Theme = "dark" | "light" | "system"
 
@@ -52,7 +53,16 @@ export function ThemeProvider({
     theme,
     setTheme: (theme: Theme) => {
       localStorage.setItem(storageKey, theme)
-      setTheme(theme)
+      // Visual only: cross-fade the theme change where the View Transitions API exists.
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      if (doc.startViewTransition && !reduce) {
+        doc.startViewTransition(() => {
+          flushSync(() => setTheme(theme))
+        })
+      } else {
+        setTheme(theme)
+      }
     },
   }
 

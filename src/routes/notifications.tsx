@@ -27,10 +27,10 @@ export const Route = createFileRoute("/notifications")({
 
 function getIconForType(type: AppNotification["type"]) {
   switch (type) {
-    case "expense": return <TrendingUp className="size-5 text-red-500" />;
-    case "income": return <TrendingUp className="size-5 text-emerald-500" />;
-    case "family": return <Users className="size-5 text-blue-500" />;
-    default: return <Bell className="size-5 text-muted-foreground" />;
+    case "expense": return <TrendingUp className="size-[19px] text-[#ff3b30]" />;
+    case "income": return <TrendingUp className="size-[19px] text-primary" />;
+    case "family": return <Users className="size-[19px] text-[#0a84ff]" />;
+    default: return <Bell className="size-[19px] text-muted-foreground" />;
   }
 }
 
@@ -122,44 +122,44 @@ function NotificationsRoute() {
 
   return (
     <AppShell>
-      <div className="max-w-2xl mx-auto pb-20">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <BackButton fallback="/" />
-            <h1 className="text-2xl font-bold text-foreground">Notifications</h1>
+      <div className="mx-auto max-w-2xl pb-20 md:max-w-[760px] md:pb-28 md:pt-6">
+        <div className="slide-down mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-4 md:mb-12">
+          <div className="flex flex-col items-start gap-4">
+            <BackButton fallback="/" className="size-10 bg-secondary hover:bg-secondary/80" />
+            <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight text-foreground md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em]">Notifications</h1>
           </div>
           {notifications.length > 0 && (
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={handleMarkAllRead} className="text-xs">
-                <CheckCircle2 className="size-4 mr-1.5" /> Mark all read
+              <Button variant="outline" size="sm" onClick={handleMarkAllRead} className="group h-9 cursor-pointer rounded-full border-0 bg-secondary px-3.5 text-[13px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground">
+                <CheckCircle2 className="mr-0.5 size-4 text-primary" /> Mark all read
               </Button>
-              <Button variant="outline" size="sm" onClick={handleDeleteAll} className="text-xs text-destructive hover:bg-destructive/10 border-destructive/20">
-                <Trash2 className="size-4 mr-1.5" /> Delete all
+              <Button variant="outline" size="sm" onClick={handleDeleteAll} className="group h-9 cursor-pointer rounded-full border-0 bg-secondary px-3.5 text-[13px] font-medium text-destructive shadow-none hover:bg-destructive/10 hover:text-destructive">
+                <Trash2 className="mr-0.5 size-4" /> Delete all
               </Button>
             </div>
           )}
         </div>
 
         {notifications.length > 0 && (
-          <div className="flex items-center justify-between bg-card p-3 mb-4 rounded-xl shadow-sm border border-border">
-            <div 
-              className="flex items-center gap-3 cursor-pointer select-none"
+          <div className="fade-in group-list mb-3 flex min-h-[52px] items-center justify-between py-1.5 pl-2 pr-2 md:mb-5 md:rounded-full md:pl-3 md:pr-3">
+            <div
+              className="group flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-xl px-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70"
               onClick={toggleSelectAll}
             >
-              <div className={`flex items-center justify-center size-5 rounded-md border ${
-                allSelected ? "bg-emerald-600 border-emerald-600" : 
-                someSelected ? "bg-emerald-600 border-emerald-600" : "border-border"
+              <div className={`grid size-[22px] place-items-center rounded-full transition-[background-color,box-shadow] duration-200 ${
+                allSelected ? "bg-primary" :
+                someSelected ? "bg-primary" : "shadow-[inset_0_0_0_1.5px_var(--input)] group-hover:shadow-[inset_0_0_0_1.5px_var(--primary)]"
               }`}>
-                {allSelected && <CheckCircle2 className="size-3.5 text-white" />}
-                {someSelected && <div className="w-2.5 h-0.5 bg-card rounded-full" />}
+                {allSelected && <CheckCircle2 className="pop-in size-3.5 text-primary-foreground" />}
+                {someSelected && <div className="pop-in h-0.5 w-2.5 rounded-full bg-primary-foreground" />}
               </div>
-              <span className="text-sm font-medium text-foreground">
+              <span className="num text-[15px] text-foreground">
                 {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
               </span>
             </div>
 
             {selectedIds.size > 0 && (
-              <Button variant="destructive" size="sm" onClick={handleDeleteSelected}>
+              <Button variant="destructive" size="sm" onClick={handleDeleteSelected} className="pop-in h-9 rounded-full bg-destructive px-4 text-[14px] font-medium text-white shadow-none transition-[scale] duration-200 hover:bg-destructive/90 hover:shadow-none active:scale-[0.97]">
                 Delete Selected
               </Button>
             )}
@@ -167,20 +167,20 @@ function NotificationsRoute() {
         )}
 
         {notifications.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="size-16 rounded-full bg-muted flex items-center justify-center mb-4">
-              <Bell className="size-8 text-muted-foreground" />
+          <div className="stagger flex flex-col items-center justify-center px-6 py-20 text-center">
+            <div className="relative mb-5 grid size-16 place-items-center rounded-full bg-secondary text-muted-foreground">
+              <Bell className="size-7" />
             </div>
-            <h2 className="text-lg font-semibold text-foreground">No notifications yet</h2>
-            <p className="text-sm text-muted-foreground mt-1 max-w-[250px]">
+            <h2 className="font-display text-[20px] font-semibold tracking-tight text-foreground">No notifications yet</h2>
+            <p className="mt-1.5 max-w-[270px] text-[15px] leading-relaxed text-muted-foreground">
               Your notifications will appear here. We'll let you know when something important happens!
             </p>
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="stagger group-list flex flex-col md:rounded-[28px] md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.06)]">
             {notifications.map(n => (
-              <NotificationCard 
-                key={n.id} 
+              <NotificationCard
+                key={n.id}
                 notification={n}
                 isSelected={selectedIds.has(n.id)}
                 onToggleSelect={(e) => toggleSelect(n.id, e)}
@@ -235,55 +235,69 @@ function NotificationCard({
   };
 
   return (
-    <div className="relative overflow-hidden rounded-xl bg-red-50" onClick={onClick}>
+    <div className="group relative overflow-hidden bg-destructive shadow-none" onClick={onClick}>
       {/* Background Delete Action Layer (revealed on swipe) */}
-      <div className="absolute inset-y-0 left-0 w-24 flex items-center justify-start pl-6 text-red-600 bg-red-100">
+      <div className="absolute inset-y-0 left-0 flex w-24 items-center justify-start pl-6 text-white">
         <Trash2 className="size-6" />
       </div>
 
       {/* Foreground Card */}
-      <div 
+      <div
         ref={cardRef}
-        className={`relative flex items-start gap-3 p-4 bg-card border border-border transition-all duration-200 cursor-pointer ${
-          !notification.read ? 'bg-muted/80 shadow-sm border-l-4 border-l-emerald-500' : 'opacity-80'
-        }`}
+        className={`relative flex cursor-pointer items-start gap-3 bg-card px-4 py-3 md:gap-4 md:px-6 md:py-5 md:after:left-[116px] transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] after:pointer-events-none after:absolute after:bottom-0 after:left-[100px] after:right-0 after:h-px after:bg-border hover:bg-[color-mix(in_oklab,var(--card)_96%,var(--foreground))] active:bg-secondary [:last-child>&]:after:hidden`}
         style={{ transform: `translateX(${currentX}px)` }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
       >
-        <div 
-          className="pt-1 select-none"
+        <div
+          className="-m-3 grid select-none place-items-center self-center rounded-full p-3 transition-[scale] duration-200 active:scale-90"
           onClick={onToggleSelect}
         >
           {isSelected ? (
-            <CheckCircle2 className="size-5 text-emerald-600" />
+            <CheckCircle2 className="pop-in size-5 fill-primary text-primary-foreground" />
           ) : (
-            <Circle className="size-5 text-muted-foreground hover:text-muted-foreground transition-colors" />
+            <Circle className="size-5 text-muted-foreground/40 transition-colors duration-200 hover:text-primary" />
           )}
         </div>
 
-        <div className="mt-1 flex-shrink-0 bg-muted p-2 rounded-full">
+        <div
+          className={`grid size-10 shrink-0 place-items-center rounded-[11px] ${
+            notification.type === "expense"
+              ? "bg-[#ff3b30]/10"
+              : notification.type === "income"
+              ? "bg-primary/10"
+              : notification.type === "family"
+              ? "bg-[#0a84ff]/10"
+              : "bg-secondary"
+          }`}
+        >
           {getIconForType(notification.type)}
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="min-w-0 flex-1 pt-0.5">
           <div className="flex items-center justify-between gap-2">
-            <h3 className={`text-sm truncate ${!notification.read ? 'font-bold text-foreground' : 'font-medium text-foreground'}`}>
-              {notification.title}
-            </h3>
-            <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden
+                className={`size-2.5 shrink-0 rounded-full bg-primary ${!notification.read ? "" : "hidden"}`}
+              />
+              <h3 className={`truncate text-[15.5px] tracking-[-0.012em] ${!notification.read ? 'font-semibold text-foreground' : 'font-normal text-foreground'}`}>
+                {notification.title}
+              </h3>
+            </div>
+            <span className="num shrink-0 whitespace-nowrap text-[12px] text-muted-foreground">
               {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
             </span>
           </div>
-          <p className={`text-sm mt-0.5 line-clamp-2 ${!notification.read ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
+          <p className={`mt-0.5 line-clamp-2 text-[14px] leading-snug ${!notification.read ? 'text-foreground/80' : 'text-muted-foreground'}`}>
             {notification.body}
           </p>
         </div>
 
-        <button 
+        <button
           onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          className="hidden sm:flex p-2 text-muted-foreground hover:text-red-500 hover:bg-red-50 rounded-full transition-colors ml-2"
+          className="ml-1 hidden size-9 shrink-0 place-items-center self-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-200 hover:bg-destructive/10 hover:text-destructive active:scale-90 sm:grid"
         >
           <Trash2 className="size-4" />
         </button>

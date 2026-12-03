@@ -12,16 +12,16 @@ export function HowToUse() {
   ];
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="space-y-4">
+    <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="stagger group-list">
         {sections.map((section, idx) => (
-          <div key={idx} className="bg-card p-5 rounded-[24px] border border-border shadow-sm flex gap-4">
-            <div className={`flex items-center justify-center size-10 rounded-full text-white shrink-0 shadow-sm ${section.bg}`}>
-              <section.icon className="size-5" strokeWidth={2} />
+          <div key={idx} className="group relative flex gap-3.5 px-4 py-4 shadow-none after:pointer-events-none after:absolute after:bottom-0 after:left-[60px] after:right-0 after:h-px after:bg-border last:after:hidden">
+            <div className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white ${section.bg}`}>
+              <section.icon className="size-[17px]" strokeWidth={2.1} />
             </div>
-            <div>
-              <h3 className="text-[16px] font-bold text-foreground mb-1">{section.title}</h3>
-              <p className="text-[14px] text-muted-foreground leading-relaxed">{section.desc}</p>
+            <div className="min-w-0">
+              <h3 className="mb-1 text-[16px] font-medium tracking-[-0.012em] text-foreground">{section.title}</h3>
+              <p className="text-[14px] leading-relaxed text-muted-foreground">{section.desc}</p>
             </div>
           </div>
         ))}

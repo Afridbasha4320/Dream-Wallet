@@ -51,21 +51,21 @@ function ForgotPasswordPage() {
       title="Forgot password"
       subtitle="We'll email you a reset link"
       footer={
-        <Link to="/login" className="font-semibold text-primary">
+        <Link to="/login" className="inline-flex min-h-11 items-center px-1 font-medium text-primary underline-offset-4 transition-colors duration-200 hover:underline">
           Back to login
         </Link>
       }
     >
       {sent ? (
-        <div className="flex flex-col items-center gap-3 py-4 text-center">
-          <MailCheck className="size-9 text-success" />
-          <p className="text-sm">
-            A reset link is on its way to <span className="font-semibold">{email}</span>. Check your
+        <div className="stagger flex flex-col items-center gap-4 py-4 text-center">
+          <MailCheck className="pop-in box-content size-8 rounded-full bg-primary/10 p-4 text-primary" />
+          <p className="max-w-xs text-[15px] leading-relaxed text-muted-foreground">
+            A reset link is on its way to <span className="font-medium text-foreground">{email}</span>. Check your
             inbox and spam folder.
           </p>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-4">
+        <form onSubmit={submit} className="stagger space-y-4">
           <Field label="Email">
             <input
               type="email"
@@ -77,7 +77,7 @@ function ForgotPasswordPage() {
             />
           </Field>
           {error && (
-            <p className="rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            <p className="slide-down rounded-xl bg-destructive/10 px-4 py-3 text-[14px] font-medium text-destructive">
               {error}
             </p>
           )}

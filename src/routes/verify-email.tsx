@@ -142,10 +142,10 @@ function VerifyEmailPage() {
 
   if (loading) {
     return (
-      <div className="bg-hero flex min-h-screen items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-3">
-          <div className="size-10 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground">Checking authentication status...</p>
+      <div className="flex min-h-screen items-center justify-center bg-background p-4">
+        <div className="fade-in flex flex-col items-center gap-4">
+          <div className="size-8 rounded-full border-[3px] border-primary border-t-transparent animate-spin" />
+          <p className="text-[15px] text-muted-foreground">Checking authentication status...</p>
         </div>
       </div>
     );
@@ -154,45 +154,43 @@ function VerifyEmailPage() {
   const userEmail = user?.email || "your registered email";
 
   return (
-    <div className="bg-hero min-h-screen flex flex-col items-center justify-center px-4 py-8 sm:py-12">
-      <div className="w-full max-w-md">
+    <div className="flex min-h-dvh flex-col items-center bg-background px-4 pb-10 md:justify-center md:py-20 pt-[calc(env(safe-area-inset-top)+3rem)] sm:justify-center sm:py-14">
+      <div className="stagger w-full max-w-[440px] md:max-w-[560px]">
         {/* Dream Pocket Branding */}
-        <div className="mb-6 flex flex-col items-center text-center">
-          <div className="flex items-center gap-2.5 mb-3">
-            <img src="/logo.png" alt="Dream Pocket Logo" className="size-11 object-contain drop-shadow-xs" />
-            <img src="/logo-text.png" alt="Dream Pocket" className="h-7 object-contain" />
+        <div className="mb-8 flex flex-col items-center text-center md:mb-12">
+          <div className="group mb-6 grid size-[72px] place-items-center rounded-[20px] bg-card p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-10px_rgb(0_0_0/0.2)]">
+            <img src="/logo.png" alt="Dream Pocket Logo" className="size-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]" />
           </div>
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+          <img src="/logo-text.png" alt="Dream Pocket" className="mb-5 h-[18px] object-contain opacity-90 dark:hidden" />
+          <span className="slide-down inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[12px] font-medium text-primary">
             <ShieldCheck className="size-3.5" />
             Step 2 of 2: Security Verification
           </span>
+          <h1 className="mt-4 font-display text-[32px] font-semibold leading-[1.1] tracking-tight text-foreground sm:text-[40px] md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">
+            Verify Your Email
+          </h1>
+          <p className="mt-2.5 max-w-sm text-[17px] leading-snug text-muted-foreground md:mt-4 md:max-w-[480px] md:text-[21px] md:leading-[1.38]">
+            We sent a verification link to your email address. Please click the link to confirm your account and get started.
+          </p>
         </div>
 
         {/* Verification Card */}
-        <div className="surface-card p-6 sm:p-8 rounded-3xl border border-border/80 shadow-soft backdrop-blur-sm">
-          {/* Email Icon with Emerald Accent */}
-          <div className="flex justify-center mb-5">
+        <div className="rounded-[28px] bg-card p-6 md:mx-auto md:max-w-[480px] md:rounded-[36px] md:p-12 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)] shadow-[0_4px_12px_rgb(0_0_0/0.03),0_12px_40px_6px_rgb(0_0_0/0.06)] sm:p-8 dark:shadow-[0_0_0_1px_rgb(255_255_255/0.06)]">
+          {/* Email icon */}
+          <div className="mb-5 flex justify-center">
             <div className="relative">
-              <div className="size-20 rounded-3xl bg-gradient-to-tr from-emerald-500/20 via-emerald-100 to-emerald-50 dark:from-emerald-950/80 dark:via-emerald-900/40 dark:to-emerald-800/20 flex items-center justify-center border border-emerald-500/30 shadow-inner">
-                <Mail className="size-10 text-emerald-600 dark:text-emerald-400 stroke-[1.8]" />
+              <div className="grid size-16 place-items-center rounded-[18px] bg-primary/10 text-primary">
+                <Mail className="size-8 stroke-[1.8]" />
               </div>
-              <div className="absolute -bottom-1 -right-1 size-7 rounded-full bg-emerald-600 dark:bg-emerald-500 flex items-center justify-center text-white ring-4 ring-card shadow-xs">
-                <Sparkles className="size-3.5 fill-current" />
+              <div className="pop-in absolute -bottom-1 -right-1 grid size-7 place-items-center rounded-full bg-primary text-primary-foreground ring-4 ring-card">
+                <Sparkles className="size-3.5" />
               </div>
             </div>
           </div>
 
-          {/* Heading & Subtitle */}
-          <div className="text-center space-y-2 mb-6">
-            <h1 className="text-2xl font-bold font-display tracking-tight text-foreground">
-              Verify Your Email
-            </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              We sent a verification link to your email address. Please click the link to confirm your account and get started.
-            </p>
-
-            {/* Dynamic Registered Email Highlight */}
-            <div className="mt-3 inline-flex items-center justify-center max-w-full px-4 py-2 rounded-2xl bg-muted/70 border border-border/70 text-xs sm:text-sm font-semibold text-foreground break-all">
+          {/* Registered email */}
+          <div className="mb-6 text-center">
+            <div className="pop-in inline-flex max-w-full items-center justify-center break-all rounded-full bg-secondary px-4 py-2 text-[14px] font-medium text-foreground">
               <span className="truncate">{userEmail}</span>
             </div>
           </div>
@@ -203,7 +201,7 @@ function VerifyEmailPage() {
               type="button"
               onClick={() => handleCheckVerified(false)}
               disabled={checking}
-              className="w-full h-12 rounded-xl bg-gradient-primary text-primary-foreground font-semibold text-sm shadow-soft hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+              className="group btn-pill btn-primary h-12 w-full cursor-pointer text-[17px] font-semibold outline-none focus-visible:ring-4 focus-visible:ring-primary/25 disabled:opacity-50"
             >
               {checking ? (
                 <>
@@ -212,7 +210,7 @@ function VerifyEmailPage() {
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="size-4.5" />
+                  <CheckCircle2 className="size-[18px]" />
                   <span>I've Verified My Email</span>
                 </>
               )}
@@ -223,18 +221,18 @@ function VerifyEmailPage() {
               type="button"
               onClick={handleResend}
               disabled={cooldown > 0 || resending}
-              className="w-full h-11 rounded-xl border border-border/80 bg-card hover:bg-muted/60 text-foreground font-medium text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
+              className="group btn-pill btn-secondary h-12 w-full cursor-pointer text-[16px] font-medium outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100"
             >
               {resending ? (
                 <>
-                  <RefreshCw className="size-3.5 animate-spin text-emerald-600" />
+                  <RefreshCw className="size-3.5 animate-spin text-primary" />
                   <span>Sending email...</span>
                 </>
               ) : cooldown > 0 ? (
-                <span>Resend verification email in {cooldown}s</span>
+                <span className="num tabular-nums">Resend verification email in {cooldown}s</span>
               ) : (
                 <>
-                  <RefreshCw className="size-3.5 text-muted-foreground" />
+                  <RefreshCw className="size-3.5 text-muted-foreground transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-180" />
                   <span>Resend Verification Email</span>
                 </>
               )}
@@ -242,35 +240,34 @@ function VerifyEmailPage() {
           </div>
 
           {/* Helpful Information Box */}
-          <div className="mt-6 p-3.5 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-500/15 text-xs text-muted-foreground space-y-1">
-            <p className="font-medium text-emerald-900 dark:text-emerald-300">
+          <div className="mt-6 space-y-1 rounded-2xl bg-secondary/60 p-4 text-[13px] text-muted-foreground dark:bg-white/5">
+            <p className="font-medium text-foreground">
               💡 Didn't receive an email?
             </p>
-            <p>
+            <p className="leading-relaxed">
               Check your Spam, Junk, or Promotions folder. It typically takes less than a minute to arrive.
             </p>
           </div>
 
           {/* Sign Out Option */}
-          <div className="mt-6 pt-5 border-t border-border/60 flex items-center justify-between text-xs">
+          <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-[14px]">
             <span className="text-muted-foreground">Wrong email address?</span>
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 font-semibold text-destructive hover:underline cursor-pointer"
+              className="group -my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 font-medium text-destructive transition-[background-color,scale] duration-200 hover:bg-destructive/10 active:scale-95"
             >
-              <LogOut className="size-3.5" />
+              <LogOut className="size-3.5 transition-[translate] duration-200 group-hover:translate-x-0.5" />
               <span>Sign out</span>
             </button>
           </div>
         </div>
 
         {/* Footer Note */}
-        <p className="text-center text-xs text-muted-foreground mt-5">
+        <p className="mt-6 text-center text-[13px] text-muted-foreground">
           Dream Pocket keeps your household expenses secure and private.
         </p>
       </div>
     </div>
   );
 }
-

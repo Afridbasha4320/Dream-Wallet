@@ -14,15 +14,15 @@ export function FAQ() {
   ];
 
   return (
-    <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-      <div className="bg-card rounded-[24px] border border-border shadow-sm overflow-hidden">
+    <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      <div className="group-list">
         <Accordion type="single" collapsible className="w-full">
           {faqs.map((faq, index) => (
-            <AccordionItem key={index} value={`item-${index}`} className="border-border px-5">
-              <AccordionTrigger className="text-[15px] font-semibold text-foreground hover:no-underline py-4 text-left">
+            <AccordionItem key={index} value={`item-${index}`} className="border-b-0 px-4 shadow-none transition-[background-color] duration-200 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]">
+              <AccordionTrigger className="py-4 text-left text-[16px] font-normal tracking-[-0.012em] text-foreground transition-colors hover:no-underline data-[state=open]:font-medium data-[state=open]:text-primary">
                 {faq.q}
               </AccordionTrigger>
-              <AccordionContent className="text-[14px] text-muted-foreground leading-relaxed pb-4">
+              <AccordionContent className="pb-4 text-[15px] leading-relaxed text-muted-foreground">
                 {faq.a}
               </AccordionContent>
             </AccordionItem>
