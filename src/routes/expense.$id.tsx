@@ -249,7 +249,11 @@ function ExpenseDetailPage() {
     try {
       const file = await getReceiptFileToShare(expense, dateTimeStr);
       const shareTitle = `Dream Pocket Receipt - ${cleanTitle}`;
-      const shareText = `${cleanTitle}: ₹${Math.abs(expense.amount).toLocaleString("en-IN")} on ${dateTimeStr} | Dream Pocket`;
+      // Link back to this expense in the app; kept inside `text` because many share
+      // targets (WhatsApp on Android) drop the separate `url` field when a file is attached.
+      const expenseLink = `${window.location.origin}/expense/${expense.id}`;
+      const shareText = `${cleanTitle}: ₹${Math.abs(expense.amount).toLocaleString("en-IN")} on ${dateTimeStr} | Dream Pocket
+${expenseLink}`;
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         try {

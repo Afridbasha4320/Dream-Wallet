@@ -15,9 +15,9 @@ import {
   Loader2,
   Edit3,
   Banknote,
-  PieChart as PieChartIcon,
   Check,
   Target,
+  BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -145,7 +145,18 @@ function BudgetRoute() {
   const currentBudget = currentBudgetObj?.budget || 0;
 
   const monthExpenses = expenses.filter((e) => inMonth(e, selectedMonth));
-  const budgetMonthExpenses = monthExpenses.filter((e) => e.isBudgetExpense);
+  // Newest first: same timestamp the list shows (createdAt, else the date field).
+  const expenseTime = (e: Expense): number => {
+    if (e.createdAt?.seconds) return e.createdAt.seconds * 1000;
+    if (e.date) {
+      const [y, m, d] = e.date.split("-").map(Number);
+      if (y && m && d) return new Date(y, m - 1, d).getTime();
+    }
+    return 0;
+  };
+  const budgetMonthExpenses = monthExpenses
+    .filter((e) => e.isBudgetExpense)
+    .sort((a, b) => expenseTime(b) - expenseTime(a));
   const spent = sumAmount(budgetMonthExpenses);
   const status = budgetStatus(spent, currentBudget);
   const remainingBudget = Math.max(0, currentBudget - spent);
@@ -156,24 +167,25 @@ function BudgetRoute() {
   const strokeDashoffset = circumference * (1 - Math.min(status.percent, 100) / 100);
 
   // Category breakdown for budget expenses
-  const categoryTotals = budgetMonthExpenses.reduce<Record<string, number>>((acc, exp) => {
+  // Profit entries (negative amounts) add to the budget; they are not a spending category.
+  const categoryTotals = budgetMonthExpenses.filter((e) => e.amount > 0).reduce<Record<string, number>>((acc, exp) => {
     const cat = exp.category || "Other";
     acc[cat] = (acc[cat] || 0) + exp.amount;
     return acc;
   }, {});
 
   const PALETTE = [
-    "#10b981", // Emerald
-    "#3b82f6", // Blue
-    "#f97316", // Orange
+    // Matches the category rows (and the home page card) so chart and list agree.
     "#8b5cf6", // Purple
+    "#3b82f6", // Blue
+    "#f59e0b", // Amber
+    "#10b981", // Emerald
     "#ec4899", // Pink
-    "#06b6d4", // Cyan
-    "#eab308", // Yellow
-    "#64748b", // Slate
+    "#94a3b8", // Slate
   ];
 
   const categoryEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const categorySpent = categoryEntries.reduce((sum, [, v]) => sum + v, 0);
   const categoryChartData = categoryEntries.map(([name, value], idx) => {
     const meta = categoryMeta(name);
     return {
@@ -503,37 +515,119 @@ function BudgetRoute() {
         {/* ========================================================================= */}
         {categoryChartData.length > 0 && (
           <section>
-            <div className="mb-2.5 flex items-center justify-between px-1 md:mb-6">
-              <h3 className="section-title md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">Category Performance</h3>
-              <PieChartIcon className="size-4 text-muted-foreground" />
-            </div>
-            <div className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5">
-              {categoryChartData.map((cat) => (
-                <div key={cat.name} className="surface hover-lift min-w-0 p-4 md:rounded-[28px] md:p-7 md:transition-[scale,box-shadow] md:duration-500 md:hover:scale-[1.015]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="grid size-10 shrink-0 place-items-center rounded-xl"
-                      style={{ backgroundColor: `color-mix(in oklab, ${cat.color} 14%, transparent)`, color: cat.color }}
-                    >
-                      <cat.icon className="size-[18px]" />
+            {(() => {
+              // Same list style as the home page "Spending by Category" card.
+              const ROW_PALETTE = [
+                { from: "#c4a8fb", to: "#8b5cf6", tint: "#efe9fe", text: "#7c3aed" },
+                { from: "#a5c8fd", to: "#3b82f6", tint: "#e6efff", text: "#2563eb" },
+                { from: "#fed7a1", to: "#f59e0b", tint: "#fff3df", text: "#d97706" },
+                { from: "#a7f0d4", to: "#10b981", tint: "#e3f8f0", text: "#059669" },
+                { from: "#fbc0dc", to: "#ec4899", tint: "#fde7f2", text: "#db2777" },
+                { from: "#d3d8ee", to: "#94a3b8", tint: "#eef0f6", text: "#64748b" },
+              ];
+              const maxVal = Math.max(...categoryChartData.map((c) => c.value), 1);
+              return (
+                <div className="rounded-[24px] bg-card p-4 shadow-[0_20px_40px_-24px_rgb(80_90_160/0.35)] ring-1 ring-black/[0.04] xs:p-5 md:rounded-[28px] md:p-7 dark:ring-white/10">
+                  {/* Header (same as home "Spending by Category") */}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-[14px] bg-gradient-to-br from-[#efeafe] to-[#ddd6fe] text-[#7c3aed] shadow-[0_8px_18px_-8px_rgb(124_58_237/0.5)] dark:from-[#2e2a55] dark:to-[#3b3570] dark:text-[#c4b5fd]">
+                      <BarChart3 className="size-5" />
                     </span>
-                    <span className="num text-[13px] text-muted-foreground">
-                      {Math.round(cat.percentOfBudget)}%
-                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[17px] font-semibold tracking-tight md:text-[22px]">Category Performance</h3>
+                      <p className="mt-0.5 text-[12.5px] text-muted-foreground md:text-[14px]">Where your budget went this month.</p>
+                    </div>
                   </div>
-                  <p className="mt-3 truncate text-[13px] text-muted-foreground">{cat.name}</p>
-                  <p key={`cat-${cat.name}-${cat.value}`} className="value-pop num mt-0.5 origin-left truncate text-[18px] font-semibold tracking-tight md:mt-1 md:text-[32px] md:font-bold">
-                    {formatINR(cat.value)}
-                  </p>
-                  <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                      style={{ width: `${Math.min(cat.percentOfBudget, 100)}%`, backgroundColor: cat.color }}
-                    />
+
+                  {/* Total */}
+                  <div className="mt-5">
+                    <p key={`btot-${categorySpent}`} className="value-pop num text-[34px] font-bold leading-none tracking-[-0.02em]">
+                      {formatINR(categorySpent)}
+                    </p>
+                    <p className="mt-2 text-[13.5px] text-muted-foreground">Total Budget Spending</p>
+                  </div>
+
+                  {/* Donut */}
+                  <div className="relative mx-auto mt-4 size-[236px] drop-shadow-[0_18px_24px_rgb(99_102_241/0.22)]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <defs>
+                          {ROW_PALETTE.map((p, i) => (
+                            <linearGradient key={i} id={`bdSeg${i}`} x1="0" y1="0" x2="1" y2="1">
+                              <stop offset="0%" stopColor={p.from} />
+                              <stop offset="100%" stopColor={p.to} />
+                            </linearGradient>
+                          ))}
+                        </defs>
+                        <Pie
+                          data={categoryChartData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={62}
+                          outerRadius={112}
+                          paddingAngle={categoryChartData.length > 1 ? 1.5 : 0}
+                          cornerRadius={8}
+                          stroke="rgba(255,255,255,0.9)"
+                          strokeWidth={2}
+                          startAngle={90}
+                          endAngle={-270}
+                        >
+                          {categoryChartData.map((_, i) => (
+                            <Cell key={i} fill={`url(#bdSeg${i % ROW_PALETTE.length})`} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="pointer-events-none absolute inset-[57px] grid place-items-center rounded-full bg-white shadow-[0_10px_24px_-10px_rgb(60_70_140/0.35),inset_0_1px_0_#fff] dark:bg-[#1c1c1e]">
+                      <div className="text-center">
+                        <p className="num text-[19px] font-bold leading-none">{formatINR(categorySpent)}</p>
+                        <p className="mt-1.5 text-[12px] text-muted-foreground">Total Spent</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="my-5 h-px w-full bg-border/80" />
+
+                  <div className="space-y-4 md:space-y-5">
+                    {categoryChartData.map((cat, i) => {
+                      const p = ROW_PALETTE[i % ROW_PALETTE.length]!;
+                      return (
+                        <div key={cat.name} className="grid grid-cols-[40px_minmax(0,1fr)_48px] items-center gap-3">
+                          <span
+                            className="grid size-10 place-items-center rounded-[14px] shadow-[0_6px_14px_-8px_rgb(0_0_0/0.25)]"
+                            style={{ backgroundColor: p.tint, color: p.text }}
+                          >
+                            <cat.icon className="size-[18px]" />
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="truncate text-[14px] font-semibold">{cat.name}</span>
+                              <span key={`cat-${cat.name}-${cat.value}`} className="value-pop num shrink-0 text-[14px] font-semibold">
+                                {formatINR(cat.value)}
+                              </span>
+                            </div>
+                            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#e8e9f1] dark:bg-white/10">
+                              <div
+                                className="h-full rounded-full transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                                style={{
+                                  width: `${Math.max((cat.value / maxVal) * 100, 4)}%`,
+                                  backgroundImage: `linear-gradient(90deg, ${p.from}, ${p.to})`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <span className="num text-right text-[12.5px] text-foreground/80">
+                            {categorySpent > 0 ? ((cat.value / categorySpent) * 100).toFixed(1) : "0.0"}%
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })()}
           </section>
         )}
 
@@ -596,8 +690,8 @@ function BudgetRoute() {
                       </p>
                     </div>
 
-                    <span className="num shrink-0 text-[15px] font-semibold md:text-[17px]">
-                      ₹{Math.abs(expense.amount).toLocaleString("en-IN")}
+                    <span className={`num shrink-0 text-[15px] font-semibold md:text-[17px] ${isIncome ? "text-[#0a8a5f] dark:text-[#34d399]" : ""}`}>
+                      {isIncome ? "+" : ""}₹{Math.abs(expense.amount).toLocaleString("en-IN")}
                     </span>
                     <ChevronRight className="-mr-1 size-4 shrink-0 text-muted-foreground/50" />
                   </div>

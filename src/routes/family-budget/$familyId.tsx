@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, CheckCheck, Paperclip, ShieldCheck, UserPlus } from "lucide-react";
+import { ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, Paperclip, ShieldCheck, UserPlus } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -269,79 +269,6 @@ function FamilyDetailsRoute() {
                 <p className="mt-1 text-[14px] text-muted-foreground">Family · {activeMembers.length} {activeMembers.length === 1 ? "member" : "members"}</p>
               </div>
 
-              <div className="mt-2 bg-white px-5 py-5 dark:bg-[#1c1c1e]">
-                <div className="flex items-center justify-between">
-                  <p className="text-[14px] font-semibold">Expense Contributions</p>
-                  <span className="text-[12px] text-muted-foreground">{selectedMonthLabel}</span>
-                </div>
-
-                {/* Family overview — combined figures (shown once) */}
-                <div className="mt-4 flex items-end justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[12px] text-muted-foreground">Total Expenses</p>
-                    <p key={totalFamilySpent} className="value-pop num origin-left truncate text-[26px] font-bold leading-tight tracking-tight">{formatINR(totalFamilySpent)}</p>
-                  </div>
-                  {status.percent < 100 ? (
-                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0a8a5f]/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]"><Leaf className="size-3" /> On Track</span>
-                  ) : (
-                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive"><AlertCircle className="size-3" /> Exceeded!</span>
-                  )}
-                </div>
-                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10">
-                  <div
-                    className={`h-full rounded-full ${status.state === 'exceeded' ? 'bg-destructive' : status.state === 'near' ? 'bg-chart-3' : 'bg-[#0a8a5f]'} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
-                    style={{ width: `${Math.min(status.percent, 100)}%` }}
-                  />
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f5f8] px-3 py-2.5 text-[12px] dark:bg-white/5">
-                  <div className="min-w-0">
-                    <p className="text-muted-foreground">Budget</p>
-                    <p className="num truncate text-[13.5px] font-semibold">{formatINR(totalFamilyBudget)}</p>
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-muted-foreground">Remaining</p>
-                    <p className={`num truncate text-[13.5px] font-semibold ${status.state === "exceeded" ? "text-destructive" : "text-[#0a8a5f]"}`}>{formatINR(status.remaining)}</p>
-                  </div>
-                  <div className="min-w-0 text-right">
-                    <p className="text-muted-foreground">Used</p>
-                    <p className="num text-[13.5px] font-semibold">{status.percent.toFixed(1)}%</p>
-                  </div>
-                </div>
-
-                {pieData.length > 0 ? (
-                  <>
-                    <div className="relative mt-3 h-[170px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie data={pieData} cx="50%" cy="50%" innerRadius={56} outerRadius={74} paddingAngle={pieData.length > 1 ? 3 : 0} cornerRadius={pieData.length > 1 ? 8 : 0} dataKey="value" stroke="none">
-                            {pieData.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
-                          </Pie>
-                          <Tooltip
-                            formatter={(value: number) => formatINR(value)}
-                            contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 24px rgb(0 0 0 / 0.12)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }}
-                          />
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
-                        <Users className="size-5 text-muted-foreground/60" />
-                      </div>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-                      {pieData.map((entry, index) => (
-                        <div key={index} className="flex items-center gap-1.5 rounded-full bg-secondary/70 px-2.5 py-1 text-[12px] text-foreground/80 dark:bg-white/5">
-                          <div className="size-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                          {entry.name} ({(entry.value / totalFamilySpent * 100).toFixed(0)}%)
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <p className="mt-4 text-center text-[12.5px] text-muted-foreground">No contributions yet in {selectedMonthLabel}.</p>
-                )}
-              </div>
-
               <div className="mt-2 bg-white pb-2 dark:bg-[#1c1c1e]">
                 <p className="px-5 pb-1 pt-4 text-[13px] font-medium text-muted-foreground">{activeMembers.length} {activeMembers.length === 1 ? "member" : "members"}</p>
                 {isOwner && (
@@ -387,6 +314,79 @@ function FamilyDetailsRoute() {
                     </span>
                   </div>
                 ))}
+              </div>
+
+              <div className="mt-2 bg-white px-5 py-5 dark:bg-[#1c1c1e]">
+                <div className="flex items-center justify-between">
+                  <p className="text-[14px] font-semibold">Expense Contributions</p>
+                  <span className="text-[12px] text-muted-foreground">{selectedMonthLabel}</span>
+                </div>
+
+                {/* Family overview — combined figures (shown once) */}
+                <div className="mt-4 flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[12px] text-muted-foreground">Total Expenses</p>
+                    <p key={totalFamilySpent} className="value-pop num origin-left truncate text-[26px] font-bold leading-tight tracking-tight">{formatINR(totalFamilySpent)}</p>
+                  </div>
+                  {status.percent < 100 ? (
+                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0a8a5f]/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]"><Leaf className="size-3" /> On Track</span>
+                  ) : (
+                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive"><AlertCircle className="size-3" /> Exceeded!</span>
+                  )}
+                </div>
+                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10">
+                  <div
+                    className={`h-full rounded-full ${status.state === 'exceeded' ? 'bg-destructive' : status.state === 'near' ? 'bg-chart-3' : 'bg-[#0a8a5f]'} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+                    style={{ width: `${Math.min(status.percent, 100)}%` }}
+                  />
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f5f8] px-3 py-2.5 text-[12px] dark:bg-white/5">
+                  <div className="min-w-0">
+                    <p className="text-muted-foreground">Budget</p>
+                    <p className="num truncate text-[13.5px] font-semibold">{formatINR(totalFamilyBudget)}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-muted-foreground">Remaining</p>
+                    <p className={`num truncate text-[13.5px] font-semibold ${status.state === "exceeded" ? "text-destructive" : "text-[#0a8a5f]"}`}>{formatINR(status.remaining)}</p>
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <p className="text-muted-foreground">Used</p>
+                    <p className="num text-[13.5px] font-semibold">{status.percent.toFixed(1)}%</p>
+                  </div>
+                </div>
+
+                {pieData.length > 0 ? (
+                  <>
+                    <div className="relative mt-3 h-[170px] [&_*:focus]:outline-none [&_*:focus-visible]:outline-none">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie data={pieData} cx="50%" cy="50%" innerRadius={56} outerRadius={74} paddingAngle={pieData.length > 1 ? 3 : 0} cornerRadius={pieData.length > 1 ? 8 : 0} dataKey="value" stroke="none">
+                            {pieData.map((entry, index) => (
+                              <Cell key={`cell-${index}`} fill={entry.color} />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            formatter={(value: number) => formatINR(value)}
+                            contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 4px 24px rgb(0 0 0 / 0.12)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center">
+                        <Users className="size-5 text-muted-foreground/60" />
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                      {pieData.map((entry, index) => (
+                        <div key={index} className="flex items-center gap-1.5 rounded-full bg-secondary/70 px-2.5 py-1 text-[12px] text-foreground/80 dark:bg-white/5">
+                          <div className="size-2 rounded-full" style={{ backgroundColor: entry.color }} />
+                          {entry.name} ({(entry.value / totalFamilySpent * 100).toFixed(0)}%)
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-4 text-center text-[12.5px] text-muted-foreground">No contributions yet in {selectedMonthLabel}.</p>
+                )}
               </div>
             </SheetContent>
           </Sheet>
@@ -513,7 +513,7 @@ function FamilyDetailsRoute() {
                           {lastOfRun && <Avatar name={who} photoURL={memberPhoto(exp.addedBy)} size={32} />}
                         </span>
                       )}
-                      <div className="max-w-[78%] sm:max-w-[340px]">
+                      <div className="max-w-[88%] sm:max-w-[400px]">
                         <FamilyExpenseDetailsDialog expense={exp} username={who}>
                           <div
                             className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale] duration-200 active:scale-[0.98] ${
@@ -523,24 +523,25 @@ function FamilyDetailsRoute() {
                             }`}
                           >
                             {/* stamp watermark */}
-                            <span aria-hidden className="pointer-events-none absolute -bottom-3 -right-4 grid size-[78px] rotate-[-18deg] place-items-center rounded-full border-2 border-dashed border-[#1d4ed8]/15 opacity-80">
+                            <span aria-hidden className="pointer-events-none absolute bottom-4 -right-3 grid size-[78px] rotate-[-18deg] place-items-center rounded-full border-2 border-dashed border-[#1d4ed8]/15 opacity-80">
                               <img src="/logo.png" alt="" className="size-7 object-contain opacity-25 grayscale" />
                             </span>
-                            <div className="relative px-4 pb-2 pt-3">
+                            <div className="relative min-w-[270px] px-5 pb-3 pt-5 sm:min-w-[300px]">
                               {!mine && firstOfRun && (
-                                <p className="mb-1 truncate text-[13px] font-semibold" style={{ color: nameColor(exp.addedBy) }}>{who}</p>
+                                <p className="mb-2 truncate text-[13px] font-semibold" style={{ color: nameColor(exp.addedBy) }}>{who}</p>
                               )}
-                              <div className="flex items-center gap-2">
+                              {/* Paytm-style amount: small raised ₹, big light number, green check */}
+                              <div className="flex items-center gap-2.5">
                                 <p className="num flex items-start text-[#1d1d1f] dark:text-white">
-                                  <span className="mt-1 text-[16px] font-medium">₹</span>
-                                  <span className="text-[34px] font-semibold leading-none tracking-tight">{Number(exp.amount).toLocaleString("en-IN")}</span>
+                                  <span className="mr-0.5 mt-1.5 text-[18px] font-normal">₹</span>
+                                  <span className="text-[44px] font-normal leading-none tracking-tight">{Number(exp.amount).toLocaleString("en-IN")}</span>
                                 </p>
-                                <BadgeCheck className="size-6 shrink-0 fill-[#22b573] text-white" />
+                                <BadgeCheck className="size-7 shrink-0 fill-[#22b573] text-white" />
                               </div>
-                              <p className="mt-1.5 truncate text-[15px] text-[#1d1d1f] dark:text-white/90">
+                              <p className="mt-3 truncate text-[17px] text-[#1d1d1f] dark:text-white/90">
                                 {mine ? "Paid by you" : "Paid"} · {exp.title}
                               </p>
-                              <div className="mt-2 flex items-center justify-between gap-3">
+                              <div className="mt-3 flex items-center justify-between gap-3">
                                 <span
                                   className="inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
                                   style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 14%, transparent)`, color: meta.color }}
@@ -551,12 +552,12 @@ function FamilyDetailsRoute() {
                                 <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                                   {exp.imageUrl && <Paperclip className="size-3" />}
                                   {timeLabel(exp.createdAt?.seconds)}
-                                  {mine && <CheckCheck className="size-3.5 text-[#34b7f1]" />}
                                 </span>
                               </div>
                             </div>
                             {/* Paytm-style edge */}
-                            <div className="h-[5px] bg-gradient-to-r from-[#00b9f5] via-[#1e88e5] to-[#002970]" />
+                            <div className="h-[5px] bg-[#00b9f5]" />
+                            <div className="h-[6px] bg-[#002970]" />
                           </div>
                         </FamilyExpenseDetailsDialog>
                       </div>

@@ -80,7 +80,7 @@ function AddExpenseRoute() {
 
       await createExpense(user.uid, {
         title: values.title,
-        amount: values.amount,
+        amount: values.entryType === "profit" ? -Math.abs(values.amount) : Math.abs(values.amount),
         category: finalCategory,
         date: values.date,
         description: values.description || "",
@@ -93,8 +93,9 @@ function AddExpenseRoute() {
     onSuccess: (_data, { values }) => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
-      playMoneyAnimation({ type: "expense", amount: Number(values.amount) || 0 });
-      toast.success(isBudgetMode ? "Budget expense added successfully!" : "Expense added successfully!");
+      const isProfit = isBudgetMode && values.entryType === "profit";
+      playMoneyAnimation({ type: isProfit ? "income" : "expense", amount: Number(values.amount) || 0 });
+      toast.success(isProfit ? "Profit added to your budget!" : isBudgetMode ? "Budget expense added successfully!" : "Expense added successfully!");
       if (isBudgetMode) {
         navigate({ to: "/budget" });
       } else {
@@ -132,6 +133,7 @@ function AddExpenseRoute() {
         customUpiApp: "",
         description: "",
         isBudgetExpense: isBudgetMode,
+        entryType: "expense",
       }}
       submitLabel="Add Expense"
       pendingLabel="Adding Expense..."

@@ -84,14 +84,20 @@ export async function deleteNotification(uid: string, notificationId: string) {
   await deleteDoc(doc(firebaseDb(), `users/${uid}/notifications`, notificationId));
 }
 
+// Firestore batches hold at most 500 writes, so big lists are written in chunks.
+async function inChunks<T>(items: T[], apply: (batch: ReturnType<typeof writeBatch>, item: T) => void) {
+  for (let i = 0; i < items.length; i += 450) {
+    const batch = writeBatch(firebaseDb());
+    items.slice(i, i + 450).forEach((item) => apply(batch, item));
+    await batch.commit();
+  }
+}
+
 export async function deleteSelectedNotifications(uid: string, notificationIds: string[]) {
   if (!uid || !notificationIds.length) return;
-  const batch = writeBatch(firebaseDb());
-  notificationIds.forEach(id => {
-    const docRef = doc(firebaseDb(), `users/${uid}/notifications`, id);
-    batch.delete(docRef);
-  });
-  await batch.commit();
+  await inChunks(notificationIds, (batch, id) =>
+    batch.delete(doc(firebaseDb(), `users/${uid}/notifications`, id)),
+  );
 }
 
 export async function deleteAllNotifications(uid: string) {
@@ -99,10 +105,26 @@ export async function deleteAllNotifications(uid: string) {
   const q = query(collection(firebaseDb(), `users/${uid}/notifications`));
   const snapshot = await getDocs(q);
   if (snapshot.empty) return;
-  
-  const batch = writeBatch(firebaseDb());
-  snapshot.forEach(d => {
-    batch.delete(d.ref);
+  await inChunks(snapshot.docs, (batch, d) => batch.delete(d.ref));
+}
+
+export async function markNotificationAsUnread(uid: string, notificationId: string) {
+  if (!uid || !notificationId) return;
+  await updateDoc(doc(firebaseDb(), `users/${uid}/notifications`, notificationId), { read: false });
+}
+
+export async function markNotificationsRead(uid: string, notificationIds: string[], read = true) {
+  if (!uid || !notificationIds.length) return;
+  await inChunks(notificationIds, (batch, id) =>
+    batch.update(doc(firebaseDb(), `users/${uid}/notifications`, id), { read }),
+  );
+}
+
+/** Puts deleted notifications back exactly as they were (used by "Undo"). */
+export async function restoreNotifications(uid: string, notifications: AppNotification[]) {
+  if (!uid || !notifications.length) return;
+  await inChunks(notifications, (batch, n) => {
+    const clean = Object.fromEntries(Object.entries(n).filter(([, v]) => v !== undefined));
+    batch.set(doc(firebaseDb(), `users/${uid}/notifications`, n.id), clean);
   });
-  await batch.commit();
 }

@@ -31,6 +31,11 @@ service cloud.firestore {
       match /notifications/{notificationId} {
         allow read, write: if isAuthenticated() && request.auth.uid == userId;
       }
+
+      // Dream AI chat history (only the owner)
+      match /aiChats/{chatId} {
+        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      }
     }
 
     // Expenses Collection

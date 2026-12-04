@@ -11,6 +11,10 @@ export const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultPreload: "intent",
+  // Restore the exact scroll position on Back and after the PWA is reloaded from
+  // Recents (Android kills backgrounded PWAs; positions are kept in sessionStorage).
+  scrollRestoration: true,
+  scrollRestorationBehavior: "instant",
 });
 
 declare module "@tanstack/react-router" {
