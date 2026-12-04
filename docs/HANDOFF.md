@@ -1,36 +1,22 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-04
+Last updated: 2026-12-04 (evening)
 
 ## State
-- Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore, Cloudinary, Vercel (only `vercel.json` SPA rewrite; NO `api/` folder yet), Capacitor android/ios. No `functions/` folder and no `firebase.json`, so there is no backend yet.
-- Lovable-connected repo: never rewrite pushed history (see AGENTS.md). Working tree has many uncommitted UI changes, and nothing is committed yet.
-- Done 2026-12-04 (uncommitted, build passes):
-  - Budget expenses list sorted newest first. Category Performance is now the home-style donut card plus list.
-  - Family list is WhatsApp-style rows, with a WhatsApp header (green create button and family search).
-  - Group info: members come first, then contributions and pie. The pie focus box is removed.
-  - Chat bubble is Paytm-style, wider, with no blue ticks.
-  - Router `scrollRestoration` restores scroll on Back and after a PWA reload.
-  - Budget form has an Expense / + Profit radio. Profit is saved as a negative amount (app convention: amount < 0 = income). It shows as a green "+₹". Category charts exclude it.
-  - Custom "Other" categories reappear as tiles in the category picker.
-  - Share Receipt text now includes the `/expense/<id>` link. Only the owner can open it, because of Firestore rules.
+- Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore, Cloudinary, Vercel (auto-deploys: `main` = Production at https://dream-pocket.vercel.app, branches = protected Previews), Capacitor android/ios.
+- Lovable-connected repo: never rewrite pushed history (AGENTS.md). `origin` URL now carries the account name (Satyanarayana2417@).
+- Live 2026-12-04 (commit da8b63a, merged to main as b4745c1, deploy verified):
+  - **Dream AI Phase 1**: floating button on Home (above the dock's + button) opens a chat sheet. `api/dream-ai.ts` verifies the Firebase ID token (Google JWKS, WebCrypto, no admin key), reads Firestore REST with the user's own token, computes numbers with the expense-utils rules, Gemini only explains + picks a chart (server attaches the chart data). No key = app-written answers. History: `users/{uid}/aiChats` with localStorage fallback (`src/lib/dream-ai.ts`). Server logic tested with 13 mock checks (auth, totals, budget/family charts).
+  - **Notifications page redesign** (`src/routes/notifications.tsx`): filters All/Unread/Updates/Insights/Family (kind derived from type + data.category + text; data never changed), Today/Yesterday groups, New badge, detail sheet (Open route / mark read-unread / delete), Select mode bulk read/unread/delete, swipe-left delete with Undo, clear-all AlertDialog. New helpers in `notificationHistory.ts` (chunked batches, unread, restore).
+  - Family chat bubble stamp moved up; plus the earlier budget/family/profit UI work.
+- **Waiting on the founder** (Claude can't do these, no logins on this laptop):
+  1. Vercel > dream-pocket > Settings > Environment Variables: add `GEMINI_API_KEY` (Google AI Studio key), optional `DREAM_AI_MODEL=gemini-3.1-flash-lite`, then Redeploy. Until then Dream AI gives app-written answers.
+  2. Firestore rules (`firestore.rules`, new `aiChats` block) are NOT deployed: `firebase login` then `firebase deploy --only firestore:rules --project expensemanager-36736`, or paste in Firebase console > Firestore > Rules. Until then chat history stays on the device only.
 
 ## Next steps
-Both need a backend first, and their API calls cost money. Ask the owner for an OK at the START for: the Vercel functions deploy, the AI API key/cost, and whether to use Firebase Blaze or Vercel cron.
-
-1. **Dream AI assistant (owner priority, asked 2026-12-04).**
-   - A floating circular assistant button sits in the bottom corner of the home page and opens the Dream AI chat. It must avoid the existing FAB and bottom nav.
-   - Phase 1 is read-only Q&A over the user's own data. The server computes the numbers with the same rules as `src/lib/expense-utils.ts`; the model only explains them.
-   - Backend: a Vercel function (`api/dream-ai.ts`) that verifies the Firebase ID token with firebase-admin, fetches only that uid's expenses, budgets and families, and calls the AI.
-   - The key lives in a server env var. Read `~/.claude/GEMINI-API.md` first.
-   - Keep chat history in `users/{uid}/aiChats`. Show charts with recharts in the reply.
-   - Later phases: actions that need confirmation, voice input, Telugu.
-   - The full spec is in the owner's 2026-12-04 message: "DREAM POCKET – DREAM AI", 19 sections.
-2. **Automated push notifications.**
-   - FCM already works when sent by hand. Spec: "DREAM POCKET – ADVANCED AUTOMATED PUSH NOTIFICATION …", 15 parts.
-   - Build daily tips, budget-threshold alerts, and weekly and monthly summaries, with dedupe, quiet hours, preferences in Settings, and an admin page.
-   - It needs scheduled server jobs (Vercel Cron, or Cloud Functions + Scheduler on Blaze).
-   - Inspect `src/lib/notifications.ts`, `notificationHistory.ts`, `src/sw.ts` and `firestore.rules` first. Do not break manual sending or the history inbox.
+1. After the key is set: ask real questions on a phone (iPhone + Android), check answers match Home/Budget numbers.
+2. Dream AI Phase 2: actions with confirmation, voice, Telugu (spec: owner's "DREAM POCKET – DREAM AI" message, 19 sections).
+3. **Automated push notifications** (spec "DREAM POCKET – ADVANCED AUTOMATED PUSH NOTIFICATION …", 15 parts): daily tips, budget thresholds, weekly/monthly summaries, dedupe, quiet hours, Settings prefs, admin page. Needs Vercel Cron (or Blaze). Set `data.category` (tip/budget/report/insight/family) on each notification so the new filters/icons are exact. Do not break manual FCM sending or the inbox.
 
 ## Gotchas
 - Budget `spent` = sum of the amounts of `isBudgetExpense` items, so profit (a negative amount) raises Remaining. Home and expenses pages exclude budget items.
