@@ -44,7 +44,8 @@ function EditExpenseRoute() {
   const savedMethod = expense?.paymentMethod || "";
   const initialValues: ExpenseFormValues = {
     title: expense?.title || "",
-    amount: (expense?.amount ?? "") as unknown as number,
+    amount: (expense ? Math.abs(expense.amount) : "") as unknown as number,
+    entryType: expense?.isBudgetExpense && expense.amount < 0 ? "profit" : "expense",
     category: isCustom ? "Other" : (expense?.category || "Other"),
     customCategory: isCustom ? expense!.category : "",
     date: expense?.date || "",
@@ -103,7 +104,10 @@ function EditExpenseRoute() {
 
       await saveExpense(id, {
         title: values.title,
-        amount: values.amount,
+        // Budget profit stays negative; everything else keeps the sign it was saved with.
+        amount: expense?.isBudgetExpense
+          ? values.entryType === "profit" ? -Math.abs(values.amount) : Math.abs(values.amount)
+          : (expense && expense.amount < 0 ? -Math.abs(values.amount) : values.amount),
         category: finalCategory,
         date: values.date,
         description: values.description || "",

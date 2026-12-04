@@ -1,6 +1,7 @@
 import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LayoutDashboard, ListOrdered, LogOut, Plus, Target, User, Wallet, PieChart, Users, Menu, Bell, Banknote, Moon, Sun, ArrowLeftRight, Layers, BarChart3, ChevronRight, Settings as SettingsIcon } from "lucide-react";
+import { DreamAI } from "@/components/DreamAI";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { type ReactNode, useState, useEffect } from "react";
 import { useTheme } from "@/components/theme-provider";
@@ -381,6 +382,9 @@ export function AppShell({
       >
         {children}
       </main>
+
+      {/* Dream AI floating assistant (home only, sits above the dock's add button) */}
+      {isHomePage && <DreamAI />}
 
       {/* Mobile bottom nav — ink dock with centre add button */}
       {!hideBottomNav && (

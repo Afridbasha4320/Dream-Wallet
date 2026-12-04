@@ -1385,3 +1385,36 @@ body { letter-spacing: -0.011em; }
 }
 
 .dp-intro { animation-duration: 4.5s; }
+
+/* ===== Dream AI floating assistant ===== */
+.dream-ai-fab {
+  /* sits above the mobile dock's add button: dock 62px + its 12px/safe-area gap + 16px air */
+  bottom: calc(max(env(safe-area-inset-bottom), 12px) + 62px + 16px);
+  animation: dream-ai-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both 300ms;
+}
+@media (min-width: 768px) {
+  .dream-ai-fab { bottom: 32px; }
+}
+.dream-ai-ring { animation: dream-ai-pulse 2.6s ease-out infinite; }
+@keyframes dream-ai-in { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+@keyframes dream-ai-pulse {
+  0% { opacity: 0.9; scale: 0.92; }
+  70%, 100% { opacity: 0; scale: 1.35; }
+}
+.dream-ai-overlay[data-state="open"] { animation: dream-ai-fade 220ms ease-out; }
+.dream-ai-overlay[data-state="closed"] { animation: dream-ai-fade 180ms ease-in reverse; }
+.dream-ai-panel[data-state="open"] { animation: dream-ai-up 380ms cubic-bezier(0.22, 1, 0.36, 1); }
+.dream-ai-panel[data-state="closed"] { animation: dream-ai-down 200ms ease-in forwards; }
+@keyframes dream-ai-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dream-ai-up { from { translate: 0 40px; opacity: 0; } to { translate: 0 0; opacity: 1; } }
+@keyframes dream-ai-down { to { translate: 0 30px; opacity: 0; } }
+.dream-ai-dots i {
+  display: block; width: 6px; height: 6px; border-radius: 9999px; background: #7c3aed;
+  animation: dream-ai-dot 1s ease-in-out infinite;
+}
+.dream-ai-dots i:nth-child(2) { animation-delay: 0.15s; background: #2563eb; }
+.dream-ai-dots i:nth-child(3) { animation-delay: 0.3s; background: #0a8a5f; }
+@keyframes dream-ai-dot { 0%, 100% { translate: 0 0; opacity: 0.5; } 50% { translate: 0 -4px; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .dream-ai-fab, .dream-ai-ring, .dream-ai-panel, .dream-ai-overlay, .dream-ai-dots i { animation: none !important; }
+}

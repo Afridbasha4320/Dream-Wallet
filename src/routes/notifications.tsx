@@ -1,46 +1,124 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect, useRef } from "react";
-import { 
-  Bell, Trash2, CheckCircle2, Circle, AlertCircle, TrendingUp, Target, Users, LayoutDashboard 
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import {
+  BarChart3,
+  Bell,
+  CheckCheck,
+  ChevronRight,
+  Circle,
+  CheckCircle2,
+  ExternalLink,
+  Lightbulb,
+  MailOpen,
+  Mail,
+  Sparkles,
+  Trash2,
+  Users,
+  Wallet,
+  TrendingUp,
+  X,
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { format, isToday, isYesterday } from "date-fns";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
-import { 
-  subscribeToNotifications, 
-  markNotificationAsRead, 
-  markAllNotificationsAsRead, 
-  deleteNotification, 
-  deleteSelectedNotifications, 
+import {
+  subscribeToNotifications,
+  markNotificationAsRead,
+  markNotificationAsUnread,
+  markAllNotificationsAsRead,
+  markNotificationsRead,
+  deleteNotification,
+  deleteSelectedNotifications,
   deleteAllNotifications,
-  type AppNotification
+  restoreNotifications,
+  type AppNotification,
 } from "@/lib/notificationHistory";
 import { FullPageLoader } from "@/components/Loader";
-import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/notifications")({
   component: NotificationsRoute,
 });
 
-function getIconForType(type: AppNotification["type"]) {
-  switch (type) {
-    case "expense": return <TrendingUp className="size-[19px] text-[#ff3b30]" />;
-    case "income": return <TrendingUp className="size-[19px] text-primary" />;
-    case "family": return <Users className="size-[19px] text-[#0a84ff]" />;
-    default: return <Bell className="size-[19px] text-muted-foreground" />;
-  }
+/* ------------------------------------------------------------------ kinds */
+
+type Filter = "all" | "unread" | "updates" | "insights" | "family";
+type Kind = "tip" | "budget" | "report" | "insight" | "family" | "expense" | "income" | "general";
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "unread", label: "Unread" },
+  { id: "updates", label: "Updates" },
+  { id: "insights", label: "Insights" },
+  { id: "family", label: "Family" },
+];
+
+/** Derives a display kind from the stored notification (type + payload + text). Read-only: data is never changed. */
+function kindOf(n: AppNotification): Kind {
+  const hint = String(n.data?.category ?? n.data?.kind ?? n.data?.type ?? "").toLowerCase();
+  const text = `${n.title} ${n.body}`.toLowerCase();
+  if (n.type === "family" || hint === "family" || /\bfamily\b/.test(text)) return "family";
+  if (hint === "tip" || /\btip\b/.test(text)) return "tip";
+  if (hint === "report" || hint === "summary" || /report|summary/.test(text)) return "report";
+  if (hint === "insight" || /insight|lower than|higher than|compared/.test(text)) return "insight";
+  if (hint === "budget" || /budget/.test(text)) return "budget";
+  if (n.type === "expense") return "expense";
+  if (n.type === "income") return "income";
+  return "general";
 }
+
+const isInsight = (k: Kind) => k === "tip" || k === "report" || k === "insight";
+
+const KIND_STYLE: Record<Kind, { icon: typeof Bell; tile: string; color: string }> = {
+  tip: { icon: Sparkles, tile: "bg-[#f1ebff] dark:bg-[#7c3aed]/20", color: "text-[#7c3aed]" },
+  insight: { icon: Lightbulb, tile: "bg-[#f1ebff] dark:bg-[#7c3aed]/20", color: "text-[#7c3aed]" },
+  report: { icon: BarChart3, tile: "bg-[#e8f0ff] dark:bg-[#2563eb]/20", color: "text-[#2563eb]" },
+  budget: { icon: Wallet, tile: "bg-[#e4f7ec] dark:bg-[#16a34a]/20", color: "text-[#16a34a]" },
+  family: { icon: Users, tile: "bg-[#fff1e3] dark:bg-[#f97316]/20", color: "text-[#f97316]" },
+  expense: { icon: TrendingUp, tile: "bg-[#ffecec] dark:bg-[#ff3b30]/20", color: "text-[#ff3b30]" },
+  income: { icon: TrendingUp, tile: "bg-[#e4f7ec] dark:bg-[#16a34a]/20", color: "text-[#16a34a]" },
+  general: { icon: Bell, tile: "bg-[#eef0f5] dark:bg-white/10", color: "text-[#5b5f6b] dark:text-white/70" },
+};
+
+function dateOf(n: AppNotification) {
+  const d = new Date(n.createdAt);
+  return Number.isNaN(d.getTime()) ? new Date(0) : d;
+}
+function groupLabel(d: Date) {
+  if (isToday(d)) return "Today";
+  if (isYesterday(d)) return "Yesterday";
+  return format(d, d.getFullYear() === new Date().getFullYear() ? "EEE, d MMM" : "d MMM yyyy");
+}
+function timeLabel(d: Date) {
+  return isToday(d) || isYesterday(d) ? format(d, "h:mm a") : format(d, "d MMM");
+}
+
+/* ------------------------------------------------------------------ route */
 
 function NotificationsRoute() {
   const { user, loading } = useAuth();
   const navigate = useNavigate();
-  
+
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isLoadingData, setIsLoadingData] = useState(true);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   useEffect(() => {
     if (loading) return;
@@ -48,260 +126,612 @@ function NotificationsRoute() {
       navigate({ to: "/login", replace: true });
       return;
     }
-
     const unsub = subscribeToNotifications(user.uid, (data) => {
       setNotifications(data);
       setIsLoadingData(false);
-      
-      // Cleanup selected IDs that might have been deleted
-      setSelectedIds(prev => {
-        const newSet = new Set(prev);
-        const existingIds = new Set(data.map(n => n.id));
-        for (const id of Array.from(newSet)) {
-          if (!existingIds.has(id)) newSet.delete(id);
-        }
-        return newSet;
+      setSelectedIds((prev) => {
+        const ids = new Set(data.map((n) => n.id));
+        return new Set([...prev].filter((id) => ids.has(id)));
       });
     });
-
     return () => unsub();
   }, [user, loading, navigate]);
 
+  const withKind = useMemo(() => notifications.map((n) => ({ n, kind: kindOf(n), date: dateOf(n) })), [notifications]);
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const visible = useMemo(
+    () =>
+      withKind.filter(({ n, kind }) => {
+        if (filter === "unread") return !n.read;
+        if (filter === "family") return kind === "family";
+        if (filter === "insights") return isInsight(kind);
+        if (filter === "updates") return kind !== "family" && !isInsight(kind);
+        return true;
+      }),
+    [withKind, filter],
+  );
+
+  const groups = useMemo(() => {
+    const out: { label: string; items: typeof visible }[] = [];
+    for (const item of visible) {
+      const label = groupLabel(item.date);
+      const last = out[out.length - 1];
+      if (last && last.label === label) last.items.push(item);
+      else out.push({ label, items: [item] });
+    }
+    return out;
+  }, [visible]);
+
   if (loading || isLoadingData) return <FullPageLoader label="Loading notifications..." />;
   if (!user) return null;
+  const uid = user.uid;
 
-  const allSelected = notifications.length > 0 && selectedIds.size === notifications.length;
-  const someSelected = selectedIds.size > 0 && !allSelected;
+  const opened = notifications.find((n) => n.id === openId) ?? null;
+  const visibleIds = visible.map((v) => v.n.id);
+  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
 
-  const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(notifications.map(n => n.id)));
-    }
-  };
-
-  const toggleSelect = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setSelectedIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(id)) newSet.delete(id);
-      else newSet.add(id);
-      return newSet;
-    });
-  };
-
-  const handleDeleteSelected = async () => {
-    if (selectedIds.size === 0) return;
-    await deleteSelectedNotifications(user.uid, Array.from(selectedIds));
+  function exitSelect() {
+    setSelecting(false);
     setSelectedIds(new Set());
-    toast.success(`${selectedIds.size} notifications deleted`);
-  };
+  }
 
-  const handleDeleteAll = async () => {
-    if (confirm("Delete all notifications? All notification history will be permanently deleted.")) {
-      await deleteAllNotifications(user.uid);
-      setSelectedIds(new Set());
-      toast.success("All notifications deleted");
+  async function removeWithUndo(items: AppNotification[]) {
+    if (!items.length) return;
+    try {
+      if (items.length === 1) await deleteNotification(uid, items[0]!.id);
+      else await deleteSelectedNotifications(uid, items.map((n) => n.id));
+      toast(items.length === 1 ? "Notification deleted" : `${items.length} notifications deleted`, {
+        action: {
+          label: "Undo",
+          onClick: () => void restoreNotifications(uid, items).catch(() => toast.error("Could not restore")),
+        },
+      });
+    } catch {
+      toast.error("Could not delete. Try again.");
     }
-  };
+  }
 
-  const handleMarkAllRead = async () => {
-    await markAllNotificationsAsRead(user.uid);
-    toast.success("All marked as read");
-  };
+  async function deleteSelected() {
+    const items = notifications.filter((n) => selectedIds.has(n.id));
+    exitSelect();
+    await removeWithUndo(items);
+  }
 
-  const handleNotificationClick = async (n: AppNotification) => {
-    if (!n.read) {
-      await markNotificationAsRead(user.uid, n.id);
+  async function markSelected(read: boolean) {
+    const ids = [...selectedIds];
+    exitSelect();
+    await markNotificationsRead(uid, ids, read).catch(() => toast.error("Could not update. Try again."));
+  }
+
+  async function markAllRead() {
+    await markAllNotificationsAsRead(uid);
+    toast.success("All caught up");
+  }
+
+  async function clearAll() {
+    setConfirmClear(false);
+    exitSelect();
+    await deleteAllNotifications(uid);
+    toast.success("All notifications cleared");
+  }
+
+  function openNotification(n: AppNotification) {
+    if (selecting) {
+      toggleSelected(n.id);
+      return;
     }
-    if (n.route) {
-      navigate({ to: n.route });
-    }
-  };
+    setOpenId(n.id);
+    if (!n.read) void markNotificationAsRead(uid, n.id);
+  }
+
+  function toggleSelected(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   return (
     <AppShell>
-      <div className="mx-auto max-w-2xl pb-20 md:max-w-[760px] md:pb-28 md:pt-6">
-        <div className="slide-down mb-6 flex flex-wrap items-end justify-between gap-x-3 gap-y-4 md:mb-12">
-          <div className="flex flex-col items-start gap-4">
-            <BackButton fallback="/" className="size-10 bg-secondary hover:bg-secondary/80" />
-            <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight text-foreground md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em]">Notifications</h1>
+      <div className="relative mx-auto max-w-2xl pb-28 md:max-w-[760px] md:pt-4">
+        {/* soft lavender wash behind the header */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-6 -right-6 -top-6 h-[260px] bg-[radial-gradient(70%_80%_at_85%_10%,rgb(167_139_250/0.28),transparent_70%),radial-gradient(60%_70%_at_0%_0%,rgb(199_210_254/0.35),transparent_70%)] dark:opacity-40 md:rounded-[36px]"
+        />
+
+        {/* header */}
+        <header className="slide-down relative mb-5 flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <BackButton fallback="/" className="size-10 bg-white/70 shadow-[0_1px_2px_rgb(0_0_0/0.06)] backdrop-blur hover:bg-white dark:bg-white/10" />
+            <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.03em] text-[#14151a] dark:text-white md:text-[48px]">
+              Notifications
+            </h1>
+            <p className="mt-1.5 text-[14px] text-[#5b5f6b] dark:text-white/60 md:text-[15px]">
+              All your alerts, updates and insights in one place.
+            </p>
           </div>
-          {notifications.length > 0 && (
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={handleMarkAllRead} className="group h-9 cursor-pointer rounded-full border-0 bg-secondary px-3.5 text-[13px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground">
-                <CheckCircle2 className="mr-0.5 size-4 text-primary" /> Mark all read
-              </Button>
-              <Button variant="outline" size="sm" onClick={handleDeleteAll} className="group h-9 cursor-pointer rounded-full border-0 bg-secondary px-3.5 text-[13px] font-medium text-destructive shadow-none hover:bg-destructive/10 hover:text-destructive">
-                <Trash2 className="mr-0.5 size-4" /> Delete all
-              </Button>
-            </div>
-          )}
+          <BellArt className="-mr-2 -mt-1 size-[112px] shrink-0 md:size-[140px]" />
+        </header>
+
+        {/* filters */}
+        <div className="relative -mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0">
+          <div role="tablist" aria-label="Filter notifications" className="flex w-max gap-2">
+            {FILTERS.map((f) => {
+              const active = filter === f.id;
+              return (
+                <button
+                  key={f.id}
+                  role="tab"
+                  aria-selected={active}
+                  type="button"
+                  onClick={() => {
+                    setFilter(f.id);
+                    setSelectedIds(new Set());
+                  }}
+                  className={`flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] md:px-5 font-semibold transition-[background-color,color,scale] duration-200 active:scale-95 ${
+                    active
+                      ? "bg-[#1f2330] text-white dark:bg-white dark:text-[#14151a]"
+                      : "bg-[#eceef3] text-[#1f2330] hover:bg-[#e3e5ec] dark:bg-white/[0.08] dark:text-white/85"
+                  }`}
+                >
+                  {f.label}
+                  {f.id === "unread" && unreadCount > 0 && (
+                    <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-[#7c5cff] px-1.5 text-[11px] font-bold text-white">
+                      {unreadCount > 99 ? "99+" : unreadCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
+        {/* toolbar */}
         {notifications.length > 0 && (
-          <div className="fade-in group-list mb-3 flex min-h-[52px] items-center justify-between py-1.5 pl-2 pr-2 md:mb-5 md:rounded-full md:pl-3 md:pr-3">
-            <div
-              className="group flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-xl px-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70"
-              onClick={toggleSelectAll}
-            >
-              <div className={`grid size-[22px] place-items-center rounded-full transition-[background-color,box-shadow] duration-200 ${
-                allSelected ? "bg-primary" :
-                someSelected ? "bg-primary" : "shadow-[inset_0_0_0_1.5px_var(--input)] group-hover:shadow-[inset_0_0_0_1.5px_var(--primary)]"
-              }`}>
-                {allSelected && <CheckCircle2 className="pop-in size-3.5 text-primary-foreground" />}
-                {someSelected && <div className="pop-in h-0.5 w-2.5 rounded-full bg-primary-foreground" />}
-              </div>
-              <span className="num text-[15px] text-foreground">
-                {selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}
-              </span>
-            </div>
-
-            {selectedIds.size > 0 && (
-              <Button variant="destructive" size="sm" onClick={handleDeleteSelected} className="pop-in h-9 rounded-full bg-destructive px-4 text-[14px] font-medium text-white shadow-none transition-[scale] duration-200 hover:bg-destructive/90 hover:shadow-none active:scale-[0.97]">
-                Delete Selected
-              </Button>
+          <div className="relative mb-3 flex min-h-10 items-center justify-between gap-2">
+            {selecting ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(allSelected ? new Set() : new Set(visibleIds))}
+                  className="flex h-9 items-center gap-2 rounded-full px-2 text-[14px] font-medium text-[#1f2330] dark:text-white"
+                >
+                  {allSelected ? (
+                    <CheckCircle2 className="size-5 fill-[#7c5cff] text-white" />
+                  ) : (
+                    <Circle className="size-5 text-[#b8bcc8]" />
+                  )}
+                  <span className="num">{selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}</span>
+                </button>
+                <div className="flex items-center gap-1.5">
+                  <ToolButton label="Mark read" onClick={() => markSelected(true)} disabled={!selectedIds.size}>
+                    <MailOpen className="size-4" />
+                  </ToolButton>
+                  <ToolButton label="Mark unread" onClick={() => markSelected(false)} disabled={!selectedIds.size}>
+                    <Mail className="size-4" />
+                  </ToolButton>
+                  <ToolButton label="Delete" danger onClick={deleteSelected} disabled={!selectedIds.size}>
+                    <Trash2 className="size-4" />
+                  </ToolButton>
+                  <button type="button" onClick={exitSelect} className="h-9 rounded-full px-3 text-[14px] font-semibold text-[#7c5cff]">
+                    Done
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  disabled={!unreadCount}
+                  className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13.5px] font-semibold text-[#7c5cff] transition-opacity disabled:opacity-40"
+                >
+                  <CheckCheck className="size-[18px]" /> Mark all as read
+                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setSelecting(true)}
+                    className="h-9 rounded-full px-3 text-[13.5px] font-semibold text-[#1f2330] hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
+                  >
+                    Select
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="h-9 rounded-full px-3 text-[13.5px] font-semibold text-[#e5484d] hover:bg-[#e5484d]/10"
+                  >
+                    Clear all
+                  </button>
+                </div>
+              </>
             )}
           </div>
         )}
 
-        {notifications.length === 0 ? (
-          <div className="stagger flex flex-col items-center justify-center px-6 py-20 text-center">
-            <div className="relative mb-5 grid size-16 place-items-center rounded-full bg-secondary text-muted-foreground">
-              <Bell className="size-7" />
-            </div>
-            <h2 className="font-display text-[20px] font-semibold tracking-tight text-foreground">No notifications yet</h2>
-            <p className="mt-1.5 max-w-[270px] text-[15px] leading-relaxed text-muted-foreground">
-              Your notifications will appear here. We'll let you know when something important happens!
-            </p>
-          </div>
+        {/* list */}
+        {visible.length === 0 ? (
+          <EmptyState filter={filter} hasAny={notifications.length > 0} />
         ) : (
-          <div className="stagger group-list flex flex-col md:rounded-[28px] md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.06)]">
-            {notifications.map(n => (
-              <NotificationCard
-                key={n.id}
-                notification={n}
-                isSelected={selectedIds.has(n.id)}
-                onToggleSelect={(e) => toggleSelect(n.id, e)}
-                onClick={() => handleNotificationClick(n)}
-                onDelete={() => deleteNotification(user.uid, n.id)}
-              />
+          <div className="relative flex flex-col gap-5">
+            {groups.map((g) => (
+              <section key={g.label} aria-label={g.label}>
+                <h2 className="mb-2.5 px-0.5 text-[15px] font-bold text-[#14151a] dark:text-white">{g.label}</h2>
+                <ul className="stagger flex flex-col gap-2.5">
+                  {g.items.map(({ n, kind, date }) => (
+                    <li key={n.id}>
+                      <SwipeRow disabled={selecting} onDelete={() => removeWithUndo([n])}>
+                        <NotificationCard
+                          notification={n}
+                          kind={kind}
+                          time={timeLabel(date)}
+                          selecting={selecting}
+                          selected={selectedIds.has(n.id)}
+                          onClick={() => openNotification(n)}
+                        />
+                      </SwipeRow>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
+            <p className="hidden pt-1 text-center text-[12px] text-[#9a9eab] md:block">Tip: select notifications to mark or delete them together.</p>
+            <p className="pt-1 text-center text-[12px] text-[#9a9eab] md:hidden">Swipe left on a notification to delete it.</p>
           </div>
         )}
       </div>
+
+      {/* detail sheet */}
+      <Dialog.Root open={Boolean(opened)} onOpenChange={(o) => !o && setOpenId(null)}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="dream-ai-overlay fixed inset-0 z-[60] bg-black/30 backdrop-blur-[2px]" />
+          {opened && (
+            <Dialog.Content
+              aria-describedby={undefined}
+              className="dream-ai-panel fixed inset-x-0 bottom-0 z-[61] max-h-[85dvh] overflow-y-auto rounded-t-[28px] bg-white px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 shadow-[0_-12px_40px_-12px_rgb(0_0_0/0.3)] outline-none dark:bg-[#151518] md:inset-0 md:m-auto md:h-fit md:w-[460px] md:rounded-[28px] md:pb-6 md:pt-6"
+            >
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 md:hidden" />
+              <DetailBody
+                notification={opened}
+                onClose={() => setOpenId(null)}
+                onOpenRoute={(route) => {
+                  setOpenId(null);
+                  navigate({ to: route });
+                }}
+                onToggleRead={async () => {
+                  const n = opened;
+                  setOpenId(null);
+                  if (n.read) await markNotificationAsUnread(uid, n.id);
+                  else await markNotificationAsRead(uid, n.id);
+                }}
+                onDelete={async () => {
+                  const n = opened;
+                  setOpenId(null);
+                  await removeWithUndo([n]);
+                }}
+              />
+            </Dialog.Content>
+          )}
+        </Dialog.Portal>
+      </Dialog.Root>
+
+      {/* clear-all confirmation */}
+      <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+        <AlertDialogContent className="rounded-[24px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear all notifications?</AlertDialogTitle>
+            <AlertDialogDescription>
+              All {notifications.length} notifications will be deleted permanently. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={clearAll} className="rounded-full bg-[#e5484d] text-white hover:bg-[#e5484d]/90">
+              Clear all
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 }
 
-function NotificationCard({ 
-  notification, 
-  isSelected, 
-  onToggleSelect, 
+/* ------------------------------------------------------------- components */
+
+function ToolButton({
+  label,
   onClick,
-  onDelete
-}: { 
-  notification: AppNotification;
-  isSelected: boolean;
-  onToggleSelect: (e: React.MouseEvent) => void;
+  disabled,
+  danger,
+  children,
+}: {
+  label: string;
   onClick: () => void;
-  onDelete: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+  children: ReactNode;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [startX, setStartX] = useState<number | null>(null);
-  const [currentX, setCurrentX] = useState(0);
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+      className={`grid size-9 place-items-center rounded-full transition-[background-color,opacity,scale] duration-200 active:scale-90 disabled:opacity-35 ${
+        danger ? "bg-[#e5484d]/10 text-[#e5484d]" : "bg-[#eceef3] text-[#1f2330] dark:bg-white/10 dark:text-white"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
 
-  // Swipe logic
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setStartX(e.touches[0].clientX);
-  };
+function NotificationCard({
+  notification: n,
+  kind,
+  time,
+  selecting,
+  selected,
+  onClick,
+}: {
+  notification: AppNotification;
+  kind: Kind;
+  time: string;
+  selecting: boolean;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  const style = KIND_STYLE[kind];
+  const Icon = style.icon;
+  const unread = !n.read;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`${unread ? "Unread. " : ""}${n.title}. ${n.body}`}
+      className={`relative flex w-full items-start gap-3.5 overflow-hidden rounded-[18px] p-3.5 text-left ring-1 transition-[background-color,box-shadow,scale] duration-200 active:scale-[0.99] md:gap-4 md:p-4 ${
+        unread
+          ? "bg-[#f5f1ff] ring-[#e4dcff] dark:bg-[#7c5cff]/[0.12] dark:ring-[#7c5cff]/30"
+          : "bg-white ring-black/[0.06] hover:bg-[#fafbfc] dark:bg-white/[0.04] dark:ring-white/[0.08]"
+      } ${selected ? "ring-2 ring-[#7c5cff]" : ""} shadow-[0_1px_2px_rgb(16_24_40/0.04)]`}
+    >
+      {unread && <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-[#7c5cff]" />}
+      {selecting && (
+        <span className="grid h-12 shrink-0 place-items-center">
+          {selected ? <CheckCircle2 className="pop-in size-[22px] fill-[#7c5cff] text-white" /> : <Circle className="size-[22px] text-[#b8bcc8]" />}
+        </span>
+      )}
+      <span className={`grid size-12 shrink-0 place-items-center rounded-[14px] ${style.tile}`}>
+        <Icon className={`size-[22px] ${style.color}`} strokeWidth={2} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-start justify-between gap-2">
+          <span className="flex min-w-0 items-center gap-2">
+            <span className={`truncate text-[15.5px] tracking-[-0.01em] text-[#14151a] dark:text-white ${unread ? "font-bold" : "font-semibold"}`}>
+              {n.title}
+            </span>
+            {unread && (
+              <span className="shrink-0 rounded-full bg-[#e9e1ff] px-2 py-[1px] text-[11px] font-bold text-[#7c5cff] dark:bg-[#7c5cff]/25 dark:text-[#c4b5fd]">
+                New
+              </span>
+            )}
+          </span>
+          <span className="num shrink-0 pt-0.5 text-[12px] text-[#6b6f7b] dark:text-white/50">{time}</span>
+        </span>
+        <span className="mt-1 flex items-end gap-2">
+          <span className="line-clamp-2 flex-1 text-[13.5px] leading-snug text-[#3f434d] dark:text-white/70">{n.body}</span>
+          {!selecting && <ChevronRight className="mb-0.5 size-[18px] shrink-0 text-[#9a9eab]" />}
+        </span>
+      </span>
+    </button>
+  );
+}
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (startX === null) return;
-    const diff = e.touches[0].clientX - startX;
-    // Only allow swipe right
-    if (diff > 0 && diff < 100) {
-      setCurrentX(diff);
-    }
-  };
-
-  const handleTouchEnd = () => {
-    if (currentX > 60) {
-      onDelete();
-    }
-    setStartX(null);
-    setCurrentX(0);
-  };
+/** Swipe left (touch) to delete. Vertical scrolling is left alone. */
+function SwipeRow({ children, onDelete, disabled }: { children: ReactNode; onDelete: () => void; disabled?: boolean }) {
+  const [dx, setDx] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+  const start = useRef<{ x: number; y: number; dir: "h" | "v" | null } | null>(null);
+  const moved = useRef(false);
 
   return (
-    <div className="group relative overflow-hidden bg-destructive shadow-none" onClick={onClick}>
-      {/* Background Delete Action Layer (revealed on swipe) */}
-      <div className="absolute inset-y-0 left-0 flex w-24 items-center justify-start pl-6 text-white">
-        <Trash2 className="size-6" />
-      </div>
-
-      {/* Foreground Card */}
+    <div className="relative overflow-hidden rounded-[18px]">
       <div
-        ref={cardRef}
-        className={`relative flex cursor-pointer items-start gap-3 bg-card px-4 py-3 md:gap-4 md:px-6 md:py-5 md:after:left-[116px] transition-[transform,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] after:pointer-events-none after:absolute after:bottom-0 after:left-[100px] after:right-0 after:h-px after:bg-border hover:bg-[color-mix(in_oklab,var(--card)_96%,var(--foreground))] active:bg-secondary [:last-child>&]:after:hidden`}
-        style={{ transform: `translateX(${currentX}px)` }}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        aria-hidden
+        className="absolute inset-0 flex items-center justify-end rounded-[18px] bg-[#e5484d] pr-6 text-white"
+        style={{ opacity: dx < 0 ? Math.min(1, -dx / 60) : 0 }}
       >
-        <div
-          className="-m-3 grid select-none place-items-center self-center rounded-full p-3 transition-[scale] duration-200 active:scale-90"
-          onClick={onToggleSelect}
-        >
-          {isSelected ? (
-            <CheckCircle2 className="pop-in size-5 fill-primary text-primary-foreground" />
-          ) : (
-            <Circle className="size-5 text-muted-foreground/40 transition-colors duration-200 hover:text-primary" />
-          )}
-        </div>
-
-        <div
-          className={`grid size-10 shrink-0 place-items-center rounded-[11px] ${
-            notification.type === "expense"
-              ? "bg-[#ff3b30]/10"
-              : notification.type === "income"
-              ? "bg-primary/10"
-              : notification.type === "family"
-              ? "bg-[#0a84ff]/10"
-              : "bg-secondary"
-          }`}
-        >
-          {getIconForType(notification.type)}
-        </div>
-
-        <div className="min-w-0 flex-1 pt-0.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                aria-hidden
-                className={`size-2.5 shrink-0 rounded-full bg-primary ${!notification.read ? "" : "hidden"}`}
-              />
-              <h3 className={`truncate text-[15.5px] tracking-[-0.012em] ${!notification.read ? 'font-semibold text-foreground' : 'font-normal text-foreground'}`}>
-                {notification.title}
-              </h3>
-            </div>
-            <span className="num shrink-0 whitespace-nowrap text-[12px] text-muted-foreground">
-              {formatDistanceToNow(new Date(notification.createdAt), { addSuffix: true })}
-            </span>
-          </div>
-          <p className={`mt-0.5 line-clamp-2 text-[14px] leading-snug ${!notification.read ? 'text-foreground/80' : 'text-muted-foreground'}`}>
-            {notification.body}
-          </p>
-        </div>
-
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          className="ml-1 hidden size-9 shrink-0 place-items-center self-center rounded-full text-muted-foreground transition-[color,background-color,scale] duration-200 hover:bg-destructive/10 hover:text-destructive active:scale-90 sm:grid"
-        >
-          <Trash2 className="size-4" />
-        </button>
+        <span className="flex flex-col items-center gap-0.5 text-[11px] font-semibold">
+          <Trash2 className="size-5" /> Delete
+        </span>
+      </div>
+      <div
+        className="relative touch-pan-y"
+        style={{
+          translate: leaving ? "-110% 0" : `${dx}px 0`,
+          transition: start.current ? "none" : "translate 260ms cubic-bezier(0.22,1,0.36,1)",
+        }}
+        onTouchStart={(e) => {
+          if (disabled) return;
+          const t = e.touches[0]!;
+          start.current = { x: t.clientX, y: t.clientY, dir: null };
+          moved.current = false;
+        }}
+        onTouchMove={(e) => {
+          const s = start.current;
+          if (!s) return;
+          const t = e.touches[0]!;
+          const mx = t.clientX - s.x;
+          const my = t.clientY - s.y;
+          if (!s.dir && (Math.abs(mx) > 8 || Math.abs(my) > 8)) s.dir = Math.abs(mx) > Math.abs(my) ? "h" : "v";
+          if (s.dir === "h") {
+            moved.current = true;
+            setDx(Math.max(-160, Math.min(0, mx)));
+          }
+        }}
+        onTouchEnd={() => {
+          const s = start.current;
+          start.current = null;
+          if (s?.dir === "h" && dx < -90) {
+            setLeaving(true);
+            window.setTimeout(onDelete, 200);
+            // if the delete fails the row is still mounted: bring it back
+            window.setTimeout(() => {
+              setLeaving(false);
+              setDx(0);
+            }, 1500);
+          } else {
+            setDx(0);
+          }
+        }}
+        onClickCapture={(e) => {
+          if (moved.current) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved.current = false;
+          }
+        }}
+      >
+        {children}
       </div>
     </div>
+  );
+}
+
+function DetailBody({
+  notification: n,
+  onClose,
+  onOpenRoute,
+  onToggleRead,
+  onDelete,
+}: {
+  notification: AppNotification;
+  onClose: () => void;
+  onOpenRoute: (route: string) => void;
+  onToggleRead: () => void;
+  onDelete: () => void;
+}) {
+  const kind = kindOf(n);
+  const style = KIND_STYLE[kind];
+  const Icon = style.icon;
+  const d = dateOf(n);
+  const route = typeof n.route === "string" && n.route.startsWith("/") && n.route !== "/notifications" ? n.route : null;
+  return (
+    <div>
+      <div className="flex items-start gap-3.5">
+        <span className={`grid size-14 shrink-0 place-items-center rounded-[16px] ${style.tile}`}>
+          <Icon className={`size-[26px] ${style.color}`} />
+        </span>
+        <div className="min-w-0 flex-1 pt-1">
+          <Dialog.Title className="text-[19px] font-bold leading-snug tracking-[-0.01em] text-[#14151a] dark:text-white">{n.title}</Dialog.Title>
+          <p className="num mt-0.5 text-[12.5px] text-[#6b6f7b] dark:text-white/50">
+            {d.getTime() ? format(d, "EEEE, d MMM yyyy · h:mm a") : ""}
+          </p>
+        </div>
+        <Dialog.Close
+          aria-label="Close"
+          onClick={onClose}
+          className="grid size-9 shrink-0 place-items-center rounded-full bg-[#eceef3] text-[#1f2330] dark:bg-white/10 dark:text-white"
+        >
+          <X className="size-[18px]" />
+        </Dialog.Close>
+      </div>
+      <p className="mt-5 whitespace-pre-wrap text-[15.5px] leading-relaxed text-[#2b2e36] dark:text-white/85">{n.body}</p>
+
+      <div className="mt-6 flex flex-col gap-2.5">
+        {route && (
+          <button
+            type="button"
+            onClick={() => onOpenRoute(route)}
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#1f2330] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] dark:bg-white dark:text-[#14151a]"
+          >
+            Open <ExternalLink className="size-4" />
+          </button>
+        )}
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={onToggleRead}
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#eceef3] text-[14.5px] font-semibold text-[#1f2330] transition-[scale] active:scale-[0.98] dark:bg-white/10 dark:text-white"
+          >
+            {n.read ? <Mail className="size-4" /> : <MailOpen className="size-4" />}
+            {n.read ? "Mark unread" : "Mark read"}
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#e5484d]/10 text-[14.5px] font-semibold text-[#e5484d] transition-[scale] active:scale-[0.98]"
+          >
+            <Trash2 className="size-4" /> Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ filter, hasAny }: { filter: Filter; hasAny: boolean }) {
+  const copy: Record<Filter, [string, string]> = {
+    all: ["No notifications yet", "Budget alerts, money tips and family updates will show up here."],
+    unread: ["You're all caught up", "There are no unread notifications."],
+    updates: ["No updates", "Budget and app updates will appear here."],
+    insights: ["No insights yet", "Money tips and monthly reports will appear here."],
+    family: ["No family updates", "Invites and family budget news will appear here."],
+  };
+  const [title, body] = hasAny || filter !== "all" ? copy[filter] : copy.all;
+  return (
+    <div className="fade-in flex flex-col items-center px-6 pb-10 pt-10 text-center">
+      <BellArt className="size-[132px] opacity-90" />
+      <h2 className="mt-2 text-[20px] font-bold tracking-tight text-[#14151a] dark:text-white">{title}</h2>
+      <p className="mt-1.5 max-w-[280px] text-[14.5px] leading-relaxed text-[#6b6f7b] dark:text-white/60">{body}</p>
+    </div>
+  );
+}
+
+/** Soft 3D lavender bell (pure SVG, no image asset). */
+function BellArt({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 160 160" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="nb-body" x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0" stopColor="#f3efff" />
+          <stop offset="0.45" stopColor="#c9b8ff" />
+          <stop offset="1" stopColor="#8f74f5" />
+        </linearGradient>
+        <linearGradient id="nb-rim" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#b7a3ff" />
+          <stop offset="0.5" stopColor="#efe9ff" />
+          <stop offset="1" stopColor="#9a80f7" />
+        </linearGradient>
+        <radialGradient id="nb-ball" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#f5f1ff" />
+          <stop offset="1" stopColor="#9b84f5" />
+        </radialGradient>
+        <radialGradient id="nb-dot" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#b9a4ff" />
+          <stop offset="1" stopColor="#6d4ee8" />
+        </radialGradient>
+        <filter id="nb-shadow" x="-30%" y="-30%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#6d4ee8" floodOpacity="0.28" />
+        </filter>
+      </defs>
+      <g filter="url(#nb-shadow)" transform="rotate(14 80 80)">
+        <circle cx="80" cy="30" r="9" fill="url(#nb-rim)" />
+        <circle cx="80" cy="128" r="13" fill="url(#nb-ball)" />
+        <path
+          d="M80 34c-24 0-38 18-38 42v20c0 6-4 11-10 15-4 3-2 9 3 9h90c5 0 7-6 3-9-6-4-10-9-10-15V76c0-24-14-42-38-42z"
+          fill="url(#nb-body)"
+        />
+        <path d="M35 118h90c4 0 6 3 4 6-1 2-3 3-5 3H36c-2 0-4-1-5-3-2-3 0-6 4-6z" fill="url(#nb-rim)" />
+        <path d="M58 52c-6 7-9 15-9 26v18" stroke="#fff" strokeOpacity="0.75" strokeWidth="6" strokeLinecap="round" fill="none" />
+        <circle cx="118" cy="44" r="15" fill="url(#nb-dot)" />
+        <path d="M118 37l-3 13" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      </g>
+    </svg>
   );
 }

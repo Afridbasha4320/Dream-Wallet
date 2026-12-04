@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Users, Plus, ArrowRight, Wallet, Check, X, Mail, ChevronRight } from "lucide-react";
+import { Users, Plus, Check, X, Mail, ChevronRight, MessageSquarePlus, Search } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -47,6 +47,7 @@ function FamilyBudgetRoute() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
   const { data: families = [], isLoading } = useQuery({
     queryKey: ["families", user?.uid],
@@ -119,6 +120,11 @@ function FamilyBudgetRoute() {
     },
   });
 
+  const searchTerm = search.trim().toLowerCase();
+  const visibleFamilies = searchTerm
+    ? families.filter((f) => (f.familyName || "").toLowerCase().includes(searchTerm))
+    : families;
+
   function onSubmit(values: z.infer<typeof formSchema>) {
     createMutation.mutate(values);
   }
@@ -126,18 +132,37 @@ function FamilyBudgetRoute() {
   return (
     <AppShell>
       <div className="stagger space-y-7 pb-8 md:mx-auto md:max-w-[1080px] md:space-y-14 md:pt-4 md:pb-24">
-        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-3 pt-1 md:mt-10 md:flex-col md:items-center md:gap-y-7 md:text-center">
-          <div aria-hidden className="hidden md:flex md:w-full md:items-center md:justify-center md:gap-2 md:text-[17px] md:font-semibold"><Users className="size-5 text-primary" />Family</div>
-          <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight md:-mt-4 md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">Family Budget</h1>
+        {/* WhatsApp-style header: transparent, title left, round create button right, search below */}
+        <div className="space-y-4 bg-transparent pt-1 md:mt-6">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="min-w-0 truncate text-[28px] leading-tight font-bold tracking-tight md:text-[44px] md:tracking-[-0.02em]">Family Budget</h1>
+            {families.length > 0 && (
+              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Create family"
+                    title="Create family"
+                    className="grid size-12 shrink-0 place-items-center rounded-full bg-[#22c55e] text-[#0b1410] shadow-[0_8px_20px_-8px_rgb(34_197_94/0.7)] transition-[scale,filter] duration-200 hover:brightness-105 active:scale-95"
+                  >
+                    <MessageSquarePlus className="size-[22px]" strokeWidth={2.25} />
+                  </button>
+                </DialogTrigger>
+                <CreateFamilyContent form={form} onSubmit={onSubmit} isPending={createMutation.isPending} />
+              </Dialog>
+            )}
+          </div>
           {families.length > 0 && (
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="btn-pill btn-primary h-10 shrink-0 rounded-full px-4 text-[15px] md:h-auto md:px-[22px] md:py-[11px] md:text-[17px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100">
-                  <Plus className="size-4" /> Create Family
-                </Button>
-              </DialogTrigger>
-              <CreateFamilyContent form={form} onSubmit={onSubmit} isPending={createMutation.isPending} />
-            </Dialog>
+            <label className="flex h-12 items-center gap-3 rounded-full bg-black/[0.05] px-4 text-muted-foreground transition-colors focus-within:bg-black/[0.07] dark:bg-white/[0.08] dark:focus-within:bg-white/[0.11]">
+              <Search className="size-5 shrink-0" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search families"
+                className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-none placeholder:text-muted-foreground"
+              />
+            </label>
           )}
         </div>
 
@@ -213,41 +238,45 @@ function FamilyBudgetRoute() {
             </CardContent>
           </Card>
         ) : (
-          <div className="stagger grid gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-3">
-            {families.map((family) => (
-              <Card
-                key={family.id}
-                className="group hover-lift overflow-hidden rounded-[1.375rem] border-0 shadow-[var(--shadow-card)] md:relative md:rounded-[28px] md:transition-[scale,box-shadow] md:duration-500 md:hover:scale-[1.015] md:hover:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]"
-                style={{ backgroundImage: "radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--primary) 11%, transparent) 0%, transparent 58%)" }}
-              >
-                <CardContent className="p-0">
-                  {/* Pass body */}
-                  <div className="p-5 md:px-8 md:pt-8 md:pb-10">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary md:size-14 md:rounded-[18px]">
-                        <Wallet className="size-5" />
-                      </div>
-                      <ChevronRight className="mt-2 size-4 text-muted-foreground/50 md:hidden transition-transform duration-300 group-hover:translate-x-0.5" />
+          // WhatsApp-style chat list: round avatar, name + members line, chevron, hairline dividers.
+          <div className="stagger overflow-hidden rounded-[1.375rem] bg-card shadow-[var(--shadow-card)] md:rounded-[28px]">
+            {visibleFamilies.length === 0 && (
+              <p className="px-5 py-6 text-center text-[14px] text-muted-foreground">No families match "{search}".</p>
+            )}
+            {visibleFamilies.map((family, i) => {
+              const AVATAR_TINTS = [
+                "bg-[#e3f8f0] text-[#059669] dark:bg-[#10b981]/15 dark:text-[#34d399]",
+                "bg-[#e6efff] text-[#2563eb] dark:bg-[#3b82f6]/15 dark:text-[#60a5fa]",
+                "bg-[#efe9fe] text-[#7c3aed] dark:bg-[#8b5cf6]/15 dark:text-[#a78bfa]",
+                "bg-[#fff3df] text-[#d97706] dark:bg-[#f59e0b]/15 dark:text-[#fbbf24]",
+                "bg-[#fde7f2] text-[#db2777] dark:bg-[#ec4899]/15 dark:text-[#f472b6]",
+              ];
+              const initial = (family.familyName || "?").trim().charAt(0).toUpperCase();
+              const count = family.memberIds.length;
+              return (
+                <Link
+                  key={family.id}
+                  to="/family-budget/$familyId"
+                  params={{ familyId: family.id }}
+                  className="group flex items-center gap-3.5 px-4 transition-colors duration-200 hover:bg-secondary/60 active:bg-secondary md:gap-4 md:px-6"
+                >
+                  <span
+                    className={`grid size-[52px] shrink-0 place-items-center rounded-full text-[20px] font-semibold md:size-14 ${AVATAR_TINTS[i % AVATAR_TINTS.length]}`}
+                  >
+                    {initial}
+                  </span>
+                  <div className={`flex min-w-0 flex-1 items-center gap-3 py-3.5 md:py-4 ${i > 0 ? "border-t border-border/70" : ""}`}>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-[17px] font-medium tracking-tight md:text-[19px]">{family.familyName}</h3>
+                      <p className="mt-0.5 flex items-center gap-1.5 truncate text-[14px] text-muted-foreground md:text-[15px]">
+                        <Users className="size-3.5 shrink-0" /> {count} {count === 1 ? "Member" : "Members"}
+                      </p>
                     </div>
-                    <h3 className="mt-5 truncate text-[20px] font-semibold tracking-tight md:mt-10 md:text-[32px] md:tracking-[-0.02em]">{family.familyName}</h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground md:mt-2 md:text-[17px]">
-                      <Users className="size-3.5" /> {family.memberIds.length} Members
-                    </p>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5" />
                   </div>
-
-                  {/* Footer row */}
-                  <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-2.5 md:px-8 md:py-4 md:pr-20">
-                    <span className="text-[13px] text-muted-foreground md:text-[15px]">Manage family</span>
-                    <Button asChild variant="ghost" size="sm" className="-mr-2 h-11 rounded-full px-3 text-[15px] font-medium text-primary hover:bg-primary/10 hover:text-primary">
-                      <Link to="/family-budget/$familyId" params={{ familyId: family.id }}>
-                        View Family <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-                      </Link>
-                    </Button>
-                    <span aria-hidden className="hidden size-9 place-items-center rounded-full bg-[#1d1d1f] text-white md:absolute md:right-6 md:bottom-4 md:grid md:dark:bg-white md:dark:text-black"><Plus className="size-4" /></span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

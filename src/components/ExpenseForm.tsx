@@ -21,6 +21,9 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 
 import { CATEGORIES } from "@/lib/expense-utils";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/lib/auth";
+import { fetchExpenses } from "@/lib/data";
 import { optimizedImage } from "@/lib/cloudinary";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -61,6 +64,9 @@ export const expenseFormSchema = z.object({
   customUpiApp: z.string().max(50, "App name is too long").optional(),
   description: z.string().max(200, "Notes cannot exceed 200 characters").optional(),
   isBudgetExpense: z.boolean(),
+  /** Budget form only: "profit" is saved as a negative amount (the app's income convention),
+   *  so it lowers "spent" and raises the remaining budget. */
+  entryType: z.enum(["expense", "profit"]).optional(),
 });
 
 export type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
@@ -136,6 +142,7 @@ export function ExpenseForm({
   });
 
   const selectedCategory = form.watch("category");
+  const entryType = form.watch("entryType") ?? "expense";
   const selectedPaymentType = form.watch("paymentType");
   const selectedUpiApp = form.watch("upiApp");
   const notesValue = form.watch("description") || "";
@@ -175,7 +182,32 @@ export function ExpenseForm({
     onValidSubmit(values, { file, imageRemoved });
   }
 
-  const filteredCategories = CATEGORIES.filter((c) =>
+  // Categories the user typed earlier via "Other" come back as their own tiles
+  // (read from the same cached expenses query the pages already use).
+  const { user } = useAuth();
+  const { data: myExpenses = [] } = useQuery({
+    queryKey: ["expenses", user?.uid],
+    queryFn: () => fetchExpenses(user!.uid),
+    enabled: !!user,
+  });
+  const builtInNames = new Set(CATEGORIES.map((c) => c.name.toLowerCase()));
+  const customNames = new Map<string, string>();
+  for (const e of myExpenses) {
+    const name = (e.category || "").trim();
+    const key = name.toLowerCase();
+    if (name && key !== "income" && !builtInNames.has(key) && !customNames.has(key)) customNames.set(key, name);
+  }
+  const customCategoryTiles = [...customNames.values()]
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => ({ name, icon: Tag, color: "var(--chart-4)" }));
+  const otherIdx = CATEGORIES.findIndex((c) => c.name === "Other");
+  const allCategories = [
+    ...CATEGORIES.slice(0, otherIdx < 0 ? CATEGORIES.length : otherIdx),
+    ...customCategoryTiles,
+    ...(otherIdx < 0 ? [] : CATEGORIES.slice(otherIdx)),
+  ];
+
+  const filteredCategories = allCategories.filter((c) =>
     c.name.toLowerCase().includes(categorySearch.toLowerCase())
   );
 
@@ -261,6 +293,35 @@ export function ExpenseForm({
       {/* ========================================================================= */}
       <div className="flex-1 mx-auto w-full max-w-xl px-4 pb-2 md:max-w-[680px] md:px-6 md:pb-24">
         <form onSubmit={form.handleSubmit(onSubmit)} className="stagger space-y-6 md:space-y-8">
+          {/* 0. Budget only: Expense / Profit radio */}
+          {defaultValues.isBudgetExpense && (
+            <div role="radiogroup" aria-label="Entry type" className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
+              {(["expense", "profit"] as const).map((t) => {
+                const active = entryType === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => form.setValue("entryType", t, { shouldDirty: true })}
+                    className={`flex h-11 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${
+                      active
+                        ? t === "profit"
+                          ? "bg-white text-[#0a8a5f] shadow-[0_2px_8px_-2px_rgb(0_0_0/0.15)] dark:bg-[#1c1c1e] dark:text-[#34d399]"
+                          : "bg-white text-foreground shadow-[0_2px_8px_-2px_rgb(0_0_0/0.15)] dark:bg-[#1c1c1e]"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    <span className={`grid size-4 place-items-center rounded-full border-2 ${active ? (t === "profit" ? "border-[#0a8a5f]" : "border-foreground") : "border-muted-foreground/50"}`}>
+                      {active && <span className={`size-1.5 rounded-full ${t === "profit" ? "bg-[#0a8a5f]" : "bg-foreground"}`} />}
+                    </span>
+                    {t === "profit" ? "+ Profit" : "Expense"}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {/* 1. AMOUNT HERO with date */}
           <div className="hero-card p-5 xs:p-6 md:rounded-[36px] md:p-10 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
             {/* Amount */}
