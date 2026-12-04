@@ -3,6 +3,6 @@
     { "source": "/((?!api/).*)", "destination": "/" }
   ],
   "crons": [
-    { "path": "/api/cron/notify", "schedule": "30 3 * * *" }
+    { "path": "/api/cron/notify", "schedule": "0 4 * * *" }
   ]
 }
