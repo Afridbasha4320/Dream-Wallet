@@ -179,6 +179,10 @@ function shiftMonth(monthKey: string, delta: number) {
   const d = new Date(Date.UTC(y!, m! - 1 + delta, 1));
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
+function daysIn(monthKey: string) {
+  const [y, m] = monthKey.split("-").map(Number);
+  return new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+}
 function shiftDay(iso: string, delta: number) {
   const [y, m, d] = iso.split("-").map(Number);
   const dt = new Date(Date.UTC(y!, m! - 1, d! + delta));
@@ -203,7 +207,33 @@ const toExpense = (r: Json): Expense => ({
 
 /* ------------------------------------------------------------- the facts */
 
-async function buildFacts(token: string, uid: string, today: string) {
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Months the question is about (YYYY-MM, max 3). Month names without a year mean the latest one up to now. */
+export function monthsAsked(question: string, monthKey: string): string[] {
+  const q = question.toLowerCase();
+  const out: string[] = [];
+  const add = (mk: string) => {
+    if (!out.includes(mk)) out.push(mk);
+  };
+  for (const m of q.matchAll(/\b(20\d{2})[-/.](\d{1,2})\b/g)) {
+    const mm = Number(m[2]);
+    if (mm >= 1 && mm <= 12) add(`${m[1]}-${String(mm).padStart(2, "0")}`);
+  }
+  const [cy, cm] = monthKey.split("-").map(Number);
+  const re = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?(?:\s*,?\s*(20\d{2}))?/g;
+  for (const m of q.matchAll(re)) {
+    const idx = MONTHS.indexOf(m[1]!.slice(0, 3));
+    if (idx < 0) continue;
+    const year = m[2] ? Number(m[2]) : idx + 1 > cm! ? cy! - 1 : cy!;
+    add(`${year}-${String(idx + 1).padStart(2, "0")}`);
+  }
+  if (/last month|previous month|gatha nela|poyina nela|last nela|mundhu nela|munde nela/.test(q)) add(shiftMonth(monthKey, -1));
+  if (/this month|ee nela|e nela|current month/.test(q)) add(monthKey);
+  return out.slice(0, 3);
+}
+
+async function buildFacts(token: string, uid: string, today: string, question = "", earlier: string[] = []) {
   const monthKey = today.slice(0, 7);
   const uidValue = { stringValue: uid };
   const [expRows, budgetRows, incomeRows, familyRows] = await Promise.all([
@@ -241,23 +271,111 @@ async function buildFacts(token: string, uid: string, today: string) {
   const budget = budgetFor(monthKey);
   const budgetSpent = sumAmount(budgetItems.filter((e) => inMonth(e, monthKey)));
 
+  // a follow-up without a month ("aa nela lo food entha?") keeps the month of the previous question
+  let asked = monthsAsked(question, monthKey);
+  for (const t of [...earlier].reverse()) {
+    if (asked.length) break;
+    asked = monthsAsked(t, monthKey);
+  }
+  const focusKey = asked[0] ?? monthKey;
+  const lite = (e: Expense) => ({ title: e.title, amount: e.amount, category: e.category, date: e.date });
+  const byDate = (a: Expense, b: Expense) => b.date.localeCompare(a.date);
+
+  /** Everything about one month: regular expenses (Home/Expenses pages) and Budget-page expenses kept separate. */
+  const monthDetail = (mk: string) => {
+    const reg = main.filter((e) => inMonth(e, mk));
+    const bud = budgetItems.filter((e) => inMonth(e, mk));
+    const regSpent = sumAmount(reg);
+    const inc = incomeFor(mk);
+    const bAmt = budgetFor(mk);
+    const bSpent = sumAmount(bud);
+    return {
+      month: monthName(mk),
+      regularExpenses: {
+        spent: Math.round(regSpent),
+        income: inc,
+        balance: Math.round(inc - regSpent),
+        incomeUse: incomeStatus(regSpent, inc),
+        count: reg.length,
+        categories: categoryTotals(reg),
+        items: [...reg].sort(byDate).slice(0, 60).map(lite),
+      },
+      budgetPage: {
+        budget: bAmt,
+        spent: Math.round(bSpent),
+        remaining: Math.round(bAmt - bSpent),
+        status: budgetStatus(bSpent, bAmt),
+        count: bud.length,
+        categories: categoryTotals(bud),
+        items: [...bud].sort(byDate).slice(0, 60).map(lite),
+      },
+    };
+  };
+
+  // one line per month that has any data, newest first (max 12)
+  const keys = new Set<string>([
+    ...all.map((e) => e.date?.slice(0, 7)).filter(Boolean),
+    ...budgetRows.map((r) => String(r.month ?? "")),
+    ...incomeRows.map((r) => String(r.month ?? "")),
+  ]);
+  const monthsSummary = [...keys]
+    .filter((k) => /^\d{4}-\d{2}$/.test(k) && k <= monthKey)
+    .sort()
+    .reverse()
+    .slice(0, 36)
+    .map((mk) => {
+      const reg = main.filter((e) => inMonth(e, mk));
+      const bud = budgetItems.filter((e) => inMonth(e, mk));
+      return {
+        month: monthName(mk),
+        regularSpent: Math.round(sumAmount(reg)),
+        regularCount: reg.length,
+        income: incomeFor(mk),
+        regularCategories: categoryTotals(reg),
+        budget: budgetFor(mk),
+        budgetSpent: Math.round(sumAmount(bud)),
+        budgetCount: bud.length,
+        budgetCategories: categoryTotals(bud),
+      };
+    });
+  const years = [...new Set(all.map((e) => e.date?.slice(0, 4)).filter(Boolean))].sort().reverse();
+  const yearsSummary = years.map((y) => {
+    const reg = main.filter((e) => e.date.startsWith(y));
+    const bud = budgetItems.filter((e) => e.date.startsWith(y));
+    return {
+      year: y,
+      regularSpent: Math.round(sumAmount(reg)),
+      regularCategories: categoryTotals(reg),
+      budgetSpent: Math.round(sumAmount(bud)),
+      budgetCategories: categoryTotals(bud),
+    };
+  });
+  // every record, compact "date | title | category | amount", newest first (lookup only; totals are precomputed above)
+  const row = (e: Expense) => `${e.date} | ${e.title} | ${e.category} | ${e.amount}`;
+
   const families = await Promise.all(
     familyRows.slice(0, 8).map(async (f) => {
       const rows = await runQuery(token, `/families/${f._id}`, "expenses").catch(() => []);
-      const list = rows.map(toExpense).filter((e) => inMonth(e, monthKey));
+      const everything = rows.map(toExpense);
+      const list = everything.filter((e) => inMonth(e, focusKey));
       const total = sumAmount(list);
       const mine = sumAmount(list.filter((e) => e.addedBy === uid));
       return {
         name: String(f.familyName ?? "Family"),
+        month: monthName(focusKey),
         members: Array.isArray(f.memberIds) ? f.memberIds.length : 0,
         monthTotal: Math.round(total),
         yourShare: Math.round(mine),
-        topCategories: categoryTotals(list).slice(0, 3),
+        topCategories: categoryTotals(list).slice(0, 5),
+        allTimeTotal: Math.round(sumAmount(everything)),
+        records: [...everything]
+          .sort(byDate)
+          .slice(0, 400)
+          .map((e) => `${row(e)} | ${e.addedBy === uid ? "you" : "member"}`),
       };
     }),
   );
 
-  const lite = (e: Expense) => ({ title: e.title, amount: e.amount, category: e.category, date: e.date });
   const facts = {
     today,
     currency: "INR",
@@ -289,36 +407,55 @@ async function buildFacts(token: string, uid: string, today: string) {
       categories: categoryTotals(budgetItems.filter((e) => inMonth(e, monthKey))).slice(0, 5),
     },
     families,
-    recent: [...main].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15).map(lite),
+    recent: [...main].sort(byDate).slice(0, 15).map(lite),
+    monthsWithData: monthsSummary,
+    yearsWithData: yearsSummary,
+    askedMonths: asked.map(monthDetail),
+    budgetsSet: budgetRows.map((r) => ({ month: String(r.month), budget: Number(r.budget) || 0 })),
+    incomesSet: incomeRows.map((r) => ({ month: String(r.month), income: Number(r.amount) || 0 })),
+    allRegularExpenses: [...main].sort(byDate).slice(0, 1500).map(row),
+    allBudgetExpenses: [...budgetItems].sort(byDate).slice(0, 1500).map(row),
+    totalRecords: { regular: main.length, budget: budgetItems.length },
   };
+  const focus = monthDetail(focusKey);
+  const fdays = focusKey === monthKey ? dayOfMonth : daysIn(focusKey);
+  const focusDaily = Array.from({ length: fdays }, (_, i) => {
+    const iso = `${focusKey}-${String(i + 1).padStart(2, "0")}`;
+    return { day: String(i + 1), amount: Math.round(sumAmount(main.filter((e) => e.date === iso))) };
+  });
+  const focusBudgetCats = focus.budgetPage.categories.filter((c) => c.value > 0);
 
   const charts: Record<Exclude<ChartKind, "none">, ChartPayload | null> = {
-    category: facts.thisMonth.categories.some((c) => c.value > 0)
+    category: focus.regularExpenses.categories.some((c) => c.value > 0)
       ? {
           kind: "pie",
-          title: `${facts.thisMonth.month} by category`,
-          data: facts.thisMonth.categories.filter((c) => c.value > 0).slice(0, 6),
+          title: `${focus.month} by category`,
+          data: focus.regularExpenses.categories.filter((c) => c.value > 0).slice(0, 6),
         }
-      : null,
+      : focusBudgetCats.length
+        ? { kind: "pie", title: `${focus.month} budget by category`, data: focusBudgetCats.slice(0, 6) }
+        : null,
     trend: trend.some((t) => t.spent)
       ? { kind: "bar", title: "Spending, last 6 months", data: trend.map((t) => ({ name: t.month.split(" ")[0]!, value: t.spent })) }
       : null,
-    daily: daily.some((d) => d.amount)
-      ? { kind: "bar", title: `Daily spending, ${facts.thisMonth.month}`, data: daily.map((d) => ({ name: d.day, value: d.amount })) }
+    daily: focusDaily.some((d) => d.amount)
+      ? { kind: "bar", title: `Daily spending, ${focus.month}`, data: focusDaily.map((d) => ({ name: d.day, value: d.amount })) }
       : null,
     budget:
-      budget > 0
+      focus.budgetPage.budget > 0
         ? {
             kind: "pie",
-            title: `Budget ${facts.thisMonth.month}`,
+            title: `Budget ${focus.month}`,
             data: [
-              { name: "Spent", value: Math.max(0, Math.round(budgetSpent)) },
-              { name: "Remaining", value: Math.round(Math.max(budget - budgetSpent, 0)) },
+              { name: "Spent", value: Math.max(0, focus.budgetPage.spent) },
+              { name: "Remaining", value: Math.max(focus.budgetPage.remaining, 0) },
             ],
           }
-        : null,
+        : focusBudgetCats.length
+          ? { kind: "pie", title: `${focus.month} budget by category`, data: focusBudgetCats.slice(0, 6) }
+          : null,
     family: families.some((f) => f.monthTotal > 0)
-      ? { kind: "bar", title: `Family spending, ${facts.thisMonth.month}`, data: families.map((f) => ({ name: f.name, value: f.monthTotal })) }
+      ? { kind: "bar", title: `Family spending, ${focus.month}`, data: families.map((f) => ({ name: f.name, value: f.monthTotal })) }
       : null,
   };
   return { facts, charts };
@@ -326,6 +463,7 @@ async function buildFacts(token: string, uid: string, today: string) {
 
 /* ------------------------------------------------------- answer builders */
 
+const NL = String.fromCharCode(10);
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 function guessChart(q: string): ChartKind {
@@ -342,6 +480,16 @@ function fallbackAnswer(facts: Awaited<ReturnType<typeof buildFacts>>["facts"], 
   const t = facts.thisMonth;
   const kind = guessChart(q);
   const lines: string[] = [];
+  const a = facts.askedMonths[0];
+  if (a) {
+    const r = a.regularExpenses;
+    const b = a.budgetPage;
+    lines.push(`${a.month}: regular expenses ${inr(r.spent)} (${r.count} entries).`);
+    if (b.count || b.budget) lines.push(`Budget page: ${inr(b.spent)} spent in ${b.count} entries${b.budget ? ` of a ${inr(b.budget)} budget` : ""}.`);
+    const items = (/budget/i.test(q) ? b.items : r.items).slice(0, 10);
+    if (items.length) lines.push(items.map((e) => `• ${e.date} ${e.title} ${inr(e.amount)}`).join(NL));
+    return { answer: lines.join(NL), chart: kind };
+  }
   lines.push(`In ${t.month} you have spent ${inr(t.spent)} across ${t.transactions} expenses.`);
   if (t.income > 0) lines.push(`That is ${t.incomeUse.percent}% of your ${inr(t.income)} income, leaving ${inr(t.balance)}.`);
   if (t.categories[0]) lines.push(`Your biggest category is ${t.categories[0].name} at ${inr(t.categories[0].value)}.`);
@@ -359,13 +507,19 @@ function fallbackAnswer(facts: Awaited<ReturnType<typeof buildFacts>>["facts"], 
 }
 
 const SYSTEM = `You are Dream AI, the friendly money assistant inside the Dream Pocket expense app (India, amounts in ₹).
+The FACTS JSON holds ALL of this user's data from the app:
+- "Regular" expenses = what the Home and Expenses pages show. "Budget" expenses = entries added on the Budget page (separate monthly budget). When the user says "budget lo" they mean budget expenses.
+- thisMonth / previousMonth / monthlyBudget = the current month. askedMonths = full detail (totals, categories, every item) for the month(s) the user is asking about. monthsWithData / yearsWithData = precomputed totals and category totals for every month and year. budgetsSet / incomesSet = budget and income amounts set per month.
+- allRegularExpenses / allBudgetExpenses = every record as "date | title | category | amount", newest first. families = family groups with their records ("you" or "member").
 Rules:
-- Answer ONLY from the FACTS JSON. Never invent numbers, dates, merchants or people. If the facts do not contain the answer, say so briefly and suggest what the user can check in the app.
-- Use the numbers exactly as given (they were calculated by the app). Format money like ₹12,500.
-- Be short: 2-5 sentences, warm and practical. Plain text, no markdown tables, no headings. You may use "•" bullets.
+- Answer ONLY from FACTS. Never invent numbers, dates, items or people. If something truly is not in FACTS, say so briefly.
+- For totals ALWAYS use the precomputed numbers (askedMonths, monthsWithData, yearsWithData, thisMonth). Use the record lists to find or list specific items, dates and titles; only add records yourself when no total exists, and then double-check.
+- Negative amounts are money received (profit/income entries); they reduce spending totals.
+- When the user asks for a month's expenses, list the items (date, title, amount), up to 15, then the total; say how many more if there are more.
+- Format money like ₹12,500 and dates like 5 Nov 2026. Be clear and practical. Plain text, no markdown tables or headings; "•" bullets are fine.
 - Reply in the same language style the user writes in (English, or Telugu written in English letters).
 - You are read-only: you cannot add, edit or delete anything yet. If asked to, say that is coming soon and tell them where in the app to do it.
-- Pick one chart that best supports the answer: "category" (this month by category), "trend" (last 6 months), "daily" (this month day by day), "budget" (monthly budget used), "family" (family groups), or "none".`;
+- Pick one chart that best supports the answer: "category" (asked month by category), "trend" (last 6 months), "daily" (asked month day by day), "budget" (asked month's budget), "family" (family groups), or "none".`;
 
 async function askGemini(question: string, history: { role: string; text: string }[], facts: unknown) {
   const key = process.env.GEMINI_API_KEY;
@@ -389,7 +543,7 @@ async function askGemini(question: string, history: { role: string; text: string
           contents,
           generationConfig: {
             temperature: 0.2,
-            maxOutputTokens: 700,
+            maxOutputTokens: 1500,
             thinkingConfig: { thinkingBudget: 0 },
             responseMimeType: "application/json",
             responseSchema: {
@@ -445,7 +599,7 @@ export async function POST(request: Request): Promise<Response> {
 
   let built: Awaited<ReturnType<typeof buildFacts>>;
   try {
-    built = await buildFacts(token, uid, today);
+    built = await buildFacts(token, uid, today, question, history.filter((h) => h.role === "user").map((h) => h.text));
   } catch (err) {
     if (err instanceof FirestoreDenied) return json({ error: "Please verify your email and sign in again." }, 403);
     return json({ error: "Could not read your data right now. Try again." }, 502);
