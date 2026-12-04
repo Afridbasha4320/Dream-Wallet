@@ -18,6 +18,11 @@ Last updated: 2026-12-04 (evening)
 3. Dream AI Phase 2: actions with confirmation, voice, Telugu (spec: owner's "DREAM POCKET – DREAM AI" message, 19 sections).
 4. **Automated push notifications** (spec "DREAM POCKET – ADVANCED AUTOMATED PUSH NOTIFICATION …", 15 parts): daily tips, budget thresholds, weekly/monthly summaries, dedupe, quiet hours, Settings prefs, admin page. Needs Vercel Cron (or Blaze). Set `data.category` (tip/budget/report/insight/family) on each notification so the new filters/icons are exact. Do not break manual FCM sending or the inbox.
 
+## Automated notifications: owner said "just make it work, on Vercel" (2026-12-04 night)
+- Nothing automatic exists yet. The Notifications page redesign is UI only (its sample items were preview mock data).
+- Blocker: server-side FCM sending (HTTP v1) and reading every user's data from a cron both need a **Firebase service account**. The Firebase project is in another Google account (not in Claude's Chrome on this laptop). The founder downloads it from Firebase console > Project settings > Service accounts > Generate new private key, and saves the JSON in `C:\Users\Latitude\Downloads\` (never in the repo). Claude then puts it in Vercel as the Secret env `FIREBASE_SERVICE_ACCOUNT` (Production) and deletes the local file.
+- Build plan: `api/cron/notify.ts` (protected by `CRON_SECRET`) + `vercel.json` `crons`. The Hobby plan allows at most 1 run per day, so use one daily run (~9:00 IST = 03:30 UTC) that sends the daily tip, budget 80%/100% alerts (deduped per user/month/threshold in `users/{uid}/notifState`), a Monday weekly summary and a 1st-of-month monthly summary. Send to `users/{uid}/fcmTokens`, drop dead tokens, and write each notification to `users/{uid}/notifications` with `data.category` (tip/budget/report/insight) so the new filters work. Quiet hours and Settings toggles go in `users/{uid}.notificationPrefs`. Also add an instant client-side budget alert when an expense pushes the budget past 80%/100%.
+
 ## Gotchas
 - Budget `spent` = sum of the amounts of `isBudgetExpense` items, so profit (a negative amount) raises Remaining. Home and expenses pages exclude budget items.
 - `ExpenseForm` is shared by add, edit, budget and family. The Profit toggle shows only when `defaultValues.isBudgetExpense`.
