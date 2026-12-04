@@ -1,11 +1,14 @@
 /**
- * Automated notifications: one daily run (Vercel Hobby allows 1 cron/day).
+ * Automated notifications for every user, through the day.
  *
- * Runs ~09:00 IST. For every user that has at least one FCM token it sends:
- *   - budget alerts at 80% / 100% of this month's budget (once per user/month/threshold)
- *   - Monday: weekly summary (last 7 days vs the 7 before)
- *   - 1st of the month: last month's summary
- *   - otherwise: a daily money tip
+ * Every user (push only where a device token exists; the in-app list for all).
+ * Four slots a day, India time: 09:00 morning, 13:00 midday, 17:00 evening, 21:00 night.
+ *   - every slot: budget alerts at 80% / 100% (once per user/month/threshold)
+ *   - morning: new users (first 14 days) get one getting-started step that is still undone;
+ *     others get the Monday weekly summary, the 1st-of-month summary, or a daily tip
+ *   - midday: month-so-far vs the same point last month
+ *   - evening: top spending category this month (3+ expenses)
+ *   - night: "did you spend anything today?" or today's total
  * Each sent item is also written to users/{uid}/notifications with data.category
  * (budget | report | insight | tip) so the Notifications page filters work.
  * Dead FCM tokens are deleted.
@@ -219,26 +222,112 @@ async function sendPush(project: string, token: string, fcm: string, n: Note): P
 
 const sum = (xs: Expense[]) => xs.reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
-async function notesFor(db: Firestore, uid: string, prefs: Json): Promise<{ notes: Note[]; state: Json }> {
+/** Four runs a day, India time. Each slot runs once per day (see claimSlot). */
+const SLOTS = [
+  { id: "morning", hour: 9 },
+  { id: "midday", hour: 13 },
+  { id: "evening", hour: 17 },
+  { id: "night", hour: 21 },
+] as const;
+type Slot = (typeof SLOTS)[number]["id"];
+
+function currentSlot(): Slot | null {
+  const h = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCHours();
+  let slot: Slot | null = null;
+  for (const s of SLOTS) if (h >= s.hour) slot = s.id;
+  return slot;
+}
+
+const NEW_USER_DAYS = 14;
+
+/** Getting-started steps for new users, in order; each is sent once, only while still undone. */
+const ONBOARDING: { key: string; done: (c: Ctx) => boolean; note: Note }[] = [
+  {
+    key: "first_expense",
+    done: (c) => c.everCount > 0,
+    note: {
+      title: "Welcome to DreamPocket 👋",
+      body: "Start by adding your first expense. It takes 10 seconds and everything else builds on it.",
+      category: "tip",
+      route: "/add-expense",
+    },
+  },
+  {
+    key: "set_budget",
+    done: (c) => c.hasBudget,
+    note: {
+      title: "Set your monthly budget",
+      body: "Pick a monthly limit and we'll warn you at 80% and 100%, before money runs out.",
+      category: "tip",
+      route: "/budget",
+    },
+  },
+  {
+    key: "daily_habit",
+    done: (c) => c.everCount >= 5,
+    note: {
+      title: "Make it a daily habit",
+      body: "Add each spend the same day. After a week you'll see exactly where your money goes.",
+      category: "tip",
+      route: "/add-expense",
+    },
+  },
+  {
+    key: "see_reports",
+    done: () => false,
+    note: {
+      title: "Your first report is ready",
+      body: "Open Reports to see your spending by category and day.",
+      category: "report",
+      route: "/reports",
+    },
+  },
+  {
+    key: "family",
+    done: () => false,
+    note: {
+      title: "Track together with family",
+      body: "Create a family group to share a budget and see everyone's spending in one place.",
+      category: "tip",
+      route: "/family-budget",
+    },
+  },
+];
+
+type Ctx = { everCount: number; hasBudget: boolean };
+
+export async function notesFor(
+  db: Firestore,
+  uid: string,
+  user: Json,
+  slot: Slot,
+): Promise<{ notes: Note[]; state: Json }> {
+  const prefs: Json = user.notificationPrefs ?? {};
   const { ymd, month, day, weekday } = istNow();
   const state = (await db.get(`users/${uid}/notifState/state`)) ?? {};
   const want = (k: string) => prefs?.[k] !== false;
   const notes: Note[] = [];
   const lastMonth = prevMonth(month);
-  const all = await db.expensesSince(uid, `${lastMonth}-01`);
+  const everything = await db.expensesSince(uid, "0000");
+  const all = everything.filter((e) => e.date >= `${lastMonth}-01`);
   const daily = all.filter((e) => !e.isBudgetExpense);
+  const thisMonth = daily.filter((e) => e.date.startsWith(month));
 
-  // Budget alerts (spent = sum of isBudgetExpense items, same as the Budget page).
+  const created = Date.parse(String(user.createdAt ?? ""));
+  const isNew = Number.isFinite(created) && Date.now() - created < NEW_USER_DAYS * 86400000;
+
+  // Budget alerts: checked on every run (spent = isBudgetExpense items, same as the Budget page).
   const budget = await db.get(`budgets/${uid}_${month}`);
-  if (want("budget") && budget && Number(budget.budget) > 0) {
+  const hasBudget = !!budget && Number(budget.budget) > 0;
+  if (want("budget") && hasBudget) {
     const spent = sum(all.filter((e) => e.isBudgetExpense && e.date.startsWith(month)));
-    const pct = (spent / Number(budget.budget)) * 100;
+    const pct = (spent / Number(budget!.budget)) * 100;
     const level = pct >= 100 ? 100 : pct >= 80 ? 80 : 0;
     const sentKey = `budget_${month}`;
     if (level && Number(state[sentKey] ?? 0) < level) {
       notes.push({
         title: level === 100 ? "Budget used up" : "80% of your budget used",
-        body: `You've spent ${inr(spent)} of ${inr(Number(budget.budget))} this month (${Math.round(pct)}%).`,
+        body: `You've spent ${inr(spent)} of ${inr(Number(budget!.budget))} this month (${Math.round(pct)}%).`,
         category: "budget",
         route: "/budget",
       });
@@ -246,37 +335,147 @@ async function notesFor(db: Firestore, uid: string, prefs: Json): Promise<{ note
     }
   }
 
-  if (day === 1 && want("monthly") && state.monthly !== lastMonth) {
-    const total = sum(daily.filter((e) => e.date.startsWith(lastMonth)));
-    if (total > 0) {
+  if (slot === "morning") {
+    const sentOnb: string[] = Array.isArray(state.onboarding) ? state.onboarding : [];
+    const ctx: Ctx = { everCount: everything.length, hasBudget };
+    const step = isNew ? ONBOARDING.find((o) => !sentOnb.includes(o.key) && !o.done(ctx)) : undefined;
+    if (step) {
+      notes.push(step.note);
+      state.onboarding = [...sentOnb, step.key];
+    } else if (day === 1 && want("monthly") && state.monthly !== lastMonth) {
+      const total = sum(daily.filter((e) => e.date.startsWith(lastMonth)));
+      if (total > 0) {
+        notes.push({
+          title: "Your monthly summary is ready",
+          body: `You spent ${inr(total)} last month. Open Reports to see where it went.`,
+          category: "report",
+          route: "/reports",
+        });
+      }
+      state.monthly = lastMonth;
+    } else if (weekday === 1 && want("weekly") && state.weekly !== ymd) {
+      const week = sum(daily.filter((e) => e.date >= shiftDays(ymd, -7) && e.date < ymd));
+      const before = sum(daily.filter((e) => e.date >= shiftDays(ymd, -14) && e.date < shiftDays(ymd, -7)));
+      if (week > 0) {
+        const diff = before > 0 ? Math.round(((week - before) / before) * 100) : 0;
+        const cmp = before > 0 ? ` That's ${Math.abs(diff)}% ${diff <= 0 ? "lower" : "higher"} than the week before.` : "";
+        notes.push({
+          title: "Your weekly summary",
+          body: `You spent ${inr(week)} in the last 7 days.${cmp}`,
+          category: "insight",
+          route: "/reports",
+        });
+      }
+      state.weekly = ymd;
+    } else if (want("tips")) {
+      const n = Math.floor(Date.parse(ymd) / 86400000);
+      notes.push({ title: "Daily money tip", body: TIPS[n % TIPS.length], category: "tip", route: "/" });
+    }
+  }
+
+  const lastMonthDaily = daily.filter((e) => e.date.startsWith(lastMonth));
+  const lastEntry = everything.map((e) => e.date.slice(0, 10)).sort().pop();
+  const idleDays = lastEntry ? Math.round((Date.parse(ymd) - Date.parse(lastEntry)) / 86400000) : -1;
+  const topCategory = (xs: Expense[]) => {
+    const byCat = new Map<string, number>();
+    for (const e of xs) byCat.set(e.category || "Other", (byCat.get(e.category || "Other") ?? 0) + Number(e.amount || 0));
+    const top = [...byCat.entries()].sort((x, y) => y[1] - x[1])[0];
+    return top && top[1] > 0 ? { cat: top[0], amt: top[1], share: Math.round((top[1] / sum(xs)) * 100) } : null;
+  };
+
+  // Midday: money picture for this month (spend vs last month, or vs income).
+  if (slot === "midday" && want("insights")) {
+    const income = Number((await db.get(`monthlyIncome/${uid}_${month}`))?.amount ?? 0);
+    if (thisMonth.length) {
+      const spent = sum(thisMonth);
+      const lastSoFar = sum(lastMonthDaily.filter((e) => Number(e.date.slice(8, 10)) <= day));
+      const cmp =
+        income > 0
+          ? ` ${inr(Math.max(income - spent, 0))} of your ${inr(income)} income is left.`
+          : lastSoFar > 0
+            ? spent <= lastSoFar
+              ? ` That's ${inr(lastSoFar - spent)} less than this time last month. Nice.`
+              : ` That's ${inr(spent - lastSoFar)} more than this time last month.`
+            : "";
+      notes.push({ title: "Month so far", body: `You've spent ${inr(spent)} this month.${cmp}`, category: "insight", route: "/reports" });
+    } else if (lastMonthDaily.length) {
       notes.push({
-        title: "Your monthly summary is ready",
-        body: `You spent ${inr(total)} last month. Open Reports to see where it went.`,
-        category: "report",
-        route: "/reports",
+        title: "New month, fresh start",
+        body: `Last month you spent ${inr(sum(lastMonthDaily))}. Add this month's expenses to see how you compare.`,
+        category: "insight",
+        route: "/add-expense",
+      });
+    } else if (everything.length) {
+      const top = topCategory(everything.filter((e) => !e.isBudgetExpense));
+      notes.push({
+        title: "Pick up where you left off",
+        body: top
+          ? `Your biggest spend so far is ${top.cat} (${top.share}% of everything you've logged). Add this month's expenses to keep it in check.`
+          : "Add this month's expenses to see where your money goes.",
+        category: "insight",
+        route: "/add-expense",
+      });
+    } else {
+      notes.push({
+        title: "Your money, in one place",
+        body: "Add one expense today and DreamPocket starts showing where your money goes.",
+        category: "tip",
+        route: "/add-expense",
       });
     }
-    state.monthly = lastMonth;
-  } else if (weekday === 1 && want("weekly") && state.weekly !== ymd) {
-    const thisWeek = sum(daily.filter((e) => e.date >= shiftDays(ymd, -7) && e.date < ymd));
-    const before = sum(daily.filter((e) => e.date >= shiftDays(ymd, -14) && e.date < shiftDays(ymd, -7)));
-    if (thisWeek > 0) {
-      const diff = before > 0 ? Math.round(((thisWeek - before) / before) * 100) : 0;
-      const cmp = before > 0 ? ` That's ${Math.abs(diff)}% ${diff <= 0 ? "lower" : "higher"} than the week before.` : "";
+  }
+
+  // Evening: where the money goes (this month, else last month), or a nudge if logging stopped.
+  if (slot === "evening" && want("insights")) {
+    const top = thisMonth.length >= 3 ? topCategory(thisMonth) : null;
+    const lastTop = !top && lastMonthDaily.length >= 3 ? topCategory(lastMonthDaily) : null;
+    if (top) {
       notes.push({
-        title: "Your weekly summary",
-        body: `You spent ${inr(thisWeek)} in the last 7 days.${cmp}`,
+        title: `Top spend this month: ${top.cat}`,
+        body: `${inr(top.amt)} so far, ${top.share}% of everything you spent this month.`,
+        category: "insight",
+        route: "/reports",
+      });
+    } else if (idleDays >= 3) {
+      notes.push({
+        title: `${idleDays} days since your last entry`,
+        body:
+          idleDays <= 7
+            ? "Catch up now: add the expenses from the last few days while you still remember them."
+            : "Start again today: add today's spends and DreamPocket will track the rest of the month for you.",
+        category: "tip",
+        route: "/add-expense",
+      });
+    } else if (lastTop) {
+      notes.push({
+        title: `Last month's biggest spend: ${lastTop.cat}`,
+        body: `${inr(lastTop.amt)}, ${lastTop.share}% of last month. Keep an eye on it this month.`,
         category: "insight",
         route: "/reports",
       });
     }
-    state.weekly = ymd;
-  } else if (want("tips") && state.tip !== ymd) {
-    const n = Math.floor(Date.parse(ymd) / 86400000);
-    notes.push({ title: "Daily money tip", body: TIPS[n % TIPS.length], category: "tip", route: "/" });
-    state.tip = ymd;
   }
-  return { notes, state };
+
+  if (slot === "night" && want("reminders")) {
+    const today = daily.filter((e) => e.date.slice(0, 10) === ymd);
+    notes.push(
+      today.length
+        ? {
+            title: "Today's spending",
+            body: `${today.length} ${today.length === 1 ? "expense" : "expenses"} today, ${inr(sum(today))} in total. Anything else to add?`,
+            category: "insight",
+            route: "/expenses",
+          }
+        : {
+            title: "Did you spend anything today?",
+            body: "Add today's expenses now, before you forget them.",
+            category: "tip",
+            route: "/add-expense",
+          },
+    );
+  }
+
+  return { notes, state, isNew } as { notes: Note[]; state: Json; isNew: boolean };
 }
 
 /** India hour inside quiet hours "HH:MM"-"HH:MM" (wraps past midnight)? */
@@ -317,11 +516,34 @@ async function deliver(db: Firestore, project: string, token: string, uid: strin
   return { tokens: tokens.length, sent };
 }
 
+/** Firestore create fails if the doc exists, so only one run per day+slot proceeds. */
+async function claimSlot(project: string, token: string, id: string): Promise<boolean> {
+  const res = await fetch(
+    `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/notifyRuns?documentId=${id}`,
+    {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ fields: { at: { stringValue: new Date().toISOString() } } }),
+    },
+  );
+  if (res.status === 409) return false;
+  if (!res.ok) throw new Error(`claimSlot ${res.status}: ${await res.text()}`);
+  return true;
+}
+
+/**
+ * Scheduled runs come from Vercel cron (09:00 IST, with CRON_SECRET) and a GitHub Actions
+ * schedule (4x a day, no secret). Without the secret a call can only run the current slot,
+ * and only once (claimSlot), so a stray call cannot send anything extra.
+ * The test mode (?test=<uid>) always needs the secret.
+ */
 export async function GET(request: Request): Promise<Response> {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
-    return json({ error: "unauthorized" }, 401);
-  }
+  const authed = !!secret && request.headers.get("authorization") === `Bearer ${secret}`;
+  const url = new URL(request.url);
+  const testUid = url.searchParams.get("test");
+  if (testUid && !authed) return json({ error: "unauthorized" }, 401);
+
   let sa: SA;
   try {
     sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT ?? "");
@@ -332,12 +554,11 @@ export async function GET(request: Request): Promise<Response> {
   const token = await accessToken(sa);
   const db = new Firestore(project, token);
 
-  const testUid = new URL(request.url).searchParams.get("test");
   if (testUid) {
     const r = await deliver(db, project, token, testUid, [
       {
         title: "DreamPocket notifications are live",
-        body: "This is a test. Daily tips, budget alerts and summaries will arrive here.",
+        body: "This is a test. Tips, budget alerts and summaries will arrive through the day.",
         category: "tip",
         route: "/notifications",
       },
@@ -345,15 +566,19 @@ export async function GET(request: Request): Promise<Response> {
     return json({ ok: true, test: testUid, ...r });
   }
 
+  const slot = currentSlot();
+  if (!slot) return json({ ok: true, skipped: "before the first slot (09:00 IST)" });
+  const runId = `${istNow().ymd}_${slot}`;
+  if (!(await claimSlot(project, token, runId))) return json({ ok: true, skipped: `${runId} already ran` });
+
   const users = await db.list("users");
   const report: Json[] = [];
   for (const u of users) {
     try {
       const prefs = u.data.notificationPrefs ?? {};
       if (prefs.enabled === false || inQuietHours(prefs)) continue;
-      const tokens = await db.list(`users/${u.id}/fcmTokens`);
-      if (!tokens.length) continue;
-      const { notes, state } = await notesFor(db, u.id, prefs);
+      // Everyone gets items in the in-app list; deliver() also pushes to any saved devices.
+      const { notes, state } = await notesFor(db, u.id, u.data, slot);
       if (notes.length) report.push({ uid: u.id, ...(await deliver(db, project, token, u.id, notes)) });
       await db.set(`users/${u.id}/notifState/state`, state);
     } catch (e) {
@@ -361,5 +586,5 @@ export async function GET(request: Request): Promise<Response> {
       report.push({ uid: u.id, error: String(e) });
     }
   }
-  return json({ ok: true, users: users.length, delivered: report });
+  return json({ ok: true, run: runId, users: users.length, delivered: report });
 }

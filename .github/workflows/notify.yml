@@ -1,0 +1,13 @@
+name: DreamPocket notifications
+# Triggers the 4 daily notification slots (09:00, 13:00, 17:00, 21:00 IST).
+# The endpoint runs each slot only once, so a late or repeated trigger sends nothing extra.
+on:
+  schedule:
+    - cron: "35 3,7,11,15 * * *"
+  workflow_dispatch:
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -fsS --max-time 240 https://dream-pocket.vercel.app/api/cron/notify
