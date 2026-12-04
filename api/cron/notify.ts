@@ -67,7 +67,7 @@ function prevMonth(month: string) {
 
 /* ------------------------------------------------- Google OAuth (JWT) */
 
-async function accessToken(sa: SA): Promise<string> {
+export async function accessToken(sa: SA): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = b64url(
@@ -128,7 +128,7 @@ function toFs(v: any): Json {
   return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } };
 }
 
-class Firestore {
+export class Firestore {
   constructor(
     private project: string,
     private token: string,
