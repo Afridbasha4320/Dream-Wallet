@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month} ಗೆ ಯಾವುದೇ ಖರ್ಚು ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಗುಂಪಿನ ಜೊತೆ ಮೊದಲ ಖರ್ಚನ್ನು ಶೇರ್ ಮಾಡಲು “ಪ್ರಯಾಣದ ಖರ್ಚು ಸೇರಿಸಿ” ಟ್ಯಾಪ್ ಮಾಡಿ.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} ಗೆ ಯಾವುದೇ ಖರ್ಚು ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಫ್ಯಾಮಿಲಿ ಜೊತೆ ಮೊದಲ ಖರ್ಚನ್ನು ಶೇರ್ ಮಾಡಲು “ಫ್ಯಾಮಿಲಿ ಖರ್ಚು ಸೇರಿಸಿ” ಟ್ಯಾಪ್ ಮಾಡಿ.",
   "Paid by you": "ನೀವು ಪಾವತಿಸಿದ್ದು",
-  "added {date}": "{date} ರಂದು ಸೇರಿಸಲಾಗಿದೆ",
   "Shown so far": "ಇಲ್ಲಿಯವರೆಗೆ ತೋರಿಸಿದ್ದು",
   "{month} total so far": "ಇಲ್ಲಿಯವರೆಗಿನ {month} ಒಟ್ಟು",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} ರ ವಾರ ಈಗಾಗಲೇ ಪಾವತಿಯಾಗಿದೆ. ಪಾವತಿ ಆಗದ ವಾರದ ದಿನಾಂಕ ಆರಿಸಿ, ಅಥವಾ ಗುಂಪಿನ ಅಡ್ಮಿನ್‌ಗೆ ಸೇರಿಸಲು ಹೇಳಿ.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID ಸೇವ್ ಆಯಿತು",
   "UPI ID removed": "UPI ID ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
   "Enter a UPI ID like name@ybl.": "name@ybl ರೀತಿಯ UPI ID ನಮೂದಿಸಿ.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ವಾರದ ಸಾರಾಂಶ ಮತ್ತು ಪಾವತಿಗಳು ಎಲ್ಲರಿಗೂ ಮರೆಯಾಗುತ್ತವೆ. ಏನೂ ಅಳಿಸುವುದಿಲ್ಲ: ಖರ್ಚು ಮತ್ತು ಪಾವತಿಯಾದ ವಾರಗಳು ಉಳಿಯುತ್ತವೆ, ಮತ್ತೆ ಆನ್ ಮಾಡಿದರೆ ಮರಳಿ ಬರುತ್ತವೆ."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ವಾರದ ಸಾರಾಂಶ ಮತ್ತು ಪಾವತಿಗಳು ಎಲ್ಲರಿಗೂ ಮರೆಯಾಗುತ್ತವೆ. ಏನೂ ಅಳಿಸುವುದಿಲ್ಲ: ಖರ್ಚು ಮತ್ತು ಪಾವತಿಯಾದ ವಾರಗಳು ಉಳಿಯುತ್ತವೆ, ಮತ್ತೆ ಆನ್ ಮಾಡಿದರೆ ಮರಳಿ ಬರುತ್ತವೆ.",
+  "Added to the travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ",
+  "Count in travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಎಣಿಸಿ",
+  "Not in travel total · long-press to add": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಇಲ್ಲ · ಸೇರಿಸಲು ದೀರ್ಘವಾಗಿ ಒತ್ತಿ",
+  "Not in travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಇಲ್ಲ"
 }

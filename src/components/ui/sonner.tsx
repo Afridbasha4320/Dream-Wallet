@@ -1,10 +1,16 @@
 import { Toaster as Sonner } from "sonner";
+import { useTheme } from "@/components/theme-provider";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { theme } = useTheme();
   return (
     <Sonner
+      theme={theme}
+      position="top-center"
+      offset="calc(env(safe-area-inset-top) + 12px)"
+      mobileOffset={{ top: "calc(env(safe-area-inset-top) + 12px)" }}
       className="toaster group"
       toastOptions={{
         classNames: {

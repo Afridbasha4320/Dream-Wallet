@@ -11,6 +11,7 @@ import { AppLockProvider } from "../components/AppLockProvider";
 import { ThemeProvider } from "../components/theme-provider";
 import { MotionEffects } from "../components/MotionEffects";
 import { MoneyAnimationLayer } from "../components/MoneyAnimation";
+import { Toaster } from "../components/ui/sonner";
 import { I18nProvider, LanguageRemount, t } from "../lib/i18n";
 
 function NotFoundComponent() {
@@ -90,6 +91,8 @@ function RootComponent() {
             </LanguageRemount>
             <MotionEffects />
             <MoneyAnimationLayer />
+            {/* Every toast() in the app shows here (success, errors, "UPI ID saved"…) */}
+            <Toaster />
           </AppLockProvider>
         </AuthProvider>
       </ThemeProvider>

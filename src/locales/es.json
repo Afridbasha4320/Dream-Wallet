@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "No hay gastos en {month}. Toca “Agregar gasto de viaje” para compartir el primero con tu grupo.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "No hay gastos en {month}. Toca “Agregar gasto familiar” para compartir el primero con tu familia.",
   "Paid by you": "Pagado por ti",
-  "added {date}": "agregado el {date}",
   "Shown so far": "Mostrado hasta ahora",
   "{month} total so far": "Total de {month} hasta ahora",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "La semana {week} ya está pagada. Elige una fecha de una semana sin pagar o pide al administrador del grupo que lo agregue.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "ID de UPI guardado",
   "UPI ID removed": "ID de UPI eliminado",
   "Enter a UPI ID like name@ybl.": "Escribe un ID de UPI como name@ybl.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "Los resúmenes semanales y los pagos se ocultan para todos. No se borra nada: los gastos y las semanas pagadas se mantienen, y al activarlo de nuevo vuelven."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "Los resúmenes semanales y los pagos se ocultan para todos. No se borra nada: los gastos y las semanas pagadas se mantienen, y al activarlo de nuevo vuelven.",
+  "Added to the travel total": "Añadido al total de viaje",
+  "Count in travel total": "Contar en el total de viaje",
+  "Not in travel total · long-press to add": "Fuera del total de viaje · mantén pulsado para añadir",
+  "Not in travel total": "Fuera del total de viaje"
 }

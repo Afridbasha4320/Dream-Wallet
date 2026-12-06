@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month}の支出はありません。「旅行の支出を追加」をタップして、最初の支出をグループと共有しましょう。",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month}の支出はありません。「家族の支出を追加」をタップして、最初の支出を家族と共有しましょう。",
   "Paid by you": "あなたが支払い",
-  "added {date}": "{date}に追加",
   "Shown so far": "表示中の合計",
   "{month} total so far": "{month}のここまでの合計",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week}の週はすでに支払済みです。未払いの週の日付を選ぶか、グループの管理者に追加を依頼してください。",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI IDを保存しました",
   "UPI ID removed": "UPI IDを削除しました",
   "Enter a UPI ID like name@ybl.": "name@ybl のようなUPI IDを入力してください。",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "週ごとのまとめと支払いは全員に非表示になります。削除されるものはありません。支出と支払い済みの週は残り、再びオンにすると戻ります。"
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "週ごとのまとめと支払いは全員に非表示になります。削除されるものはありません。支出と支払い済みの週は残り、再びオンにすると戻ります。",
+  "Added to the travel total": "旅行の合計に追加しました",
+  "Count in travel total": "旅行の合計に含める",
+  "Not in travel total · long-press to add": "旅行の合計に含まれていません · 長押しで追加",
+  "Not in travel total": "旅行の合計に含まれていません"
 }

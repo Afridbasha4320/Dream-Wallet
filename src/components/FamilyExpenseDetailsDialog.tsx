@@ -16,11 +16,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatDisplayDate, formatINR, categoryMeta } from "@/lib/expense-utils";
-import { Download, Loader2, Pencil, Receipt, Trash2 } from "lucide-react";
+import { Download, Loader2, Luggage, Pencil, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import type { FamilyExpense } from "@/lib/expense-utils";
-import { removeFamilyExpense } from "@/lib/data";
+import { markFamilyExpenseTravel, removeFamilyExpense } from "@/lib/data";
 import { t, tCategory } from "@/lib/i18n";
 import { EditFamilyExpenseDialog } from "@/components/EditFamilyExpenseDialog";
 
@@ -38,6 +38,8 @@ interface FamilyExpenseDetailsDialogProps {
   locked?: boolean;
   /** Travel Tracker: message when an edited date falls in a paid week. */
   editGuard?: (date: string) => string | null;
+  /** Travel Tracker is on and this own expense has no travel mark: offer "Count in travel total". */
+  canMarkTravel?: boolean;
 }
 
 const LONG_PRESS_MS = 500;
@@ -46,7 +48,7 @@ const LONG_PRESS_MS = 500;
  * Tap a bubble: details. Long press (phone) or right-click (computer): a small menu with Edit
  * and Delete, WhatsApp style. Everyone in the group sees the change at once (live listener).
  */
-export function FamilyExpenseDetailsDialog({ expense, username, children, familyId, canEdit, canDelete, locked, editGuard }: FamilyExpenseDetailsDialogProps) {
+export function FamilyExpenseDetailsDialog({ expense, username, children, familyId, canEdit, canDelete, locked, editGuard, canMarkTravel }: FamilyExpenseDetailsDialogProps) {
   const meta = categoryMeta(expense.category);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -78,6 +80,17 @@ export function FamilyExpenseDetailsDialog({ expense, username, children, family
     setOpen(false);
     if (locked) return lockedNote();
     setEditing(true);
+  };
+  const countTravel = async () => {
+    setMenu(false);
+    if (!familyId) return;
+    try {
+      await markFamilyExpenseTravel(familyId, expense.id);
+      qc.invalidateQueries({ queryKey: ["familyExpenses", familyId] });
+      toast.success(t("Added to the travel total"));
+    } catch {
+      toast.error(t("Could not save. Check your internet and try again."));
+    }
   };
   const startDelete = () => {
     setMenu(false);
@@ -175,6 +188,15 @@ export function FamilyExpenseDetailsDialog({ expense, username, children, family
               className="flex h-14 w-full items-center gap-3.5 px-5 text-left text-[16px] font-medium text-foreground transition-colors hover:bg-secondary/60 active:bg-secondary"
             >
               <Pencil className="size-5 text-muted-foreground" /> {t("Edit")}
+            </button>
+          )}
+          {editable && canMarkTravel && (
+            <button
+              type="button"
+              onClick={() => void countTravel()}
+              className="flex h-14 w-full items-center gap-3.5 border-t border-border/60 px-5 text-left text-[16px] font-medium text-foreground transition-colors first:border-t-0 hover:bg-secondary/60 active:bg-secondary"
+            >
+              <Luggage className="size-5 text-muted-foreground" /> {t("Count in travel total")}
             </button>
           )}
           {deletable && (

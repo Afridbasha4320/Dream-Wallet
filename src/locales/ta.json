@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month}-ல் செலவுகள் இல்லை. உங்கள் குழுவுடன் முதல் செலவைப் பகிர “பயணச் செலவைச் சேர்” என்பதைத் தட்டவும்.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month}-ல் செலவுகள் இல்லை. உங்கள் குடும்பத்துடன் முதல் செலவைப் பகிர “குடும்பச் செலவைச் சேர்” என்பதைத் தட்டவும்.",
   "Paid by you": "நீங்கள் செலுத்தியது",
-  "added {date}": "{date} அன்று சேர்க்கப்பட்டது",
   "Shown so far": "இதுவரை காட்டியது",
   "{month} total so far": "இதுவரை {month} மொத்தம்",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} வாரம் ஏற்கனவே செலுத்தப்பட்டது. செலுத்தாத வாரத்தில் ஒரு தேதியைத் தேர்ந்தெடுக்கவும், அல்லது குழு அட்மினிடம் சேர்க்கச் சொல்லவும்.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID சேமிக்கப்பட்டது",
   "UPI ID removed": "UPI ID நீக்கப்பட்டது",
   "Enter a UPI ID like name@ybl.": "name@ybl போன்ற UPI ID ஐ உள்ளிடவும்.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "வாரச் சுருக்கங்களும் பணம் செலுத்தல்களும் அனைவருக்கும் மறைக்கப்படும். எதுவும் நீக்கப்படாது: செலவுகளும் செலுத்திய வாரங்களும் இருக்கும், மீண்டும் இயக்கினால் திரும்ப வரும்."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "வாரச் சுருக்கங்களும் பணம் செலுத்தல்களும் அனைவருக்கும் மறைக்கப்படும். எதுவும் நீக்கப்படாது: செலவுகளும் செலுத்திய வாரங்களும் இருக்கும், மீண்டும் இயக்கினால் திரும்ப வரும்.",
+  "Added to the travel total": "பயண மொத்தத்தில் சேர்க்கப்பட்டது",
+  "Count in travel total": "பயண மொத்தத்தில் சேர்",
+  "Not in travel total · long-press to add": "பயண மொத்தத்தில் இல்லை · சேர்க்க நீண்ட நேரம் அழுத்தவும்",
+  "Not in travel total": "பயண மொத்தத்தில் இல்லை"
 }

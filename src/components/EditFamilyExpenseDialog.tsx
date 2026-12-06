@@ -47,7 +47,7 @@ export function EditFamilyExpenseDialog({
   expense: FamilyExpense;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Travel Tracker: returns a message when the picked date falls in a paid week. */
+  /** Travel Tracker expense: returns a message when the picked date falls in a paid week. */
   guard?: (date: string) => string | null;
 }) {
   const queryClient = useQueryClient();
@@ -56,7 +56,7 @@ export function EditFamilyExpenseDialog({
 
   const save = useMutation({
     mutationFn: async ({ values, file, imageRemoved }: { values: ExpenseFormValues; file: File | null; imageRemoved: boolean }) => {
-      if (expense.travel && values.date !== expense.date) {
+      if (guard && values.date !== expense.date) {
         const blocked = guard?.(values.date);
         if (blocked) throw new Error(blocked);
       }
@@ -116,7 +116,7 @@ export function EditFamilyExpenseDialog({
         {open && (
           <ExpenseForm
             key={expense.id}
-            titleKey={expense.travel ? tk("Edit <accent>Travel Expense</accent>") : tk("Edit <accent>Family Expense</accent>")}
+            titleKey={guard ? tk("Edit <accent>Travel Expense</accent>") : tk("Edit <accent>Family Expense</accent>")}
             subtitle={t("Changes show for everyone in the group")}
             defaultValues={initial}
             existingImageUrl={expense.imageUrl ?? null}

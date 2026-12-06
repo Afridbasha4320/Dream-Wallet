@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month} માં કોઈ ખર્ચ મળ્યો નહીં. ગ્રુપ સાથે પહેલો ખર્ચ શેર કરવા “મુસાફરી ખર્ચ ઉમેરો” ટૅપ કરો.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} માં કોઈ ખર્ચ મળ્યો નહીં. પરિવાર સાથે પહેલો ખર્ચ શેર કરવા “પરિવારનો ખર્ચ ઉમેરો” ટૅપ કરો.",
   "Paid by you": "તમે ચૂકવ્યા",
-  "added {date}": "ઉમેર્યું {date}",
   "Shown so far": "અત્યાર સુધી બતાવેલ",
   "{month} total so far": "{month} નો અત્યાર સુધીનો કુલ",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} નું અઠવાડિયું પહેલેથી ચૂકવાયું છે. ન ચૂકવાયેલા અઠવાડિયાની તારીખ પસંદ કરો, અથવા ગ્રુપ એડમિનને તે ઉમેરવા કહો.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID સેવ થઈ",
   "UPI ID removed": "UPI ID કાઢી નાખી",
   "Enter a UPI ID like name@ybl.": "name@ybl જેવી UPI ID લખો.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "અઠવાડિયાના સારાંશ અને ચુકવણીઓ બધા માટે છુપાઈ જશે. કંઈ ડિલીટ નહીં થાય: ખર્ચ અને પેઇડ અઠવાડિયા રહેશે, ફરી ચાલુ કરતાં પાછા દેખાશે."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "અઠવાડિયાના સારાંશ અને ચુકવણીઓ બધા માટે છુપાઈ જશે. કંઈ ડિલીટ નહીં થાય: ખર્ચ અને પેઇડ અઠવાડિયા રહેશે, ફરી ચાલુ કરતાં પાછા દેખાશે.",
+  "Added to the travel total": "મુસાફરી કુલમાં ઉમેર્યું",
+  "Count in travel total": "મુસાફરી કુલમાં ગણો",
+  "Not in travel total · long-press to add": "મુસાફરી કુલમાં નથી · ઉમેરવા લાંબું દબાવો",
+  "Not in travel total": "મુસાફરી કુલમાં નથી"
 }

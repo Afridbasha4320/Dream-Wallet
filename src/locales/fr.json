@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "Aucune dépense en {month}. Touchez « Ajouter une dépense de voyage » pour partager la première avec votre groupe.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "Aucune dépense en {month}. Touchez « Ajouter une dépense familiale » pour partager la première avec votre famille.",
   "Paid by you": "Payé par vous",
-  "added {date}": "ajoutée le {date}",
   "Shown so far": "Affiché jusqu'ici",
   "{month} total so far": "Total de {month} jusqu'ici",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "La semaine {week} est déjà payée. Choisissez une date dans une semaine non payée, ou demandez à l'admin du groupe de l'ajouter.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "ID UPI enregistré",
   "UPI ID removed": "ID UPI supprimé",
   "Enter a UPI ID like name@ybl.": "Saisissez un ID UPI comme name@ybl.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "Les résumés hebdomadaires et les paiements sont masqués pour tous. Rien n'est supprimé : les dépenses et les semaines payées restent, et réactiver le mode les fait revenir."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "Les résumés hebdomadaires et les paiements sont masqués pour tous. Rien n'est supprimé : les dépenses et les semaines payées restent, et réactiver le mode les fait revenir.",
+  "Added to the travel total": "Ajouté au total des déplacements",
+  "Count in travel total": "Compter dans le total des déplacements",
+  "Not in travel total · long-press to add": "Hors total des déplacements · appui long pour ajouter",
+  "Not in travel total": "Hors total des déplacements"
 }

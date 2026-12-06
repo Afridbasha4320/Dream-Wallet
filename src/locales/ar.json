@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "لا توجد مصروفات في {month}. اضغط «إضافة مصروف سفر» لمشاركة أول مصروف مع مجموعتك.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "لا توجد مصروفات في {month}. اضغط «إضافة مصروف عائلي» لمشاركة أول مصروف مع عائلتك.",
   "Paid by you": "دفعتَه أنت",
-  "added {date}": "أُضيف {date}",
   "Shown so far": "المعروض حتى الآن",
   "{month} total so far": "إجمالي {month} حتى الآن",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "أسبوع {week} مدفوع بالفعل. اختر تاريخًا في أسبوع غير مدفوع، أو اطلب من مشرف المجموعة إضافته.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "تم حفظ معرّف UPI",
   "UPI ID removed": "تمت إزالة معرّف UPI",
   "Enter a UPI ID like name@ybl.": "أدخل معرّف UPI مثل name@ybl.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ستُخفى الملخصات الأسبوعية والمدفوعات عن الجميع. لن يُحذف شيء: تبقى المصاريف والأسابيع المدفوعة، وتعود عند التشغيل مرة أخرى."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ستُخفى الملخصات الأسبوعية والمدفوعات عن الجميع. لن يُحذف شيء: تبقى المصاريف والأسابيع المدفوعة، وتعود عند التشغيل مرة أخرى.",
+  "Added to the travel total": "أُضيف إلى إجمالي السفر",
+  "Count in travel total": "احتسابه في إجمالي السفر",
+  "Not in travel total · long-press to add": "غير محتسب في إجمالي السفر · اضغط مطولاً للإضافة",
+  "Not in travel total": "غير محتسب في إجمالي السفر"
 }

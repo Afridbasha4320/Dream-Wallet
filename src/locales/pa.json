@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month} ਲਈ ਕੋਈ ਖਰਚਾ ਨਹੀਂ ਮਿਲਿਆ। ਆਪਣੇ ਗਰੁੱਪ ਨਾਲ ਪਹਿਲਾ ਖਰਚਾ ਸਾਂਝਾ ਕਰਨ ਲਈ “ਯਾਤਰਾ ਖਰਚਾ ਜੋੜੋ” 'ਤੇ ਟੈਪ ਕਰੋ।",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} ਲਈ ਕੋਈ ਖਰਚਾ ਨਹੀਂ ਮਿਲਿਆ। ਆਪਣੇ ਪਰਿਵਾਰ ਨਾਲ ਪਹਿਲਾ ਖਰਚਾ ਸਾਂਝਾ ਕਰਨ ਲਈ “ਪਰਿਵਾਰਕ ਖਰਚਾ ਜੋੜੋ” 'ਤੇ ਟੈਪ ਕਰੋ।",
   "Paid by you": "ਤੁਸੀਂ ਭੁਗਤਾਨ ਕੀਤਾ",
-  "added {date}": "{date} ਨੂੰ ਜੋੜਿਆ",
   "Shown so far": "ਹੁਣ ਤੱਕ ਦਿਖਾਇਆ",
   "{month} total so far": "{month} ਦਾ ਹੁਣ ਤੱਕ ਕੁੱਲ",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} ਵਾਲੇ ਹਫ਼ਤੇ ਦਾ ਭੁਗਤਾਨ ਪਹਿਲਾਂ ਹੀ ਹੋ ਚੁੱਕਾ ਹੈ। ਕਿਸੇ ਬਿਨਾਂ ਭੁਗਤਾਨ ਵਾਲੇ ਹਫ਼ਤੇ ਦੀ ਤਾਰੀਖ ਚੁਣੋ, ਜਾਂ ਗਰੁੱਪ ਐਡਮਿਨ ਨੂੰ ਜੋੜਨ ਲਈ ਕਹੋ।",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID ਸੇਵ ਹੋ ਗਈ",
   "UPI ID removed": "UPI ID ਹਟਾ ਦਿੱਤੀ",
   "Enter a UPI ID like name@ybl.": "name@ybl ਵਰਗੀ UPI ID ਲਿਖੋ।",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ਹਫ਼ਤਾਵਾਰੀ ਸਾਰ ਅਤੇ ਭੁਗਤਾਨ ਸਭ ਤੋਂ ਲੁਕ ਜਾਣਗੇ। ਕੁਝ ਵੀ ਮਿਟੇਗਾ ਨਹੀਂ: ਖਰਚੇ ਅਤੇ ਭਰੇ ਹਫ਼ਤੇ ਰਹਿਣਗੇ, ਮੁੜ ਚਾਲੂ ਕਰਨ ਤੇ ਵਾਪਸ ਆਉਣਗੇ।"
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ਹਫ਼ਤਾਵਾਰੀ ਸਾਰ ਅਤੇ ਭੁਗਤਾਨ ਸਭ ਤੋਂ ਲੁਕ ਜਾਣਗੇ। ਕੁਝ ਵੀ ਮਿਟੇਗਾ ਨਹੀਂ: ਖਰਚੇ ਅਤੇ ਭਰੇ ਹਫ਼ਤੇ ਰਹਿਣਗੇ, ਮੁੜ ਚਾਲੂ ਕਰਨ ਤੇ ਵਾਪਸ ਆਉਣਗੇ।",
+  "Added to the travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਜੋੜਿਆ",
+  "Count in travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਗਿਣੋ",
+  "Not in travel total · long-press to add": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਨਹੀਂ · ਜੋੜਨ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ",
+  "Not in travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਨਹੀਂ"
 }

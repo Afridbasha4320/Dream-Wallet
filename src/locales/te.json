@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month} కి ఖర్చులు ఏవీ లేవు. మొదటి ఖర్చును మీ గ్రూప్‌తో షేర్ చేయడానికి “ప్రయాణ ఖర్చు జోడించండి” నొక్కండి.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} కి ఖర్చులు ఏవీ లేవు. మొదటి ఖర్చును మీ ఫ్యామిలీతో షేర్ చేయడానికి “ఫ్యామిలీ ఖర్చు జోడించండి” నొక్కండి.",
   "Paid by you": "మీరు చెల్లించారు",
-  "added {date}": "{date} న జోడించారు",
   "Shown so far": "ఇప్పటివరకు చూపించింది",
   "{month} total so far": "ఇప్పటివరకు {month} మొత్తం",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} వారం ఇప్పటికే చెల్లించారు. చెల్లించని వారంలో తేదీ ఎంచుకోండి, లేదా గ్రూప్ అడ్మిన్‌ని జోడించమని అడగండి.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID సేవ్ అయింది",
   "UPI ID removed": "UPI ID తీసేశారు",
   "Enter a UPI ID like name@ybl.": "name@ybl లాంటి UPI ID ఇవ్వండి.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "వారపు సారాంశాలు, పేమెంట్లు అందరికీ దాచబడతాయి. ఏదీ డిలీట్ కాదు: ఖర్చులు, పెయిడ్ వారాలు అలాగే ఉంటాయి, మళ్లీ ఆన్ చేస్తే తిరిగి కనిపిస్తాయి."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "వారపు సారాంశాలు, పేమెంట్లు అందరికీ దాచబడతాయి. ఏదీ డిలీట్ కాదు: ఖర్చులు, పెయిడ్ వారాలు అలాగే ఉంటాయి, మళ్లీ ఆన్ చేస్తే తిరిగి కనిపిస్తాయి.",
+  "Added to the travel total": "ట్రావెల్ టోటల్‌లో జోడించారు",
+  "Count in travel total": "ట్రావెల్ టోటల్‌లో లెక్కించండి",
+  "Not in travel total · long-press to add": "ట్రావెల్ టోటల్‌లో లేదు · జోడించడానికి లాంగ్ ప్రెస్ చేయండి",
+  "Not in travel total": "ట్రావెల్ టోటల్‌లో లేదు"
 }

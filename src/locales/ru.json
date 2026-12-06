@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "За {month} расходов нет. Нажмите «Добавить расход на поездку», чтобы поделиться первым с группой.",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "За {month} расходов нет. Нажмите «Добавить семейный расход», чтобы поделиться первым с семьёй.",
   "Paid by you": "Оплатили вы",
-  "added {date}": "добавлено {date}",
   "Shown so far": "Показано пока",
   "{month} total so far": "Итого за {month} пока",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "Неделя {week} уже оплачена. Выберите дату в неоплаченной неделе или попросите администратора группы добавить расход.",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID сохранён",
   "UPI ID removed": "UPI ID удалён",
   "Enter a UPI ID like name@ybl.": "Введите UPI ID, например name@ybl.",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "Недельные сводки и платежи будут скрыты для всех. Ничего не удаляется: расходы и оплаченные недели остаются и вернутся при повторном включении."
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "Недельные сводки и платежи будут скрыты для всех. Ничего не удаляется: расходы и оплаченные недели остаются и вернутся при повторном включении.",
+  "Added to the travel total": "Добавлено в итог поездок",
+  "Count in travel total": "Учесть в итоге поездок",
+  "Not in travel total · long-press to add": "Не в итоге поездок · удерживайте, чтобы добавить",
+  "Not in travel total": "Не в итоге поездок"
 }

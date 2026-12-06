@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month} کے لیے کوئی خرچ نہیں ملا۔ اپنے گروپ کے ساتھ پہلا خرچ شیئر کرنے کے لیے “سفر کا خرچ شامل کریں” پر ٹیپ کریں۔",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} کے لیے کوئی خرچ نہیں ملا۔ اپنی فیملی کے ساتھ پہلا خرچ شیئر کرنے کے لیے “فیملی خرچ شامل کریں” پر ٹیپ کریں۔",
   "Paid by you": "آپ نے ادا کیا",
-  "added {date}": "{date} کو شامل کیا",
   "Shown so far": "اب تک دکھایا گیا",
   "{month} total so far": "{month} کا اب تک کا کل",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} والے ہفتے کی ادائیگی پہلے ہی ہو چکی ہے۔ کسی غیر ادا شدہ ہفتے کی تاریخ چنیں، یا گروپ ایڈمن سے شامل کرنے کو کہیں۔",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "UPI ID محفوظ ہو گئی",
   "UPI ID removed": "UPI ID ہٹا دی گئی",
   "Enter a UPI ID like name@ybl.": "name@ybl جیسی UPI ID درج کریں۔",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ہفتہ وار خلاصے اور ادائیگیاں سب سے چھپ جائیں گی۔ کچھ بھی حذف نہیں ہوگا: خرچ اور ادا شدہ ہفتے رہیں گے، دوبارہ آن کرنے پر واپس آ جائیں گے۔"
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "ہفتہ وار خلاصے اور ادائیگیاں سب سے چھپ جائیں گی۔ کچھ بھی حذف نہیں ہوگا: خرچ اور ادا شدہ ہفتے رہیں گے، دوبارہ آن کرنے پر واپس آ جائیں گے۔",
+  "Added to the travel total": "سفری کل میں شامل کر دیا",
+  "Count in travel total": "سفری کل میں شمار کریں",
+  "Not in travel total · long-press to add": "سفری کل میں نہیں · شامل کرنے کے لیے دبائے رکھیں",
+  "Not in travel total": "سفری کل میں نہیں"
 }

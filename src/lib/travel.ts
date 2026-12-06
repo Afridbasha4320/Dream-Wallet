@@ -108,6 +108,17 @@ export function upiPayLink(upiId: string, amount: number, note?: string, name?: 
   return `upi://pay?${q.join("&")}`;
 }
 
+/**
+ * The week Travel Tracker was turned on. Only expenses with the travel mark count; an unmarked
+ * expense from this week on (added before the mode was on) is shown as "Not in travel total",
+ * and the person who added it can count it in (never automatic: a household expense must not
+ * end up in a payment).
+ */
+export function travelFromWeek(t: Partial<TravelSettings> | null | undefined): string | null {
+  const day = String(t?.enabledAt ?? "").slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? weekStart(day) : null;
+}
+
 export const isTravelOn = (t: Partial<TravelSettings> | null | undefined): t is TravelSettings => !!t?.enabled;
 
 export const isPayer = (t: Partial<TravelSettings> | null | undefined, uid?: string | null) =>

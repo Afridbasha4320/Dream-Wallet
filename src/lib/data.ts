@@ -713,6 +713,11 @@ export async function updateFamilyExpense(familyId: string, expenseId: string, i
   });
 }
 
+/** Count an expense (added before Travel Tracker was on) in the travel total. Rules: own expense only. */
+export async function markFamilyExpenseTravel(familyId: string, expenseId: string) {
+  await updateDoc(doc(firebaseDb(), `families/${familyId}/expenses`, expenseId), { travel: true, updatedAt: serverTimestamp() });
+}
+
 export async function removeFamilyExpense(familyId: string, expenseId: string) {
   await deleteDoc(doc(firebaseDb(), `families/${familyId}/expenses`, expenseId));
 }

@@ -32,9 +32,9 @@ import { AddFamilyExpenseDialog } from "@/components/AddFamilyExpenseDialog";
 import { FamilyExpenseDetailsDialog } from "@/components/FamilyExpenseDetailsDialog";
 import { BackButton } from "@/components/BackButton";
 import { historyCutoff, visibleExpenses } from "@/lib/family-history";
-import { chatOrder, runningTotals, dayTotals, addedOnAnotherDay, shortDate } from "@/lib/family-chat";
+import { chatOrder, runningTotals, dayTotals, shortDate } from "@/lib/family-chat";
 import { todayISO } from "@/lib/expense-utils";
-import { buildWeeks, dateGuard, isPayer, isTravelOn, weekLabel, weekStart, type TravelWeekDoc } from "@/lib/travel";
+import { buildWeeks, dateGuard, isPayer, isTravelOn, travelFromWeek, weekLabel, weekStart, type TravelWeekDoc } from "@/lib/travel";
 import { PaymentProofSheet, TravelSettingsSection, TravelWeeksSheet, WeekActivity, WeekSummaryCard } from "@/components/TravelTracker";
 
 export const Route = createFileRoute("/family-budget/$familyId")({
@@ -160,6 +160,7 @@ function FamilyDetailsRoute() {
   // Travel Tracker Mode (optional; nothing below changes when it is off)
   const travel = family?.travel;
   const travelOn = isTravelOn(travel);
+  const fromWeek = travelOn ? travelFromWeek(travel) : null;
   const weeks = travelOn ? buildWeeks(expenses, weekDocs, todayISO()) : [];
   // Expenses already paid in Travel Tracker can't be deleted (the payment record lists them)
   const travelPaidIds = new Set(Object.values(weekDocs).flatMap((w) => w.paidIds ?? []));
@@ -681,7 +682,8 @@ function FamilyDetailsRoute() {
                           canEdit={mine}
                           canDelete={mine || isOwner}
                           locked={travelPaidIds.has(exp.id)}
-                          editGuard={travelGuard}
+                          editGuard={travelOn && exp.travel ? travelGuard : undefined}
+                          canMarkTravel={travelOn && mine && !exp.travel}
                         >
                           <div
                             className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale,box-shadow] duration-500 active:scale-[0.98] ${
@@ -715,11 +717,13 @@ function FamilyDetailsRoute() {
                                 <CalendarDays className="size-3.5 shrink-0" />
                                 <span className="truncate">
                                   {shortDate(exp.date, undefined, dateLocale())}
-                                  {addedOnAnotherDay(exp) && exp.createdAt?.seconds
-                                    ? ` · ${t("added {date}", { date: shortDate(new Date(exp.createdAt.seconds * 1000).toLocaleDateString("en-CA"), undefined, dateLocale()) })}`
-                                    : ""}
                                 </span>
                               </p>
+                              {travelOn && !exp.travel && fromWeek && weekStart(exp.date) >= fromWeek && (
+                                <p className="mt-1.5 text-[12px] font-medium text-amber-700 dark:text-amber-300">
+                                  {mine ? t("Not in travel total · long-press to add") : t("Not in travel total")}
+                                </p>
+                              )}
                               <div className="mt-3 flex items-center justify-between gap-3">
                                 <span
                                   className="inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"

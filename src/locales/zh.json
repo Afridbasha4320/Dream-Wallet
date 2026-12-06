@@ -683,7 +683,6 @@
   "No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.": "{month} 没有支出。点按“添加旅行支出”，与群组分享第一笔。",
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} 没有支出。点按“添加家庭支出”，与家人分享第一笔。",
   "Paid by you": "由你支付",
-  "added {date}": "{date} 添加",
   "Shown so far": "目前显示",
   "{month} total so far": "{month} 目前总计",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} 这一周已付款。请选择未付款周内的日期，或请群组管理员添加。",
@@ -1122,5 +1121,9 @@
   "UPI ID saved": "已保存 UPI ID",
   "UPI ID removed": "已移除 UPI ID",
   "Enter a UPI ID like name@ybl.": "请输入类似 name@ybl 的 UPI ID。",
-  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "每周汇总和付款记录将对所有人隐藏。不会删除任何内容：费用和已付周都会保留，重新开启后即可恢复。"
+  "Weekly summaries and payments are hidden for everyone. Nothing is deleted: expenses and paid weeks stay, and turning it on again brings them back.": "每周汇总和付款记录将对所有人隐藏。不会删除任何内容：费用和已付周都会保留，重新开启后即可恢复。",
+  "Added to the travel total": "已加入出行合计",
+  "Count in travel total": "计入出行合计",
+  "Not in travel total · long-press to add": "未计入出行合计 · 长按即可加入",
+  "Not in travel total": "未计入出行合计"
 }
