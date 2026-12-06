@@ -608,24 +608,37 @@ export function subscribeFamilyLive(
             .sort(newestFirst),
         );
       },
-      (e) => console.warn("family expenses listener", e),
+      // Access ends when the group is deleted or you leave it; the family listener handles that.
+      () => on.expenses([]),
     );
   };
   const stops = [
-    onSnapshot(doc(db, "families", familyId), (snap) => {
-      if (!snap.exists()) {
+    onSnapshot(
+      doc(db, "families", familyId),
+      (snap) => {
+        if (!snap.exists()) {
+          if (fam) on.gone?.();
+          return;
+        }
+        fam = { id: snap.id, ...(snap.data() as Omit<Family, "id">) };
+        on.family(fam);
+        listenExpenses();
+      },
+      () => {
         if (fam) on.gone?.();
-        return;
-      }
-      fam = { id: snap.id, ...(snap.data() as Omit<Family, "id">) };
-      on.family(fam);
-      listenExpenses();
-    }),
-    onSnapshot(collection(db, `families/${familyId}/members`), (snap) => {
-      members = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyMember, "id">) }));
-      on.members(members);
-      listenExpenses();
-    }),
+      },
+    ),
+    onSnapshot(
+      collection(db, `families/${familyId}/members`),
+      (snap) => {
+        members = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyMember, "id">) }));
+        on.members(members);
+        listenExpenses();
+      },
+      () => {
+        /* no access any more (group deleted): the family listener sends you back */
+      },
+    ),
     () => stopExpenses?.(),
     // Travel weeks are only read when the mode is used; a missing/blocked collection is fine.
     onSnapshot(
