@@ -3,7 +3,7 @@ rules_version = '2';
 // Dream Pocket Firestore rules.
 // Written 2026-12-06 from every read/write the app makes (src/lib/data.ts, notifications,
 // notificationHistory, dream-ai, AppLockProvider, family-budget, api/dream-ai.ts).
-// Tested with `npm run test:rules` (Firestore emulator, scripts/test-firestore-rules.mjs):
+// Tested with `npm run test:rules` (Firestore emulator, scripts/test-firestore-rules.mts):
 // every app action must pass and every attack must fail. Change both together.
 // The server (api/cron/notify.ts, api/family-push.ts) uses the service account and skips these rules.
 
