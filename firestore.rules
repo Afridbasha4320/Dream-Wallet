@@ -1,84 +1,363 @@
 rules_version = '2';
 
+// Dream Pocket Firestore rules.
+// Written 2026-12-06 from every read/write the app makes (src/lib/data.ts, notifications,
+// notificationHistory, dream-ai, AppLockProvider, family-budget, api/dream-ai.ts).
+// Tested with `npm run test:rules` (Firestore emulator, scripts/test-firestore-rules.mjs):
+// every app action must pass and every attack must fail. Change both together.
+// The server (api/cron/notify.ts, api/family-push.ts) uses the service account and skips these rules.
+
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Helper function to check if user is authenticated
-    function isAuthenticated() {
-      return request.auth != null;
+
+    /* ------------------------------------------------------------ who is asking */
+
+    // Signed in with a real account (anonymous sign-in never counts).
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
-    // Helper function to check if user is verified (OAuth providers Google/Apple, verified email, or exempted account)
-    function isVerifiedUser() {
-      return isAuthenticated() && (
-        request.auth.token.email_verified == true ||
-        request.auth.token.firebase.sign_in_provider == 'google.com' ||
-        request.auth.token.firebase.sign_in_provider == 'apple.com' ||
-        request.auth.token.email == 'siva@gmail.com'
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Same test as the app's isUserEmailVerificationRequired (src/lib/auth.tsx):
+    // Google / Apple, a verified email, or the exempt test account.
+    function verified() {
+      return signedIn() && (
+        request.auth.token.get('email_verified', false) == true
+        || request.auth.token.firebase.sign_in_provider in ['google.com', 'apple.com']
+        || request.auth.token.get('email', '') == 'siva@gmail.com'
       );
     }
 
-    // Users Collection
+    // Field names a write adds, removes or changes.
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    /* ------------------------------------------------------------ family helpers */
+
+    function famPath(fid) {
+      return /databases/$(database)/documents/families/$(fid);
+    }
+
+    function fam(fid) {
+      return get(famPath(fid)).data;
+    }
+
+    function isMember(fid) {
+      return verified() && request.auth.uid in fam(fid).memberIds;
+    }
+
+    function isFamOwner(fid) {
+      return verified() && fam(fid).ownerId == request.auth.uid;
+    }
+
+    // The family's current join link exists, is on, and belongs to this family.
+    function linkOpen(f, fid) {
+      return f.get('inviteCode', '') is string
+        && f.get('inviteCode', '') != ''
+        && get(/databases/$(database)/documents/familyInviteLinks/$(f.inviteCode)).data.active == true
+        && get(/databases/$(database)/documents/familyInviteLinks/$(f.inviteCode)).data.familyId == fid;
+    }
+
+    /* ---------------------------------------------------------------- users */
+
+    // A user doc may only carry the email the person signed in with (stops someone posing as
+    // another person in the "Add member" search).
+    function emailOk(d) {
+      return !('email' in d) || d.email == null || d.email == ''
+        || (d.email is string && d.email.lower() == request.auth.token.get('email', '').lower());
+    }
+
+    function languageOk(d) {
+      return !('language' in d) || (d.language is string && d.language.size() <= 12);
+    }
+
+    // A note one person may drop into another person's inbox (family invite, joined, accepted,
+    // declined, history shared). Create only, unread, short text, in-app link only.
+    function familyNote(noteId) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id', 'title', 'body', 'type', 'read', 'route', 'data', 'createdAt'])
+        && d.type == 'family'
+        && d.read == false
+        && d.get('id', noteId) == noteId
+        && d.title is string && d.title.size() <= 200
+        && d.body is string && d.body.size() <= 1000
+        && d.get('createdAt', '') is string && d.get('createdAt', '').size() <= 40
+        && (!('route' in d) || (d.route is string && d.route.size() <= 200
+            && d.route.matches('/[a-z][A-Za-z0-9/_?=&.-]*')))
+        && (!('data' in d) || (d.data is map && d.data.size() <= 12));
+    }
+
     match /users/{userId} {
-      allow read, write: if isAuthenticated() && request.auth.uid == userId;
-      
-      // FCM Tokens subcollection
-      match /fcmTokens/{token} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId;
-      }
+      // Profiles (name, email, photo) are read by family screens and the "Add member" search.
+      allow get: if isSelf(userId) || verified();
+      allow list: if verified();
+      allow create: if isSelf(userId)
+        && request.resource.data.uid == userId
+        && emailOk(request.resource.data)
+        && languageOk(request.resource.data);
+      allow update: if isSelf(userId)
+        && (!('uid' in changed()) || request.resource.data.uid == userId)
+        && (!('email' in changed()) || emailOk(request.resource.data))
+        && (!('language' in changed()) || languageOk(request.resource.data));
+      allow delete: if isSelf(userId);
 
-      // Notifications history subcollection
-      match /notifications/{notificationId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      match /fcmTokens/{tokenId} {
+        allow read, write: if isSelf(userId);
       }
-
-      // Dream AI chat history (only the owner)
       match /aiChats/{chatId} {
-        allow read, write: if isAuthenticated() && request.auth.uid == userId;
+        allow read, write: if isSelf(userId);
+      }
+      match /notificationsBin/{noteId} {
+        allow read, write: if isSelf(userId);
+      }
+      match /notifications/{noteId} {
+        allow read, update, delete: if isSelf(userId);
+        allow create: if isSelf(userId) || (verified() && familyNote(noteId));
       }
     }
 
-    // Expenses Collection
+    /* ------------------------------------------------ personal money (owner only) */
+
     match /expenses/{expenseId} {
-      allow read, update, delete: if isVerifiedUser() && resource.data.userId == request.auth.uid;
-      allow create: if isVerifiedUser() && request.resource.data.userId == request.auth.uid;
+      allow get: if signedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Budgets Collection
+    // Document id is "<uid>_<month>", so nobody can take another person's month.
     match /budgets/{budgetId} {
-      allow read, update, delete: if isVerifiedUser() && resource.data.userId == request.auth.uid;
-      allow create: if isVerifiedUser() && request.resource.data.userId == request.auth.uid;
+      allow get: if signedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid
+        && budgetId.matches(request.auth.uid + '_.+');
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Monthly Income Collection
     match /monthlyIncome/{incomeId} {
-      allow read, update, delete: if isVerifiedUser() && resource.data.userId == request.auth.uid;
-      allow create: if isVerifiedUser() && request.resource.data.userId == request.auth.uid;
+      allow get: if signedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid
+        && incomeId.matches(request.auth.uid + '_.+');
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
     }
 
-    // Families Collection
+    /* ---------------------------------------------------------------- families */
+
+    function newFamilyOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['familyName', 'ownerId', 'memberIds', 'pendingMemberIds', 'createdAt', 'updatedAt'])
+        && d.ownerId == request.auth.uid
+        && d.memberIds == [request.auth.uid]
+        && d.get('pendingMemberIds', []) == []
+        && d.familyName is string && d.familyName.size() <= 100;
+    }
+
+    // Travel Tracker settings: payers must be members of the group.
+    function travelOk(a) {
+      return a.travel is map
+        && a.travel.get('enabled', false) is bool
+        && a.travel.get('payerIds', []) is list
+        && a.memberIds.toSet().hasAll(a.travel.get('payerIds', []));
+    }
+
+    // Owner: rename, invite, links, Travel Tracker. Cannot hand the group away or add people
+    // without their consent (people join by accepting or by link).
+    function ownerEdit() {
+      let b = resource.data;
+      let a = request.resource.data;
+      return b.ownerId == request.auth.uid
+        && a.ownerId == b.ownerId
+        && a.memberIds.toSet().difference(b.memberIds.toSet()).size() == 0
+        && (!('travel' in changed()) || travelOk(a));
+    }
+
+    // Member: invite someone (pending list only grows) or make the join link.
+    function memberEdit(fid) {
+      let b = resource.data;
+      let a = request.resource.data;
+      return request.auth.uid in b.memberIds
+        && changed().hasOnly(['pendingMemberIds', 'inviteCode', 'updatedAt'])
+        && a.get('pendingMemberIds', []).toSet().hasAll(b.get('pendingMemberIds', []))
+        && (!('inviteCode' in changed()) || linkOpen(a, fid));
+    }
+
+    // Accepting an invitation or joining by link: adds only yourself.
+    function selfJoin(fid) {
+      let me = request.auth.uid;
+      let b = resource.data;
+      let a = request.resource.data;
+      return changed().hasOnly(['memberIds', 'pendingMemberIds', 'updatedAt'])
+        && a.memberIds.toSet() == b.memberIds.toSet().union([me].toSet())
+        && a.get('pendingMemberIds', []).toSet() == b.get('pendingMemberIds', []).toSet().difference([me].toSet())
+        && (me in b.get('pendingMemberIds', []) || me in b.memberIds || linkOpen(b, fid));
+    }
+
+    // Declining: removes only yourself from the pending list.
+    function selfDecline() {
+      let me = request.auth.uid;
+      let b = resource.data;
+      let a = request.resource.data;
+      return changed().hasOnly(['pendingMemberIds', 'updatedAt'])
+        && a.get('pendingMemberIds', []).toSet() == b.get('pendingMemberIds', []).toSet().difference([me].toSet());
+    }
+
+    function newMemberOk(fid) {
+      let d = request.resource.data;
+      let f = fam(fid);
+      return d.keys().hasOnly(['userId', 'role', 'status', 'joinedAt', 'joinedVia'])
+        && d.userId == request.auth.uid
+        && d.status == 'active'
+        && d.joinedAt == request.time
+        && request.auth.uid in f.memberIds
+        && ((d.role == 'owner' && f.ownerId == request.auth.uid)
+            || (d.role == 'member' && f.ownerId != request.auth.uid));
+    }
+
+    // "Share earlier history" switch: owner only, and only that one field.
+    function ownerSetsHistory(fid, mid) {
+      return isFamOwner(fid)
+        && mid != request.auth.uid
+        && changed().hasOnly(['historyFrom'])
+        && (!('historyFrom' in request.resource.data) || request.resource.data.historyFrom == 'all');
+    }
+
+    function isPayer(fid) {
+      let t = fam(fid).get('travel', {});
+      return t.get('enabled', false) == true && request.auth.uid in t.get('payerIds', []);
+    }
+
+    // "Payment Done": adds exactly one payment by the caller, keeps every earlier payment as it
+    // was, and marks only expenses that were not paid yet.
+    function paymentOk(weekId) {
+      let b = resource == null ? {} : resource.data;
+      let a = request.resource.data;
+      let n = b.get('payments', []).size();
+      let p = a.payments[n];
+      return a.keys().hasOnly(['weekId', 'paidIds', 'payments', 'updatedAt'])
+        && a.weekId == weekId
+        && a.payments is list && a.payments.size() == n + 1
+        && (n == 0 || a.payments[0:n] == b.get('payments', []))
+        && p.by == request.auth.uid
+        && p.amount is number
+        && p.ids is list && p.ids.size() > 0
+        && !b.get('paidIds', []).toSet().hasAny(p.ids)
+        && a.paidIds.toSet() == b.get('paidIds', []).toSet().union(p.ids.toSet());
+    }
+
     match /families/{familyId} {
-      allow read, write: if isVerifiedUser();
-      
-      // Members subcollection
+      // Members, invited people, and someone holding the family's open join link.
+      allow get: if verified() && (resource == null
+        || request.auth.uid in resource.data.memberIds
+        || request.auth.uid in resource.data.get('pendingMemberIds', [])
+        || linkOpen(resource.data, familyId));
+      allow list: if verified() && request.auth.uid in resource.data.memberIds;
+      allow create: if verified() && newFamilyOk();
+      allow update: if verified() && (ownerEdit() || memberEdit(familyId) || selfJoin(familyId) || selfDecline());
+      allow delete: if verified() && resource.data.ownerId == request.auth.uid;
+
       match /members/{memberId} {
-        allow read, write: if isVerifiedUser();
+        allow read: if isMember(familyId);
+        allow create: if verified() && memberId == request.auth.uid && newMemberOk(familyId);
+        // Re-accepting overwrites your own row: same role, joined time = now (never earlier).
+        allow update: if verified() && (ownerSetsHistory(familyId, memberId)
+          || (memberId == request.auth.uid && resource.data.role == request.resource.data.role
+              && newMemberOk(familyId)));
+        allow delete: if false;
       }
-      
-      // Expenses subcollection
+
       match /expenses/{expenseId} {
-        allow read, write: if isVerifiedUser();
+        allow read: if isMember(familyId);
+        allow create: if isMember(familyId)
+          && request.resource.data.addedBy == request.auth.uid
+          && request.resource.data.familyId == familyId;
+        allow update: if isMember(familyId)
+          && resource.data.addedBy == request.auth.uid
+          && request.resource.data.addedBy == resource.data.addedBy
+          && request.resource.data.familyId == familyId;
+        allow delete: if isMember(familyId)
+          && (resource.data.addedBy == request.auth.uid || fam(familyId).ownerId == request.auth.uid);
+      }
+
+      match /travelWeeks/{weekId} {
+        allow read: if isMember(familyId);
+        allow create, update: if isMember(familyId) && isPayer(familyId) && paymentOk(weekId);
+        allow delete: if false;
       }
     }
 
-    // Family Invitations
+    /* ------------------------------------------------------ invitations and links */
+
     match /familyInvitations/{invitationId} {
-      allow read, write: if isVerifiedUser();
+      allow get: if verified() && (resource == null
+        || request.auth.uid == resource.data.invitedUserId
+        || request.auth.uid == resource.data.invitedBy);
+      allow list: if verified() && (resource.data.invitedUserId == request.auth.uid
+        || resource.data.invitedBy == request.auth.uid);
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['familyId', 'familyName', 'invitedUserId', 'invitedBy', 'status', 'createdAt'])
+        && request.resource.data.invitedBy == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.invitedUserId is string
+        && request.resource.data.invitedUserId != request.auth.uid
+        && isMember(request.resource.data.familyId)
+        && request.resource.data.familyName == fam(request.resource.data.familyId).familyName;
+      // Only the invited person answers, and only with accepted / declined.
+      allow update: if verified() && resource.data.invitedUserId == request.auth.uid
+        && changed().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'declined'];
+      allow delete: if false;
     }
 
-    // Family Budgets
-    match /familyBudgets/{budgetId} {
-      allow read, write: if isVerifiedUser();
+    // familyInviteLinks/{code}: the 12-character code is the secret. The join page reads it
+    // before the visitor signs in, so a single read by exact code is open; listing is not.
+    match /familyInviteLinks/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if verified()
+        && code.matches('[A-Za-z0-9]{12,40}')
+        && request.resource.data.keys().hasOnly(['familyId', 'familyName', 'createdBy', 'createdByName', 'active', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.active == true
+        && request.resource.data.get('createdByName', '') is string
+        && request.resource.data.get('createdByName', '').size() <= 100
+        && isMember(request.resource.data.familyId)
+        && request.resource.data.familyName == fam(request.resource.data.familyId).familyName;
+      // "Reset link": switch it off (link maker or group owner).
+      allow update: if verified()
+        && changed().hasOnly(['active'])
+        && request.resource.data.active == false
+        && (resource.data.createdBy == request.auth.uid || isFamOwner(resource.data.familyId));
+      allow delete: if false;
     }
+
+    /* ---------------------------------------------------------- family budgets */
+
+    // Document id is "<familyId>_<uid>_<month>": each member sets only their own budget.
+    match /familyBudgets/{budgetId} {
+      allow get: if verified() && (resource == null || isMember(resource.data.familyId));
+      allow list: if verified() && isMember(resource.data.familyId);
+      allow create, update: if verified()
+        && request.resource.data.userId == request.auth.uid
+        && budgetId == request.resource.data.familyId + '_' + request.auth.uid + '_' + request.resource.data.month
+        && (resource == null || resource.data.userId == request.auth.uid)
+        && request.resource.data.budget is number
+        && isMember(request.resource.data.familyId);
+      allow delete: if verified() && resource.data.userId == request.auth.uid;
+    }
+
+    // Everything else (notifyRuns, anything new) is closed to the app; the server's service
+    // account still reaches it.
   }
 }

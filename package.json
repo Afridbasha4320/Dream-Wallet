@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "i18n": "node scripts/i18n.mjs"
+    "i18n": "node scripts/i18n.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-dreampocket \"node --experimental-transform-types scripts/test-firestore-rules.mts\""
   },
   "overrides": {
     "rolldown": "1.2.1"

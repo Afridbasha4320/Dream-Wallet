@@ -1,0 +1,24 @@
+# Archive: 2026-12-06 items 6-8 + languages (moved from HANDOFF.md on 2026-12-06)
+
+## 2026-12-06 later: LIVE on main
+- Parts 1-4 (notifications 4x/day, one loader, family invites + join link, welcome tour): see `docs/archive/2026-12-06-parts-1-4.md`.
+- **Duplicate push fix** (07c7793): `src/sw.ts` shows every push itself (push listener before Firebase, stopImmediatePropagation) and replaces an identical title+body in place (same tag, silent) instead of stacking; tokens saved with `deviceId` (localStorage `dp-device-id`), older tokens of the same device deleted (`saveDeviceToken`); server sends once per device (`uniqueDevices`) and once per token per run (cross-account). Foreground pushes now show as system notifications (Firebase onMessage no longer fires).
+- **Item 7** (f462495): family form "Expense date" with Today/Yesterday + calendar (no future); bubble shows the expense date (+ "added <day>" if back-dated); month total strip, day totals, running total per bubble; chat is live (`subscribeFamilyLive`) and jumps to the new expense.
+- **Item 8 Travel Tracker** (f462495), spec `docs/specs/2026-12-06-travel-tracker.md`: `src/lib/travel.ts` (pure), `src/components/TravelTracker.tsx`. `families.travel {enabled, payerIds, enabledAt}` (owner toggles in Group info), new expenses get `travel: true`, `families/{id}/travelWeeks/{monday} {paidIds, payments[]}` written in a transaction (double confirm pays nothing; late items in a paid week = "added after payment, pending"; members can't add to a paid week, owner can). Notices: `api/family-push.ts` travel-expense (to payers) + travel-paid (each claimant, own amount); cron `travelPass` weekly summary + one reminder (3 days after Sunday); all create-once ids `travel-*`, deep link `?week=`.
+- **Item 6 late joiners** (709c7c2): `src/lib/family-history.ts`; members joining from 2026-12-06 see only expenses created after `joinedAt`; owner's "Share earlier history" switch on the member page sets `members/{uid}.historyFrom="all"`. Applied in chat/totals, member page, Reports, Dream AI.
+- Checks: `node --experimental-transform-types scripts/test-travel.mts` (51 pass). QA harness mocks (`.qa/data.ts`): travel group, `localStorage qa-payer=1` (you pay), `qa-late=1` (late joiner), `?travel=off`. Screens checked 360/390/1440, light+dark, Chrome + WebKit.
+- **Firestore rules to add (with SECURITY fix):** `families/{id}.travel` writable by owner only; `travelWeeks` read by members, write by payers only (and only adding ids); members/{uid}.historyFrom by owner only; expenses read for late joiners should check `createdAt >= joinedAt` unless historyFrom=="all" (today it is filtered in the app only).
+- Not tested with real accounts: Payment Done + pushes between two phones; first Monday cron summary (check `users/<payer>/notifications/travel-week-*`).
+
+## 2026-12-06: Languages LIVE (commit f251fb4)
+- 19 languages: en + te hi ta kn ml mr bn gu pa ur + es fr de pt(BR) ar zh ja ru id. Picker: Settings > Language, plus a pill on login/signup. Saved to localStorage `dp-language` + `users/{uid}.language` (applied after sign-in by `applyAccountLanguage`).
+- Core `src/lib/i18n.tsx`: **the English text is the key**. `t("…{name}…", vars)`, `tRich("Add <accent>Expense</accent>", {accent})`, `tk()` marks module-level strings (translate at render with `t(x)`), `tCategory()` for category names ("Home" category = key "Home (household category)"). Language files are lazy (`import.meta.glob`); `LanguageRemount` re-renders screens on change. Dates via `dateLocale()` (Latin digits); amounts stay en-IN. Noto font per script via `--font-script`.
+- RTL (ur, ar): CSS at the end of `src/styles.css` flips chevrons/arrows (not in calendar), recharts stays LTR; use `start/end` (`ms-`, `ps-`, `start-[]`) not left/right in new code.
+- **Adding/changing text:** wrap it in `t()`, run `npm run i18n` (rebuilds `src/locales/en.json`, lists missing keys per language, writes the `// <i18n-data>` blocks into `api/cron/notify.ts` + `api/family-push.ts`), add the translations to every `src/locales/<lang>.json`, then `npm run i18n -- --check` must exit 0. Rules: `docs/specs/2026-12-06-languages.md`, translator brief `docs/specs/2026-12-06-translation-brief.md`. New language = add to `LANGUAGES` in i18n.tsx + a json file.
+- Server: pushes/cron notes use each user's `users/{uid}.language`; api files stay self-contained (no relative imports). Dream AI gets `lang` and answers in it (offline fallback answers stay English).
+- By design English: PDF exports (jsPDF fonts), user data, notifications stored before the switch.
+- QA: Chrome 360 all 19 languages, WebKit dark te/ml/ur/ar; harness `vite.qa.config.ts` (port 8099), set `localStorage dp-language`.
+
+## Next
+1-3 from the first list (Firestore rules incl. `users.language` owner-only, real-phone check, Dream AI Phase 2) still open. Check languages on a real iPhone + Android (Telugu + Urdu).
+
