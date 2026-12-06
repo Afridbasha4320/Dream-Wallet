@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import { FullPageLoader } from "./Loader";
 import { useAuth, useRequireAuth } from "@/lib/auth";
 
-import { setupForegroundMessageListener } from "@/lib/notifications";
-import { subscribeToUnreadCount } from "@/lib/notificationHistory";
+import { setupForegroundMessageListener, refreshPushToken, kickNotificationSlot } from "@/lib/notifications";
+import { useUnreadCount } from "@/lib/notificationHistory";
 
 const NAV = [
   { to: "/", label: "Home", icon: LayoutDashboard },
@@ -50,7 +50,7 @@ export function AppShell({
   const queryClient = useQueryClient();
   const location = useLocation();
   
-  const [unreadCount, setUnreadCount] = useState(0);
+  const unreadCount = useUnreadCount(user?.uid);
   const { theme, setTheme } = useTheme();
   const isProfilePage = location.pathname.startsWith("/profile");
   const isBudgetPage = location.pathname.startsWith("/budget");
@@ -58,6 +58,8 @@ export function AppShell({
   const isEditProfilePage = location.pathname.startsWith("/edit-profile");
   const isReportsPage = location.pathname.startsWith("/reports");
   const isHomePage = location.pathname === "/";
+  // Notifications is a focused page with its own back-button header (no app header).
+  const isNotificationsPage = location.pathname.startsWith("/notifications");
   // Family group chat screen is full-screen (own header + composer), like a messaging app
   const isFamilyChat = /^\/family-budget\/[^/]+\/?$/.test(location.pathname);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -84,16 +86,21 @@ export function AppShell({
         if (typeof u === 'function') unsub = u;
       });
       
-      const unsubCount = subscribeToUnreadCount(user.uid, (c) => {
-        setUnreadCount(c);
-      });
-      
+      void refreshPushToken(user.uid);
+      kickNotificationSlot();
+
       return () => {
         unsub();
-        unsubCount();
       };
     }
   }, [user]);
+
+  // Installed app: unread count on the app icon (where the OS supports badges).
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    if (!nav.setAppBadge) return;
+    (unreadCount > 0 ? nav.setAppBadge(unreadCount) : nav.clearAppBadge?.())?.catch(() => {});
+  }, [unreadCount]);
 
   const showFAB = location.pathname === "/" || location.pathname === "/expenses";
   const hideBottomNav = isEditProfilePage || isReportsPage || isFamilyChat;
@@ -197,7 +204,11 @@ export function AppShell({
                 aria-label="Notifications"
               >
                 <Bell className="size-5 stroke-[2]" />
-                <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-rose-500 ring-2 ring-background" />
+                {unreadCount > 0 && (
+                  <span key={unreadCount} className="pop-in absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white/90 dark:ring-black/60">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
               <Link
                 to="/profile"
@@ -216,7 +227,7 @@ export function AppShell({
         </header>
       )}
 
-      {!isHomePage && !isBudgetPage && !isSettingsPage && !isEditProfilePage && !isReportsPage && !isFamilyChat && (
+      {!isHomePage && !isBudgetPage && !isSettingsPage && !isEditProfilePage && !isReportsPage && !isFamilyChat && !isNotificationsPage && (
         <header className="frosted sticky top-0 z-40 flex h-[60px] items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08] md:hidden">
           <div className="flex items-center gap-2.5">
             <Sheet>
@@ -341,7 +352,7 @@ export function AppShell({
       </aside>
 
       {/* Desktop: utilities on pages other than Overview (Overview has them in its hero) */}
-      {!isHomePage && !isFamilyChat && (
+      {!isHomePage && !isFamilyChat && !isNotificationsPage && (
         <div className="fixed right-8 top-5 z-50 hidden items-center gap-2 rounded-full bg-white/80 p-1.5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.3)] ring-1 ring-black/5 backdrop-blur-xl dark:bg-card/80 dark:ring-white/10 md:flex">
           <Link to="/notifications" className="relative grid size-9 place-items-center rounded-full text-foreground/80 transition-colors hover:bg-black/[0.05]" aria-label="Notifications">
             <Bell className="size-[18px]" />
@@ -377,6 +388,8 @@ export function AppShell({
             ? "px-0 pt-0 pb-28 md:px-6 md:pt-8"
             : isFamilyChat
             ? "px-0 pt-0 pb-0 md:pt-0 md:pb-0"
+            : isNotificationsPage
+            ? "px-4 pt-0 md:pt-6"
             : "px-4 pt-4 md:pt-8"
         )}
       >

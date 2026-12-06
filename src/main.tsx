@@ -23,6 +23,16 @@ declare module "@tanstack/react-router" {
   }
 }
 
+// A tapped notification asks the open app (via the service worker) to show its page.
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const msg = event.data as { type?: string; url?: string } | null;
+    if (msg?.type === "dp-navigate" && typeof msg.url === "string" && msg.url.startsWith("/")) {
+      void router.navigate({ to: msg.url });
+    }
+  });
+}
+
 const rootElement = document.getElementById("root")!;
 if (!rootElement.innerHTML) {
   const root = createRoot(rootElement);

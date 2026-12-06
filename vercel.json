@@ -3,6 +3,9 @@
     { "source": "/((?!api/).*)", "destination": "/" }
   ],
   "crons": [
-    { "path": "/api/cron/notify", "schedule": "0 4 * * *" }
+    { "path": "/api/cron/notify?run=morning", "schedule": "0 4 * * *" },
+    { "path": "/api/cron/notify?run=midday", "schedule": "0 8 * * *" },
+    { "path": "/api/cron/notify?run=evening", "schedule": "0 12 * * *" },
+    { "path": "/api/cron/notify?run=night", "schedule": "0 16 * * *" }
   ]
 }

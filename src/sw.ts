@@ -31,6 +31,47 @@ registerRoute(
   })
 );
 
+/**
+ * Notification taps open the exact page the notification is about.
+ * Registered BEFORE Firebase Messaging so it also handles the notifications the Firebase SDK
+ * shows itself (their payload sits in data.FCM_MSG) and stops the SDK's own click handler,
+ * which would open a second window instead of moving the open app to the page.
+ */
+function targetUrl(data: any): string {
+  const fcm = data?.FCM_MSG;
+  const raw: string = fcm?.data?.url || fcm?.fcmOptions?.link || data?.url || "/";
+  try {
+    const u = new URL(raw, self.location.origin);
+    return u.origin === self.location.origin ? u.pathname + u.search + u.hash : "/";
+  } catch {
+    return "/";
+  }
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.stopImmediatePropagation();
+  event.notification.close();
+  const path = targetUrl(event.notification.data);
+  const absolute = new URL(path, self.location.origin).href;
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const app = windows.find((c) => new URL(c.url).origin === self.location.origin) as WindowClient | undefined;
+      if (app) {
+        // The open app moves to the page with its own router (no reload, no splash).
+        app.postMessage({ type: 'dp-navigate', url: path });
+        try {
+          return await app.focus();
+        } catch {
+          return undefined;
+        }
+      }
+      return self.clients.openWindow ? self.clients.openWindow(absolute) : undefined;
+    })(),
+  );
+});
+
 // Firebase Configuration (we can safely use import.meta.env here since Vite processes this file)
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_WEB_API_KEY,
@@ -47,41 +88,19 @@ if (firebaseConfig.apiKey) {
   const messaging = getMessaging(app);
 
   onBackgroundMessage(messaging, (payload) => {
-    console.log('[sw.ts] Received background message ', payload);
-    
-    const notificationTitle = payload.notification?.title || 'Expense Manager';
-    const notificationOptions = {
-      body: payload.notification?.body,
+    // Messages with a "notification" part are shown by the Firebase SDK itself (icon, badge,
+    // image from webpush.notification). Showing it here too would make a duplicate.
+    if (payload.notification) return;
+    const d = payload.data ?? {};
+    if (!d.title) return;
+    return self.registration.showNotification(d.title, {
+      body: d.body,
       icon: '/pwa-192x192.png',
-      data: {
-        url: payload.data?.url || '/',
-        ...payload.data
-      }
-    };
-
-    self.registration.showNotification(notificationTitle, notificationOptions);
+      badge: '/notif/badge.png',
+      // image is supported by Chrome/Android; the TS lib type lacks it
+      ...(d.image ? { image: d.image } : {}),
+      tag: d.tag || undefined,
+      data: { url: d.url || '/', ...d },
+    } as NotificationOptions);
   });
 }
-
-// Handle Notification Clicks
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  
-  const urlToOpen = event.notification.data?.url || '/';
-
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window' }).then((windowClients) => {
-      // Check if there is already a window/tab open with the target URL
-      for (let i = 0; i < windowClients.length; i++) {
-        const client = windowClients[i];
-        if (client.url.includes(urlToOpen) && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      // If not, open a new window/tab
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(urlToOpen);
-      }
-    })
-  );
-});

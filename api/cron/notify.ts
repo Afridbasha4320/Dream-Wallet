@@ -13,6 +13,9 @@
  * (budget | report | insight | tip) so the Notifications page filters work.
  * Dead FCM tokens are deleted.
  *
+ * Triggers (any of them; each slot still runs once, see claimSlot): four daily Vercel crons
+ * (vercel.json, Hobby fires within the hour), the GitHub Actions schedule, and the app itself
+ * (AppShell pings once per slot per device when the slot is due).
  * Auth: Vercel cron sends "Authorization: Bearer <CRON_SECRET>".
  * Test: GET /api/cron/notify?test=<uid>  (same header) sends one test push to that user only.
  *
@@ -198,23 +201,57 @@ export class Firestore {
 
 /* --------------------------------------------------------------- FCM */
 
+const APP_URL = (process.env.APP_URL || "https://dream-pocket.vercel.app").replace(/\/$/, "");
+
+/** Big picture shown under the text on Android/desktop (iOS shows text only). */
+const IMAGES: Record<Category, string> = {
+  budget: "/notif/budget.jpg",
+  report: "/notif/report.jpg",
+  insight: "/notif/insight.jpg",
+  tip: "/notif/tip.jpg",
+};
+
+/** FCM message for one device. Exported for tests. */
+export function pushMessage(fcm: string, n: Note & { image?: string }) {
+  const link = APP_URL + (n.route.startsWith("/") ? n.route : "/");
+  const image = n.image ?? (APP_URL + (IMAGES[n.category as Category] ?? IMAGES.tip));
+  return {
+    message: {
+      token: fcm,
+      notification: { title: n.title, body: n.body },
+      // url stays relative for the in-app router; stored=1 means the server already saved it to the inbox.
+      data: { url: n.route, category: n.category, stored: "1" },
+      webpush: {
+        headers: { Urgency: "high", TTL: "86400" },
+        notification: {
+          icon: APP_URL + "/pwa-192x192.png",
+          badge: APP_URL + "/notif/badge.png",
+          image,
+          tag: `dp-${n.category}`,
+          renotify: true,
+          timestamp: Date.now(),
+        },
+        // FCM v1 accepts only absolute HTTPS links here.
+        fcm_options: { link },
+      },
+    },
+  };
+}
+
+/** A token FCM says is gone for good (any other error keeps the token). */
+export const isDeadToken = (status: number, txt: string) =>
+  status === 404 || /UNREGISTERED|not a valid FCM registration token|registration-token-not-registered/i.test(txt);
+
 /** Returns false when the token is dead and should be removed. */
 async function sendPush(project: string, token: string, fcm: string, n: Note): Promise<boolean> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      message: {
-        token: fcm,
-        notification: { title: n.title, body: n.body },
-        data: { url: n.route, category: n.category },
-        webpush: { fcm_options: { link: n.route }, notification: { icon: "/apple-touch-icon.png" } },
-      },
-    }),
+    body: JSON.stringify(pushMessage(fcm, n)),
   });
   if (res.ok) return true;
   const txt = await res.text();
-  if (res.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(txt)) return false;
+  if (isDeadToken(res.status, txt)) return false;
   throw new Error(`FCM ${res.status}: ${txt}`);
 }
 
@@ -256,7 +293,7 @@ const ONBOARDING: { key: string; done: (c: Ctx) => boolean; note: Note }[] = [
     key: "set_budget",
     done: (c) => c.hasBudget,
     note: {
-      title: "Set your monthly budget",
+      title: "🎯 Set your monthly budget",
       body: "Pick a monthly limit and we'll warn you at 80% and 100%, before money runs out.",
       category: "tip",
       route: "/budget",
@@ -266,7 +303,7 @@ const ONBOARDING: { key: string; done: (c: Ctx) => boolean; note: Note }[] = [
     key: "daily_habit",
     done: (c) => c.everCount >= 5,
     note: {
-      title: "Make it a daily habit",
+      title: "✍️ Make it a daily habit",
       body: "Add each spend the same day. After a week you'll see exactly where your money goes.",
       category: "tip",
       route: "/add-expense",
@@ -276,7 +313,7 @@ const ONBOARDING: { key: string; done: (c: Ctx) => boolean; note: Note }[] = [
     key: "see_reports",
     done: () => false,
     note: {
-      title: "Your first report is ready",
+      title: "📊 Your first report is ready",
       body: "Open Reports to see your spending by category and day.",
       category: "report",
       route: "/reports",
@@ -286,7 +323,7 @@ const ONBOARDING: { key: string; done: (c: Ctx) => boolean; note: Note }[] = [
     key: "family",
     done: () => false,
     note: {
-      title: "Track together with family",
+      title: "👨‍👩‍👧 Track together with family",
       body: "Create a family group to share a budget and see everyone's spending in one place.",
       category: "tip",
       route: "/family-budget",
@@ -326,7 +363,7 @@ export async function notesFor(
     const sentKey = `budget_${month}`;
     if (level && Number(state[sentKey] ?? 0) < level) {
       notes.push({
-        title: level === 100 ? "Budget used up" : "80% of your budget used",
+        title: level === 100 ? "🚨 Budget used up" : "⚠️ 80% of your budget used",
         body: `You've spent ${inr(spent)} of ${inr(Number(budget!.budget))} this month (${Math.round(pct)}%).`,
         category: "budget",
         route: "/budget",
@@ -346,7 +383,7 @@ export async function notesFor(
       const total = sum(daily.filter((e) => e.date.startsWith(lastMonth)));
       if (total > 0) {
         notes.push({
-          title: "Your monthly summary is ready",
+          title: "📅 Your monthly summary is ready",
           body: `You spent ${inr(total)} last month. Open Reports to see where it went.`,
           category: "report",
           route: "/reports",
@@ -360,7 +397,7 @@ export async function notesFor(
         const diff = before > 0 ? Math.round(((week - before) / before) * 100) : 0;
         const cmp = before > 0 ? ` That's ${Math.abs(diff)}% ${diff <= 0 ? "lower" : "higher"} than the week before.` : "";
         notes.push({
-          title: "Your weekly summary",
+          title: "📈 Your weekly summary",
           body: `You spent ${inr(week)} in the last 7 days.${cmp}`,
           category: "insight",
           route: "/reports",
@@ -369,7 +406,7 @@ export async function notesFor(
       state.weekly = ymd;
     } else if (want("tips")) {
       const n = Math.floor(Date.parse(ymd) / 86400000);
-      notes.push({ title: "Daily money tip", body: TIPS[n % TIPS.length], category: "tip", route: "/" });
+      notes.push({ title: "💡 Daily money tip", body: TIPS[n % TIPS.length], category: "tip", route: "/" });
     }
   }
 
@@ -397,10 +434,10 @@ export async function notesFor(
               ? ` That's ${inr(lastSoFar - spent)} less than this time last month. Nice.`
               : ` That's ${inr(spent - lastSoFar)} more than this time last month.`
             : "";
-      notes.push({ title: "Month so far", body: `You've spent ${inr(spent)} this month.${cmp}`, category: "insight", route: "/reports" });
+      notes.push({ title: "💰 Month so far", body: `You've spent ${inr(spent)} this month.${cmp}`, category: "insight", route: "/reports" });
     } else if (lastMonthDaily.length) {
       notes.push({
-        title: "New month, fresh start",
+        title: "🌱 New month, fresh start",
         body: `Last month you spent ${inr(sum(lastMonthDaily))}. Add this month's expenses to see how you compare.`,
         category: "insight",
         route: "/add-expense",
@@ -408,7 +445,7 @@ export async function notesFor(
     } else if (everything.length) {
       const top = topCategory(everything.filter((e) => !e.isBudgetExpense));
       notes.push({
-        title: "Pick up where you left off",
+        title: "👋 Pick up where you left off",
         body: top
           ? `Your biggest spend so far is ${top.cat} (${top.share}% of everything you've logged). Add this month's expenses to keep it in check.`
           : "Add this month's expenses to see where your money goes.",
@@ -417,7 +454,7 @@ export async function notesFor(
       });
     } else {
       notes.push({
-        title: "Your money, in one place",
+        title: "✨ Your money, in one place",
         body: "Add one expense today and DreamPocket starts showing where your money goes.",
         category: "tip",
         route: "/add-expense",
@@ -431,14 +468,14 @@ export async function notesFor(
     const lastTop = !top && lastMonthDaily.length >= 3 ? topCategory(lastMonthDaily) : null;
     if (top) {
       notes.push({
-        title: `Top spend this month: ${top.cat}`,
+        title: `🔥 Top spend this month: ${top.cat}`,
         body: `${inr(top.amt)} so far, ${top.share}% of everything you spent this month.`,
         category: "insight",
         route: "/reports",
       });
     } else if (idleDays >= 3) {
       notes.push({
-        title: `${idleDays} days since your last entry`,
+        title: `⏰ ${idleDays} days since your last entry`,
         body:
           idleDays <= 7
             ? "Catch up now: add the expenses from the last few days while you still remember them."
@@ -448,11 +485,15 @@ export async function notesFor(
       });
     } else if (lastTop) {
       notes.push({
-        title: `Last month's biggest spend: ${lastTop.cat}`,
+        title: `👀 Last month's biggest spend: ${lastTop.cat}`,
         body: `${inr(lastTop.amt)}, ${lastTop.share}% of last month. Keep an eye on it this month.`,
         category: "insight",
         route: "/reports",
       });
+    } else {
+      // Active but too few entries for a pattern yet: still one useful nudge, so every user gets 3+ a day.
+      const n = Math.floor(Date.parse(ymd) / 86400000) + 3;
+      notes.push({ title: "💡 Evening money tip", body: TIPS[n % TIPS.length], category: "tip", route: "/add-expense" });
     }
   }
 
@@ -461,13 +502,13 @@ export async function notesFor(
     notes.push(
       today.length
         ? {
-            title: "Today's spending",
+            title: "🧾 Today's spending",
             body: `${today.length} ${today.length === 1 ? "expense" : "expenses"} today, ${inr(sum(today))} in total. Anything else to add?`,
             category: "insight",
             route: "/expenses",
           }
         : {
-            title: "Did you spend anything today?",
+            title: "🌙 Did you spend anything today?",
             body: "Add today's expenses now, before you forget them.",
             category: "tip",
             route: "/add-expense",

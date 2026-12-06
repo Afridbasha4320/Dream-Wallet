@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
+import { useUnreadCount } from "@/lib/notificationHistory";
 import { fetchExpenses, fetchIncomes, saveIncome, removeIncome } from "@/lib/data";
 import {
   AlertDialog,
@@ -208,6 +209,7 @@ function getCategoryIconAndStyle(category: string, title?: string) {
 
 function Index() {
   const { user, profile } = useAuth();
+  const unreadCount = useUnreadCount(user?.uid);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const name = profile?.username?.split(" ")[0] || "User";
@@ -868,8 +870,13 @@ function Index() {
               <Link to="/expenses" aria-label="Search transactions" className="grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
                 <Search className="size-[21px]" />
               </Link>
-              <Link to="/notifications" aria-label="Notifications" className="grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
+              <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
                 <Bell className="size-[21px]" />
+                {unreadCount > 0 && (
+                  <span key={unreadCount} className="pop-in absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white/80">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </Link>
               <Link to="/profile" aria-label="Profile" className="ml-2 rounded-full ring-2 ring-white/70 transition-transform hover:scale-105">
                 <Avatar photoURL={profile?.photoURL} name={profile?.username || "User"} size={46} />
