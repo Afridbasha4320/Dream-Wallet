@@ -1097,5 +1097,10 @@
   "This group was deleted.": "Эта группа удалена.",
   "Day total": "Итого за день",
   "🗑️ Group deleted": "🗑️ Группа удалена",
-  "{name} deleted the group {family}.": "{name} удалил(а) группу {family}."
+  "{name} deleted the group {family}.": "{name} удалил(а) группу {family}.",
+  "This expense is already paid in Travel Tracker, so it can't be deleted.": "Этот расход уже оплачен в трекере поездок, поэтому его нельзя удалить.",
+  "Expense deleted": "Расход удалён",
+  "Couldn't delete this expense. Check your internet and try again.": "Не удалось удалить расход. Проверьте интернет и попробуйте ещё раз.",
+  "Delete this expense?": "Удалить этот расход?",
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} будет удалён для всех в группе. Это действие нельзя отменить."
 }

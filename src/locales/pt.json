@@ -1097,5 +1097,10 @@
   "This group was deleted.": "Este grupo foi excluído.",
   "Day total": "Total do dia",
   "🗑️ Group deleted": "🗑️ Grupo excluído",
-  "{name} deleted the group {family}.": "{name} excluiu o grupo {family}."
+  "{name} deleted the group {family}.": "{name} excluiu o grupo {family}.",
+  "This expense is already paid in Travel Tracker, so it can't be deleted.": "Esta despesa já foi paga no Controle de viagens, por isso não pode ser excluída.",
+  "Expense deleted": "Despesa excluída",
+  "Couldn't delete this expense. Check your internet and try again.": "Não foi possível excluir esta despesa. Verifique sua internet e tente de novo.",
+  "Delete this expense?": "Excluir esta despesa?",
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} será removido para todos do grupo. Não é possível desfazer."
 }

@@ -1097,5 +1097,10 @@
   "This group was deleted.": "இந்தக் குழு நீக்கப்பட்டது.",
   "Day total": "நாள் மொத்தம்",
   "🗑️ Group deleted": "🗑️ குழு நீக்கப்பட்டது",
-  "{name} deleted the group {family}.": "{name} {family} குழுவை நீக்கினார்."
+  "{name} deleted the group {family}.": "{name} {family} குழுவை நீக்கினார்.",
+  "This expense is already paid in Travel Tracker, so it can't be deleted.": "இந்தச் செலவு பயண டிராக்கரில் ஏற்கனவே செலுத்தப்பட்டதால் நீக்க முடியாது.",
+  "Expense deleted": "செலவு நீக்கப்பட்டது",
+  "Couldn't delete this expense. Check your internet and try again.": "இந்தச் செலவை நீக்க முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.",
+  "Delete this expense?": "இந்தச் செலவை நீக்கவா?",
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} குழுவில் அனைவருக்கும் நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது."
 }

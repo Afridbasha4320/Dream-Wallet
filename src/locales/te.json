@@ -1097,5 +1097,10 @@
   "This group was deleted.": "ఈ గ్రూప్ డిలీట్ అయింది.",
   "Day total": "రోజు మొత్తం",
   "🗑️ Group deleted": "🗑️ గ్రూప్ డిలీట్ అయింది",
-  "{name} deleted the group {family}.": "{name} {family} గ్రూప్‌ని డిలీట్ చేశారు."
+  "{name} deleted the group {family}.": "{name} {family} గ్రూప్‌ని డిలీట్ చేశారు.",
+  "This expense is already paid in Travel Tracker, so it can't be deleted.": "ఈ ఖర్చు ట్రావెల్ ట్రాకర్‌లో ఇప్పటికే చెల్లించారు, కాబట్టి డిలీట్ చేయలేరు.",
+  "Expense deleted": "ఖర్చు డిలీట్ అయింది",
+  "Couldn't delete this expense. Check your internet and try again.": "ఈ ఖర్చు డిలీట్ కాలేదు. ఇంటర్నెట్ చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "Delete this expense?": "ఈ ఖర్చు డిలీట్ చేయాలా?",
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} గ్రూప్‌లో అందరికీ తీసేయబడుతుంది. దీన్ని తిరిగి తీసుకురాలేరు."
 }

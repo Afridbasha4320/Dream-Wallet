@@ -1097,5 +1097,10 @@
   "This group was deleted.": "Grup ini sudah dihapus.",
   "Day total": "Total hari ini",
   "🗑️ Group deleted": "🗑️ Grup dihapus",
-  "{name} deleted the group {family}.": "{name} menghapus grup {family}."
+  "{name} deleted the group {family}.": "{name} menghapus grup {family}.",
+  "This expense is already paid in Travel Tracker, so it can't be deleted.": "Pengeluaran ini sudah dibayar di Pelacak Perjalanan, jadi tidak bisa dihapus.",
+  "Expense deleted": "Pengeluaran dihapus",
+  "Couldn't delete this expense. Check your internet and try again.": "Pengeluaran ini tidak bisa dihapus. Periksa internet Anda lalu coba lagi.",
+  "Delete this expense?": "Hapus pengeluaran ini?",
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} akan dihapus untuk semua anggota grup. Tindakan ini tidak bisa dibatalkan."
 }

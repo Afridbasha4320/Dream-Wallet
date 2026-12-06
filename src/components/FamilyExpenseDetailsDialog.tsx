@@ -1,23 +1,108 @@
+import { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatDisplayDate, formatINR, categoryMeta } from "@/lib/expense-utils";
-import { Download, Receipt } from "lucide-react";
+import { Download, Loader2, Receipt, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import type { FamilyExpense } from "@/lib/expense-utils";
+import { removeFamilyExpense } from "@/lib/data";
 import { t, tCategory } from "@/lib/i18n";
 
 interface FamilyExpenseDetailsDialogProps {
   expense: FamilyExpense;
   username: string;
   children: React.ReactNode;
+  /** Group whose expense this is (needed to delete it). */
+  familyId?: string;
+  /** The viewer added it or owns the group: long press (or right-click) offers Delete. */
+  canDelete?: boolean;
+  /** Already paid in Travel Tracker: kept, so the payment record stays right. */
+  locked?: boolean;
 }
 
-export function FamilyExpenseDetailsDialog({ expense, username, children }: FamilyExpenseDetailsDialogProps) {
+const LONG_PRESS_MS = 500;
+
+/**
+ * Tap a bubble: details. Long press (phone) or right-click (computer): delete, WhatsApp style,
+ * after a confirmation. Everyone in the group sees it disappear at once (live listener).
+ */
+export function FamilyExpenseDetailsDialog({ expense, username, children, familyId, canDelete, locked }: FamilyExpenseDetailsDialogProps) {
   const meta = categoryMeta(expense.category);
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const timer = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const pressed = useRef(false); // the long press fired: the click that follows must not open details
+
+  const deletable = Boolean(canDelete && familyId);
+  const clear = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const longPress = () => {
+    pressed.current = true;
+    clear();
+    if (locked) {
+      toast(t("This expense is already paid in Travel Tracker, so it can't be deleted."));
+      return;
+    }
+    navigator.vibrate?.(12);
+    setAskDelete(true);
+  };
+  const onPointerDown = (e: React.PointerEvent) => {
+    pressed.current = false;
+    if (!deletable || (e.pointerType === "mouse" && e.button !== 0)) return;
+    start.current = { x: e.clientX, y: e.clientY };
+    clear();
+    timer.current = window.setTimeout(longPress, LONG_PRESS_MS);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!timer.current || !start.current) return;
+    if (Math.abs(e.clientX - start.current.x) > 10 || Math.abs(e.clientY - start.current.y) > 10) clear(); // scrolling
+  };
+  const onClick = () => {
+    if (pressed.current) {
+      pressed.current = false;
+      return;
+    }
+    setOpen(true);
+  };
+  const onContextMenu = (e: React.MouseEvent) => {
+    if (!deletable) return;
+    e.preventDefault(); // phones fire this on long press too; the timer already handled it
+    if (!pressed.current) longPress();
+  };
+
+  const remove = async () => {
+    if (!familyId) return;
+    setDeleting(true);
+    try {
+      await removeFamilyExpense(familyId, expense.id);
+      qc.invalidateQueries({ queryKey: ["familyExpenses", familyId] }); // member page and reports refresh too
+      setAskDelete(false);
+      toast.success(t("Expense deleted"));
+    } catch {
+      toast.error(t("Couldn't delete this expense. Check your internet and try again."));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const handleDownload = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -27,12 +112,56 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
   };
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <div className="group cursor-pointer rounded-xl transition-colors duration-200 hover:bg-secondary/60 active:bg-secondary">
-          {children}
-        </div>
-      </DialogTrigger>
+    <>
+    <div
+      role="button"
+      tabIndex={0}
+      aria-haspopup="dialog"
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          setOpen(true);
+        }
+        if (deletable && (e.key === "Delete" || e.key === "Backspace")) {
+          e.preventDefault();
+          longPress();
+        }
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={clear}
+      onPointerCancel={clear}
+      onPointerLeave={clear}
+      onContextMenu={onContextMenu}
+      style={{ WebkitTouchCallout: "none" }}
+      className="group cursor-pointer select-none rounded-xl transition-colors duration-200 hover:bg-secondary/60 active:bg-secondary"
+    >
+      {children}
+    </div>
+    <AlertDialog open={askDelete} onOpenChange={(v) => !deleting && setAskDelete(v)}>
+      <AlertDialogContent className="rounded-[24px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("Delete this expense?")}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("{amount} · {title} will be removed for everyone in the group. This can't be undone.", { amount: formatINR(expense.amount), title: expense.title })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={deleting}>{t("Cancel")}</AlertDialogCancel>
+          <button
+            type="button"
+            onClick={() => void remove()}
+            disabled={deleting}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-destructive px-4 text-sm font-semibold text-white transition-opacity disabled:opacity-70"
+          >
+            {deleting ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+            {deleting ? t("Deleting…") : t("Delete")}
+          </button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[92vh] gap-0 overflow-x-hidden overflow-y-auto rounded-[1.75rem] border-0 bg-background p-0 sm:max-w-[400px] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none md:max-w-[500px] md:rounded-[28px]">
         {/* Light receipt header — the amount is the hero */}
         <div className="hero-card !rounded-none px-6 pt-6 pb-7 !shadow-none md:px-10 md:pt-10 md:pb-12">
@@ -104,5 +233,6 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

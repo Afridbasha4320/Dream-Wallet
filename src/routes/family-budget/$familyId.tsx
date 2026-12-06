@@ -141,6 +141,8 @@ function FamilyDetailsRoute() {
   const travel = family?.travel;
   const travelOn = isTravelOn(travel);
   const weeks = travelOn ? buildWeeks(expenses, weekDocs, todayISO()) : [];
+  // Expenses already paid in Travel Tracker can't be deleted (the payment record lists them)
+  const travelPaidIds = new Set(Object.values(weekDocs).flatMap((w) => w.paidIds ?? []));
   const weekById = new Map(weeks.map((w) => [w.id, w]));
   const canPay = isPayer(travel, user?.uid);
   const thisWeek = weekById.get(weekStart(todayISO()));
@@ -650,7 +652,13 @@ function FamilyDetailsRoute() {
                         </span>
                       )}
                       <div className="max-w-[88%] sm:max-w-[400px]">
-                        <FamilyExpenseDetailsDialog expense={exp} username={who}>
+                        <FamilyExpenseDetailsDialog
+                          expense={exp}
+                          username={who}
+                          familyId={familyId}
+                          canDelete={mine || isOwner}
+                          locked={travelPaidIds.has(exp.id)}
+                        >
                           <div
                             className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale,box-shadow] duration-500 active:scale-[0.98] ${
                               justAdded === exp.id ? "ring-2 ring-[#0a8a5f] ring-offset-2 ring-offset-[#eef0f4] dark:ring-offset-[#0b0b0d]" : ""

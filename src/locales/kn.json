@@ -1097,5 +1097,10 @@
   "This group was deleted.": "ಈ ಗುಂಪನ್ನು ಅಳಿಸಲಾಗಿದೆ.",
   "Day total": "ದಿನದ ಒಟ್ಟು",
   "🗑️ Group deleted": "🗑️ ಗುಂಪು ಅಳಿಸಲಾಗಿದೆ",
-  "{name} deleted the group {family}.": "{name} ಅವರು {family} ಗುಂಪನ್ನು ಅಳಿಸಿದ್ದಾರೆ."
+  "{name} deleted the group {family}.": "{name} ಅವರು {family} ಗುಂಪನ್ನು ಅಳಿಸಿದ್ದಾರೆ.",
+  "This expense is already paid in Travel Tracker, so it can't be deleted.": "ಈ ಖರ್ಚು ಪ್ರಯಾಣ ಟ್ರ್ಯಾಕರ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಪಾವತಿಯಾಗಿದೆ, ಆದ್ದರಿಂದ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ.",
+  "Expense deleted": "ಖರ್ಚು ಅಳಿಸಲಾಗಿದೆ",
+  "Couldn't delete this expense. Check your internet and try again.": "ಈ ಖರ್ಚನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Delete this expense?": "ಈ ಖರ್ಚನ್ನು ಅಳಿಸಬೇಕೆ?",
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} ಗುಂಪಿನ ಎಲ್ಲರಿಗೂ ತೆಗೆದುಹಾಕಲ್ಪಡುತ್ತದೆ. ಇದನ್ನು ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ."
 }
