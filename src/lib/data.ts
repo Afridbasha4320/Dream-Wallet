@@ -1,5 +1,7 @@
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -14,7 +16,7 @@ import {
   where,
 } from "firebase/firestore";
 
-import { firebaseDb } from "./firebase";
+import { firebaseAuth, firebaseDb } from "./firebase";
 import type { Budget, Income, Expense, Family, FamilyMember, FamilyBudget, FamilyExpense, FamilyInvitation } from "./expense-utils";
 
 /* ---------------------------------- users --------------------------------- */
@@ -253,7 +255,7 @@ export async function createFamilyInvitation(familyId: string, familyName: strin
     });
   }
 
-  await addDoc(collection(firebaseDb(), "familyInvitations"), {
+  const invRef = await addDoc(collection(firebaseDb(), "familyInvitations"), {
     familyId,
     familyName,
     invitedUserId,
@@ -263,15 +265,156 @@ export async function createFamilyInvitation(familyId: string, familyName: strin
   });
 
   try {
+    const inviter = await fetchUserDoc(invitedBy);
+    const inviterName = (inviter?.["username"] as string) || "Someone";
     const { addNotificationHistory } = await import("./notificationHistory");
+    // Shows in the invitee's Notifications with Accept / Decline (see the notifications page).
     await addNotificationHistory(invitedUserId, {
-      title: "Family Invitation",
-      body: `You have been invited to join the ${familyName} family.`,
+      title: "Family invitation",
+      body: `${inviterName} invited you to join the ${familyName} family.`,
       type: "family",
       read: false,
-      createdAt: new Date().toISOString()
+      route: "/family-budget?invites=1",
+      data: { category: "family", kind: "family-invite", invitationId: invRef.id, familyId, familyName, inviterName },
+      createdAt: new Date().toISOString(),
     });
-  } catch(e) {}
+  } catch (e) {
+    console.warn("invite notification not saved", e);
+  }
+  void sendFamilyPush({ type: "invite", invitationId: invRef.id });
+}
+
+/** Asks the server to push a family event to the other person's phone. Best effort. */
+export async function sendFamilyPush(body: { type: "invite"; invitationId: string } | { type: "joined"; familyId: string }) {
+  try {
+    const token = await firebaseAuth().currentUser?.getIdToken();
+    if (!token) return;
+    await fetch("/api/family-push", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      keepalive: true,
+    });
+  } catch {
+    /* the in-app notification is already saved */
+  }
+}
+
+/** Live status of one invitation (pending / accepted / declined), or null when it is gone. */
+export async function fetchInvitationStatus(invitationId: string): Promise<FamilyInvitation["status"] | null> {
+  const snap = await getDoc(doc(firebaseDb(), "familyInvitations", invitationId));
+  return snap.exists() ? ((snap.data()["status"] as FamilyInvitation["status"]) ?? null) : null;
+}
+
+/* ------------------------------ family join links ------------------------------ */
+// familyInviteLinks/{code}: { familyId, familyName, createdBy, createdByName, active, createdAt }.
+// One active link per family (families/{id}.inviteCode). Resetting turns the old link off.
+
+export type FamilyInviteLink = {
+  code: string;
+  familyId: string;
+  familyName: string;
+  createdBy: string;
+  createdByName?: string;
+  active: boolean;
+};
+
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+function newInviteCode() {
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return Array.from(bytes, (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
+}
+
+export const inviteLinkUrl = (code: string) =>
+  `${typeof window !== "undefined" ? window.location.origin : "https://dream-pocket.vercel.app"}/join/${code}`;
+
+export async function fetchInviteLink(code: string): Promise<FamilyInviteLink | null> {
+  const snap = await getDoc(doc(firebaseDb(), "familyInviteLinks", code));
+  return snap.exists() ? ({ code: snap.id, ...(snap.data() as Omit<FamilyInviteLink, "code">) } as FamilyInviteLink) : null;
+}
+
+async function createInviteLink(familyId: string, familyName: string, uid: string) {
+  const code = newInviteCode();
+  const me = await fetchUserDoc(uid);
+  await setDoc(doc(firebaseDb(), "familyInviteLinks", code), {
+    familyId,
+    familyName,
+    createdBy: uid,
+    createdByName: (me?.["username"] as string) || "",
+    active: true,
+    createdAt: serverTimestamp(),
+  });
+  await updateDoc(doc(firebaseDb(), "families", familyId), { inviteCode: code, updatedAt: serverTimestamp() });
+  return code;
+}
+
+/** The family's current join link code (made on first use). */
+export async function getOrCreateInviteLink(familyId: string, uid: string): Promise<string> {
+  const fam = await fetchFamilyById(familyId);
+  if (!fam) throw new Error("Family not found");
+  const current = (fam as Family & { inviteCode?: string }).inviteCode;
+  if (current) {
+    const link = await fetchInviteLink(current);
+    if (link?.active) return current;
+  }
+  return createInviteLink(familyId, fam.familyName, uid);
+}
+
+/** Turns the old link off and makes a new one (like WhatsApp "Reset link"). */
+export async function resetInviteLink(familyId: string, uid: string): Promise<string> {
+  const fam = await fetchFamilyById(familyId);
+  if (!fam) throw new Error("Family not found");
+  const current = (fam as Family & { inviteCode?: string }).inviteCode;
+  if (current) await updateDoc(doc(firebaseDb(), "familyInviteLinks", current), { active: false }).catch(() => {});
+  return createInviteLink(familyId, fam.familyName, uid);
+}
+
+/** Joins the family behind a link. Returns the family id (also when already a member). */
+export async function joinFamilyByLink(code: string, uid: string): Promise<string> {
+  const link = await fetchInviteLink(code);
+  if (!link || !link.active) throw new Error("This invite link is no longer valid. Ask for a new one.");
+  const fam = await fetchFamilyById(link.familyId);
+  if (!fam) throw new Error("This family no longer exists.");
+  if (fam.memberIds.includes(uid)) return fam.id;
+
+  await updateDoc(doc(firebaseDb(), "families", fam.id), {
+    memberIds: arrayUnion(uid),
+    pendingMemberIds: arrayRemove(uid),
+    updatedAt: serverTimestamp(),
+  });
+  await setDoc(doc(firebaseDb(), `families/${fam.id}/members`, uid), {
+    userId: uid,
+    role: "member",
+    status: "active",
+    joinedAt: serverTimestamp(),
+    joinedVia: "link",
+  });
+  // Any invitation still waiting for this family is now answered.
+  const pending = await getDocs(
+    query(collection(firebaseDb(), "familyInvitations"), where("invitedUserId", "==", uid), where("status", "==", "pending")),
+  );
+  await Promise.all(
+    pending.docs.filter((d) => d.data()["familyId"] === fam.id).map((d) => updateDoc(d.ref, { status: "accepted" })),
+  );
+
+  try {
+    const me = await fetchUserDoc(uid);
+    const name = (me?.["username"] as string) || "Someone";
+    const { addNotificationHistory } = await import("./notificationHistory");
+    await addNotificationHistory(fam.ownerId, {
+      title: "New family member",
+      body: `${name} joined ${fam.familyName} with your invite link.`,
+      type: "family",
+      read: false,
+      route: `/family-budget/${fam.id}`,
+      data: { category: "family", kind: "family-joined", familyId: fam.id },
+      createdAt: new Date().toISOString(),
+    });
+  } catch {
+    /* joining worked; the owner's note is a bonus */
+  }
+  void sendFamilyPush({ type: "joined", familyId: fam.id });
+  return fam.id;
 }
 
 export async function acceptInvitation(familyId: string, userId: string, invitationId?: string) {
@@ -310,10 +453,12 @@ export async function acceptInvitation(familyId: string, userId: string, invitat
           const userName = userDoc?.username || "A user";
           const familyName = fam.data()?.["familyName"] || "the family";
           await addNotificationHistory(invitedBy, {
-            title: "Invitation Accepted",
+            title: "Invitation accepted",
             body: `${userName} has accepted your invitation to join ${familyName}.`,
             type: "family",
             read: false,
+            route: `/family-budget/${familyId}`,
+            data: { category: "family", kind: "family-joined", familyId },
             createdAt: new Date().toISOString()
           });
         } catch(e) {}

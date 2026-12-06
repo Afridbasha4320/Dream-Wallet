@@ -128,6 +128,8 @@ export async function setupForegroundMessageListener(uid?: string) {
     const title = payload.notification?.title || "New Notification";
     const body = payload.notification?.body || "";
     const url = payload.data?.url || "";
+    // The server already saved its own notifications to the inbox (data.stored = "1").
+    const alreadyStored = payload.data?.stored === "1";
     
     toast(title, {
       description: body,
@@ -139,7 +141,7 @@ export async function setupForegroundMessageListener(uid?: string) {
       } : undefined
     });
 
-    if (uid) {
+    if (uid && !alreadyStored) {
       const { addNotificationHistory } = await import("./notificationHistory");
       await addNotificationHistory(uid, {
         title,
@@ -152,4 +154,80 @@ export async function setupForegroundMessageListener(uid?: string) {
       });
     }
   });
+}
+
+/* ---------------------------------------------------------- push status */
+
+export type PushStatus = "unsupported" | "ios-install" | "default" | "granted" | "denied";
+
+const isIOS = () =>
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+
+export const isStandalone = () =>
+  typeof window !== "undefined" &&
+  (window.matchMedia?.("(display-mode: standalone)").matches || (navigator as any).standalone === true);
+
+/** What the "Allow notifications" step can do on this device. */
+export function pushStatus(): PushStatus {
+  if (typeof window === "undefined") return "unsupported";
+  // iPhone/iPad: web push works only in the app added to the Home Screen (iOS 16.4+).
+  if (isIOS() && !isStandalone()) return "ios-install";
+  if (!("Notification" in window) || !("serviceWorker" in navigator)) return "unsupported";
+  return Notification.permission as PushStatus;
+}
+
+/**
+ * Keeps this device's push token saved while permission is granted (tokens rotate; the
+ * cron only reaches saved tokens). Silent, at most once a day per device.
+ */
+export async function refreshPushToken(uid: string) {
+  try {
+    if (pushStatus() !== "granted") return;
+    const key = `dp-push-token-${uid}`;
+    const today = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem(key) === today) return;
+    const messaging = await firebaseMessaging();
+    const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+    if (!messaging || !vapidKey) return;
+    const registration = await navigator.serviceWorker.ready;
+    const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
+    if (!token) return;
+    await setDoc(
+      doc(firebaseDb(), `users/${uid}/fcmTokens`, token),
+      {
+        token,
+        devicePlatform: navigator.platform,
+        userAgent: navigator.userAgent,
+        updatedAt: new Date().toISOString(),
+      },
+      { merge: true },
+    );
+    localStorage.setItem(key, today);
+  } catch (e) {
+    console.warn("push token refresh skipped", e);
+  }
+}
+
+/** India-time slot that is due now (same hours as api/cron/notify.ts). */
+function dueSlot(): string | null {
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const h = d.getUTCHours();
+  const slot = h >= 21 ? "night" : h >= 17 ? "evening" : h >= 13 ? "midday" : h >= 9 ? "morning" : null;
+  return slot ? `${d.toISOString().slice(0, 10)}_${slot}` : null;
+}
+
+/**
+ * Backup trigger for the day's notification slots: the first app open after a slot is due
+ * starts it (the server runs each slot once for everyone, so extra pings send nothing).
+ */
+export function kickNotificationSlot() {
+  try {
+    const run = dueSlot();
+    if (!run || localStorage.getItem("dp-slot-kick") === run) return;
+    localStorage.setItem("dp-slot-kick", run);
+    void fetch("/api/cron/notify?run=app", { keepalive: true }).catch(() => {});
+  } catch {
+    /* storage blocked: skip */
+  }
 }

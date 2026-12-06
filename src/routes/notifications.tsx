@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ExternalLink,
   Lightbulb,
+  RotateCcw,
   MailOpen,
   Mail,
   Sparkles,
@@ -29,13 +30,17 @@ import {
   markNotificationAsUnread,
   markAllNotificationsAsRead,
   markNotificationsRead,
-  deleteNotification,
-  deleteSelectedNotifications,
-  deleteAllNotifications,
-  restoreNotifications,
+  subscribeToBin,
+  moveToBin,
+  restoreFromBin,
+  deleteFromBinForever,
+  purgeOldBin,
+  binDaysLeft,
   type AppNotification,
+  type BinNotification,
 } from "@/lib/notificationHistory";
 import { FullPageLoader } from "@/components/Loader";
+import { acceptInvitation, rejectInvitation, fetchInvitationStatus } from "@/lib/data";
 import { AppShell } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
 import {
@@ -50,8 +55,13 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/notifications")({
+  validateSearch: (search: Record<string, unknown>): { view?: "bin" } =>
+    search.view === "bin" ? { view: "bin" } : {},
   component: NotificationsRoute,
 });
+
+/** Professional UI face for this page (Inter is loaded in index.html). */
+const PAGE_FONT = "font-[Inter,ui-sans-serif,system-ui,sans-serif] [&_h1]:font-[Inter,ui-sans-serif,system-ui,sans-serif] [&_h2]:font-[Inter,ui-sans-serif,system-ui,sans-serif]";
 
 /* ------------------------------------------------------------------ kinds */
 
@@ -119,6 +129,8 @@ function NotificationsRoute() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [bin, setBin] = useState<BinNotification[]>([]);
+  const inBin = Route.useSearch().view === "bin";
 
   useEffect(() => {
     if (loading) return;
@@ -134,7 +146,18 @@ function NotificationsRoute() {
         return new Set([...prev].filter((id) => ids.has(id)));
       });
     });
-    return () => unsub();
+    let purged = false;
+    const unsubBin = subscribeToBin(user.uid, (items) => {
+      setBin(items);
+      if (!purged) {
+        purged = true;
+        void purgeOldBin(user.uid, items).catch(() => {});
+      }
+    });
+    return () => {
+      unsub();
+      unsubBin();
+    };
   }, [user, loading, navigate]);
 
   const withKind = useMemo(() => notifications.map((n) => ({ n, kind: kindOf(n), date: dateOf(n) })), [notifications]);
@@ -167,6 +190,16 @@ function NotificationsRoute() {
   if (!user) return null;
   const uid = user.uid;
 
+  if (inBin) {
+    return (
+      <AppShell>
+        <div className={`relative mx-auto max-w-2xl pb-28 md:max-w-[760px] ${PAGE_FONT}`}>
+          <BinView uid={uid} items={bin} />
+        </div>
+      </AppShell>
+    );
+  }
+
   const opened = notifications.find((n) => n.id === openId) ?? null;
   const visibleIds = visible.map((v) => v.n.id);
   const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id));
@@ -179,12 +212,13 @@ function NotificationsRoute() {
   async function removeWithUndo(items: AppNotification[]) {
     if (!items.length) return;
     try {
-      if (items.length === 1) await deleteNotification(uid, items[0]!.id);
-      else await deleteSelectedNotifications(uid, items.map((n) => n.id));
-      toast(items.length === 1 ? "Notification deleted" : `${items.length} notifications deleted`, {
+      await moveToBin(uid, items);
+      const deletedAt = new Date().toISOString();
+      toast(items.length === 1 ? "Moved to Recycle Bin" : `${items.length} notifications moved to Recycle Bin`, {
         action: {
           label: "Undo",
-          onClick: () => void restoreNotifications(uid, items).catch(() => toast.error("Could not restore")),
+          onClick: () =>
+            void restoreFromBin(uid, items.map((n) => ({ ...n, deletedAt }))).catch(() => toast.error("Could not restore")),
         },
       });
     } catch {
@@ -212,8 +246,12 @@ function NotificationsRoute() {
   async function clearAll() {
     setConfirmClear(false);
     exitSelect();
-    await deleteAllNotifications(uid);
-    toast.success("All notifications cleared");
+    try {
+      await moveToBin(uid, notifications);
+      toast.success("All notifications moved to Recycle Bin");
+    } catch {
+      toast.error("Could not clear. Try again.");
+    }
   }
 
   function openNotification(n: AppNotification) {
@@ -236,26 +274,30 @@ function NotificationsRoute() {
 
   return (
     <AppShell>
-      <div className="relative mx-auto max-w-2xl pb-28 md:max-w-[760px] md:pt-4">
-        {/* soft lavender wash behind the header */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -left-6 -right-6 -top-6 h-[260px] bg-[radial-gradient(70%_80%_at_85%_10%,rgb(167_139_250/0.28),transparent_70%),radial-gradient(60%_70%_at_0%_0%,rgb(199_210_254/0.35),transparent_70%)] dark:opacity-40 md:rounded-[36px]"
+      <div className={`relative mx-auto max-w-2xl pb-28 md:max-w-[760px] ${PAGE_FONT}`}>
+        <PageHeader
+          title="Notifications"
+          fallback="/"
+          right={
+            <button
+              type="button"
+              onClick={() => navigate({ to: "/notifications", search: { view: "bin" } })}
+              aria-label={bin.length ? `Recycle Bin, ${bin.length} items` : "Recycle Bin"}
+              title="Recycle Bin"
+              className="relative grid size-10 place-items-center rounded-full text-[#1f2330] transition-[background-color,scale] duration-200 hover:bg-black/[0.05] active:scale-90 dark:text-white dark:hover:bg-white/10"
+            >
+              <Trash2 className="size-[20px]" strokeWidth={1.9} />
+              {bin.length > 0 && (
+                <span className="num absolute -right-0.5 -top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#eceef3] px-1 text-[10px] font-semibold text-[#3f434d] ring-2 ring-background dark:bg-white/20 dark:text-white">
+                  {bin.length > 99 ? "99+" : bin.length}
+                </span>
+              )}
+            </button>
+          }
         />
-
-        {/* header */}
-        <header className="slide-down relative mb-5 flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <BackButton fallback="/" className="size-10 bg-white/70 shadow-[0_1px_2px_rgb(0_0_0/0.06)] backdrop-blur hover:bg-white dark:bg-white/10" />
-            <h1 className="mt-4 font-display text-[34px] font-bold leading-[1.05] tracking-[-0.03em] text-[#14151a] dark:text-white md:text-[48px]">
-              Notifications
-            </h1>
-            <p className="mt-1.5 text-[14px] text-[#5b5f6b] dark:text-white/60 md:text-[15px]">
-              All your alerts, updates and insights in one place.
-            </p>
-          </div>
-          <BellArt className="-mr-2 -mt-1 size-[112px] shrink-0 md:size-[140px]" />
-        </header>
+        <p className="mb-4 mt-1 text-[14px] text-[#5b5f6b] dark:text-white/60">
+          {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"} · alerts, updates and insights
+        </p>
 
         {/* filters */}
         <div className="relative -mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0">
@@ -360,7 +402,7 @@ function NotificationsRoute() {
           <div className="relative flex flex-col gap-5">
             {groups.map((g) => (
               <section key={g.label} aria-label={g.label}>
-                <h2 className="mb-2.5 px-0.5 text-[15px] font-bold text-[#14151a] dark:text-white">{g.label}</h2>
+                <h2 className="mb-2.5 px-0.5 text-[13px] font-semibold uppercase tracking-[0.04em] text-[#6b6f7b] dark:text-white/55">{g.label}</h2>
                 <ul className="stagger flex flex-col gap-2.5">
                   {g.items.map(({ n, kind, date }) => (
                     <li key={n.id}>
@@ -380,7 +422,7 @@ function NotificationsRoute() {
               </section>
             ))}
             <p className="hidden pt-1 text-center text-[12px] text-[#9a9eab] md:block">Tip: select notifications to mark or delete them together.</p>
-            <p className="pt-1 text-center text-[12px] text-[#9a9eab] md:hidden">Swipe left on a notification to delete it.</p>
+            <p className="pt-1 text-center text-[12px] text-[#9a9eab] md:hidden">Swipe left to move a notification to the Recycle Bin.</p>
           </div>
         )}
       </div>
@@ -396,6 +438,7 @@ function NotificationsRoute() {
             >
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 md:hidden" />
               <DetailBody
+                uid={uid}
                 notification={opened}
                 onClose={() => setOpenId(null)}
                 onOpenRoute={(route) => {
@@ -425,7 +468,7 @@ function NotificationsRoute() {
           <AlertDialogHeader>
             <AlertDialogTitle>Clear all notifications?</AlertDialogTitle>
             <AlertDialogDescription>
-              All {notifications.length} notifications will be deleted permanently. This cannot be undone.
+              All {notifications.length} notifications move to the Recycle Bin. You can restore them there for 30 days.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -512,7 +555,7 @@ function NotificationCard({
       <span className="min-w-0 flex-1">
         <span className="flex items-start justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
-            <span className={`truncate text-[15.5px] tracking-[-0.01em] text-[#14151a] dark:text-white ${unread ? "font-bold" : "font-semibold"}`}>
+            <span className={`truncate text-[15px] tracking-[-0.005em] text-[#14151a] dark:text-white ${unread ? "font-semibold" : "font-medium"}`}>
               {n.title}
             </span>
             {unread && (
@@ -604,12 +647,14 @@ function SwipeRow({ children, onDelete, disabled }: { children: ReactNode; onDel
 }
 
 function DetailBody({
+  uid,
   notification: n,
   onClose,
   onOpenRoute,
   onToggleRead,
   onDelete,
 }: {
+  uid: string;
   notification: AppNotification;
   onClose: () => void;
   onOpenRoute: (route: string) => void;
@@ -628,7 +673,7 @@ function DetailBody({
           <Icon className={`size-[26px] ${style.color}`} />
         </span>
         <div className="min-w-0 flex-1 pt-1">
-          <Dialog.Title className="text-[19px] font-bold leading-snug tracking-[-0.01em] text-[#14151a] dark:text-white">{n.title}</Dialog.Title>
+          <Dialog.Title className="text-[18px] font-semibold leading-snug tracking-[-0.01em] text-[#14151a] dark:text-white">{n.title}</Dialog.Title>
           <p className="num mt-0.5 text-[12.5px] text-[#6b6f7b] dark:text-white/50">
             {d.getTime() ? format(d, "EEEE, d MMM yyyy · h:mm a") : ""}
           </p>
@@ -643,8 +688,12 @@ function DetailBody({
       </div>
       <p className="mt-5 whitespace-pre-wrap text-[15.5px] leading-relaxed text-[#2b2e36] dark:text-white/85">{n.body}</p>
 
+      {n.data?.kind === "family-invite" && n.data?.invitationId && (
+        <InviteActions uid={uid} data={n.data} onJoined={(familyId) => onOpenRoute(`/family-budget/${familyId}`)} />
+      )}
+
       <div className="mt-6 flex flex-col gap-2.5">
-        {route && (
+        {route && n.data?.kind !== "family-invite" && (
           <button
             type="button"
             onClick={() => onOpenRoute(route)}
@@ -675,6 +724,219 @@ function DetailBody({
   );
 }
 
+/** Sticky top bar: back button, page title (regular weight), one action on the right. */
+function PageHeader({ title, fallback, right }: { title: string; fallback: string; right?: ReactNode }) {
+  return (
+    <header className="sticky top-0 z-30 -mx-4 mb-1 flex h-[60px] items-center gap-1 bg-background/90 px-2 pt-[env(safe-area-inset-top)] backdrop-blur-xl [box-sizing:content-box] md:static md:mx-0 md:h-14 md:bg-transparent md:px-0 md:pt-0 md:backdrop-blur-none">
+      <BackButton fallback={fallback} className="size-10 shrink-0 hover:bg-black/[0.05] dark:hover:bg-white/10" iconClassName="size-[22px]" />
+      <h1 className="min-w-0 flex-1 truncate pl-1 text-[22px] font-medium tracking-[-0.015em] text-[#14151a] dark:text-white md:text-[28px]">
+        {title}
+      </h1>
+      {right}
+    </header>
+  );
+}
+
+function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
+  const [forever, setForever] = useState<BinNotification | null>(null);
+
+  async function restore(list: BinNotification[]) {
+    try {
+      await restoreFromBin(uid, list);
+      toast.success(list.length === 1 ? "Notification restored" : `${list.length} notifications restored`);
+    } catch {
+      toast.error("Could not restore. Try again.");
+    }
+  }
+  async function removeForever(ids: string[]) {
+    try {
+      await deleteFromBinForever(uid, ids);
+      toast.success(ids.length === 1 ? "Deleted forever" : "Recycle Bin emptied");
+    } catch {
+      toast.error("Could not delete. Try again.");
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Recycle Bin"
+        fallback="/notifications"
+        right={
+          items.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setConfirmEmpty(true)}
+              className="h-9 shrink-0 rounded-full px-3 text-[14px] font-medium text-[#e5484d] hover:bg-[#e5484d]/10"
+            >
+              Empty
+            </button>
+          ) : null
+        }
+      />
+      <p className="mb-4 mt-1 text-[14px] leading-relaxed text-[#5b5f6b] dark:text-white/60">
+        Deleted notifications stay here for 30 days. Restore them, or delete them forever.
+      </p>
+
+      {items.length === 0 ? (
+        <div className="fade-in flex flex-col items-center px-6 pb-10 pt-12 text-center">
+          <span className="grid size-20 place-items-center rounded-[24px] bg-[#eef0f5] text-[#8a8f9c] dark:bg-white/10 dark:text-white/60">
+            <Trash2 className="size-9" strokeWidth={1.6} />
+          </span>
+          <h2 className="mt-5 text-[19px] font-semibold tracking-tight text-[#14151a] dark:text-white">Recycle Bin is empty</h2>
+          <p className="mt-1.5 max-w-[280px] text-[14.5px] leading-relaxed text-[#6b6f7b] dark:text-white/60">
+            Notifications you delete will appear here.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="mb-3 flex justify-end">
+            <button
+              type="button"
+              onClick={() => restore(items)}
+              className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13.5px] font-medium text-[#7c5cff]"
+            >
+              <RotateCcw className="size-4" /> Restore all
+            </button>
+          </div>
+          <ul className="stagger flex flex-col gap-2.5">
+            {items.map((n) => {
+              const kind = kindOf(n);
+              const style = KIND_STYLE[kind];
+              const Icon = style.icon;
+              const left = binDaysLeft(n);
+              return (
+                <li
+                  key={n.id}
+                  className="flex items-start gap-3.5 rounded-[18px] bg-white p-3.5 ring-1 ring-black/[0.06] dark:bg-white/[0.04] dark:ring-white/[0.08]"
+                >
+                  <span className={`grid size-11 shrink-0 place-items-center rounded-[13px] opacity-80 ${style.tile}`}>
+                    <Icon className={`size-[20px] ${style.color}`} strokeWidth={2} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[15px] font-medium text-[#14151a] dark:text-white">{n.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-[#5b5f6b] dark:text-white/65">{n.body}</p>
+                    <p className="num mt-1.5 text-[12px] text-[#9a9eab]">
+                      {left === 0 ? "Deleted forever today" : `Deleted forever in ${left} ${left === 1 ? "day" : "days"}`}
+                    </p>
+                    <div className="mt-2.5 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => restore([n])}
+                        className="flex h-9 items-center gap-1.5 rounded-full bg-[#eceef3] px-3.5 text-[13.5px] font-medium text-[#1f2330] transition-[scale] active:scale-95 dark:bg-white/10 dark:text-white"
+                      >
+                        <RotateCcw className="size-[15px]" /> Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setForever(n)}
+                        className="flex h-9 items-center gap-1.5 rounded-full bg-[#e5484d]/10 px-3.5 text-[13.5px] font-medium text-[#e5484d] transition-[scale] active:scale-95"
+                      >
+                        <Trash2 className="size-[15px]" /> Delete forever
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+
+      <AlertDialog open={confirmEmpty || Boolean(forever)} onOpenChange={(o) => !o && (setConfirmEmpty(false), setForever(null))}>
+        <AlertDialogContent className="rounded-[24px]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{forever ? "Delete forever?" : "Empty the Recycle Bin?"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {forever
+                ? "This notification will be deleted permanently. This cannot be undone."
+                : `All ${items.length} notifications in the bin will be deleted permanently. This cannot be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                const ids = forever ? [forever.id] : items.map((n) => n.id);
+                setConfirmEmpty(false);
+                setForever(null);
+                void removeForever(ids);
+              }}
+              className="rounded-full bg-[#e5484d] text-white hover:bg-[#e5484d]/90"
+            >
+              Delete forever
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+/** Accept / Decline inside a family-invite notification (checks the invitation's live status). */
+function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoined: (familyId: string) => void }) {
+  const [status, setStatus] = useState<"loading" | "pending" | "accepted" | "declined" | "gone">("loading");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetchInvitationStatus(String(data.invitationId))
+      .then((s) => live && setStatus(s ?? "gone"))
+      .catch(() => live && setStatus("gone"));
+    return () => {
+      live = false;
+    };
+  }, [data.invitationId]);
+
+  async function answer(accept: boolean) {
+    setBusy(true);
+    try {
+      if (accept) {
+        await acceptInvitation(String(data.familyId), uid, String(data.invitationId));
+        toast.success(`You joined ${data.familyName ?? "the family"}`);
+        onJoined(String(data.familyId));
+      } else {
+        await rejectInvitation(String(data.familyId), uid, String(data.invitationId));
+        setStatus("declined");
+        toast("Invitation declined");
+      }
+    } catch {
+      toast.error("Could not update the invitation. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (status === "loading") return <div className="mt-5 h-12 animate-pulse rounded-full bg-[#eceef3] dark:bg-white/10" />;
+  if (status !== "pending") {
+    return (
+      <p className="mt-5 rounded-2xl bg-[#eceef3] px-4 py-3 text-[14px] text-[#3f434d] dark:bg-white/10 dark:text-white/75">
+        {status === "accepted" ? "You accepted this invitation." : status === "declined" ? "You declined this invitation." : "This invitation is no longer available."}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-5 grid grid-cols-2 gap-2.5">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => answer(true)}
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-60"
+      >
+        <CheckCircle2 className="size-[18px]" /> {busy ? "Joining…" : "Accept"}
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => answer(false)}
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#eceef3] text-[15px] font-medium text-[#1f2330] transition-[scale] active:scale-[0.98] disabled:opacity-60 dark:bg-white/10 dark:text-white"
+      >
+        <X className="size-[18px]" /> Decline
+      </button>
+    </div>
+  );
+}
+
 function EmptyState({ filter, hasAny }: { filter: Filter; hasAny: boolean }) {
   const copy: Record<Filter, [string, string]> = {
     all: ["No notifications yet", "Budget alerts, money tips and family updates will show up here."],
@@ -687,7 +949,7 @@ function EmptyState({ filter, hasAny }: { filter: Filter; hasAny: boolean }) {
   return (
     <div className="fade-in flex flex-col items-center px-6 pb-10 pt-10 text-center">
       <BellArt className="size-[132px] opacity-90" />
-      <h2 className="mt-2 text-[20px] font-bold tracking-tight text-[#14151a] dark:text-white">{title}</h2>
+      <h2 className="mt-2 text-[19px] font-semibold tracking-tight text-[#14151a] dark:text-white">{title}</h2>
       <p className="mt-1.5 max-w-[280px] text-[14.5px] leading-relaxed text-[#6b6f7b] dark:text-white/60">{body}</p>
     </div>
   );

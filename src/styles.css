@@ -1097,9 +1097,10 @@ select:focus-visible {
   display: grid;
   place-items: center;
   background: #ffffff;
-  cursor: pointer;
-  animation: dp-intro-exit 2.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+  /* stays until the app is ready (LaunchIntro), then fades with .is-leaving */
+  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
 }
+.dp-intro.is-leaving { opacity: 0; pointer-events: none; }
 .dark .dp-intro { background: #000000; }
 .dp-intro-center { display: flex; flex-direction: column; align-items: center; margin-top: -6vh; }
 .dp-intro-mark { position: relative; width: 112px; height: 112px; display: grid; place-items: center; }
@@ -1384,7 +1385,6 @@ body { letter-spacing: -0.011em; }
   .dp-dotring-toward .dp-dotring-pulse img { animation: none; }
 }
 
-.dp-intro { animation-duration: 4.5s; }
 
 /* ===== Dream AI floating assistant ===== */
 .dream-ai-fab {

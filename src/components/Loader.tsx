@@ -1,6 +1,7 @@
 import { Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { DotRing } from "./DotRing";
+import { boot } from "@/lib/boot";
 
 // Track session boot state so the logo splash animation happens strictly ONCE on app opening
 let initialSplashCompleted = false;
@@ -14,16 +15,25 @@ export function hasInitialSplashCompleted() {
 }
 
 export function FullPageLoader({ label = "Loading…" }: { label?: string }) {
-  const [isInitialBoot, setIsInitialBoot] = useState(!initialSplashCompleted);
+  const [isInitialBoot] = useState(!initialSplashCompleted);
+  const introVisible = useSyncExternalStore(boot.subscribe, boot.introVisible, () => false);
 
   useEffect(() => {
-    // When the loader unmounts, mark boot splash as done permanently for this session
+    // While this boot loader is up, the launch splash waits for it (one animation, not two).
+    const release = isInitialBoot ? boot.hold() : undefined;
     return () => {
+      release?.();
+      // When the loader unmounts, mark boot splash as done permanently for this session
       initialSplashCompleted = true;
     };
-  }, []);
+  }, [isInitialBoot]);
 
-  // First app open: show the full branded splash screen
+  // First app open while the launch splash is showing: it covers the screen, draw nothing extra.
+  if (isInitialBoot && introVisible) {
+    return <div aria-hidden className="fixed inset-0 z-[100] bg-white dark:bg-black" />;
+  }
+
+  // First app open without the splash (reduced motion): show the branded splash screen
   if (isInitialBoot) {
     return (
       <div className="aurora fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background text-foreground transition-opacity duration-300">

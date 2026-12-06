@@ -99,6 +99,7 @@ export function DreamAI() {
         <button
           type="button"
           aria-label="Open Dream AI assistant"
+          data-tour="dreamai"
           className="dream-ai-fab group fixed right-4 z-[45] grid size-[54px] place-items-center rounded-full text-white shadow-[0_10px_28px_-8px_rgb(91_33_182/0.65)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90 md:right-8"
         >
           <span aria-hidden className="absolute inset-0 rounded-full bg-[conic-gradient(from_140deg,#7c3aed,#2563eb,#0a8a5f,#7c3aed)]" />

@@ -1,4 +1,5 @@
 import { collection, doc, query, orderBy, onSnapshot, writeBatch, deleteDoc, setDoc, getDocs, updateDoc, where } from "firebase/firestore";
+import { useEffect, useState } from "react";
 import { firebaseDb } from "./firebase";
 
 export interface AppNotification {
@@ -128,3 +129,70 @@ export async function restoreNotifications(uid: string, notifications: AppNotifi
     batch.set(doc(firebaseDb(), `users/${uid}/notifications`, n.id), clean);
   });
 }
+
+/* --------------------------------------------------------- live unread count */
+
+/** Live number of unread notifications (one Firestore listener per screen that shows a bell). */
+export function useUnreadCount(uid: string | undefined) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!uid) {
+      setCount(0);
+      return;
+    }
+    return subscribeToUnreadCount(uid, setCount);
+  }, [uid]);
+  return count;
+}
+
+/* ---------------------------------------------------------------- Recycle Bin */
+// Deleting moves a notification to users/{uid}/notificationsBin (same id, plus deletedAt).
+// From there it can be restored as it was, or deleted forever. Items older than 30 days are purged.
+
+export type BinNotification = AppNotification & { deletedAt: string };
+
+const BIN_DAYS = 30;
+const binPath = (uid: string) => `users/${uid}/notificationsBin`;
+const clean = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+export function subscribeToBin(uid: string, callback: (items: BinNotification[]) => void) {
+  if (!uid) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(collection(firebaseDb(), binPath(uid)), orderBy("deletedAt", "desc"));
+  return onSnapshot(q, (snap) => callback(snap.docs.map((d) => ({ ...(d.data() as BinNotification), id: d.id }))));
+}
+
+export async function moveToBin(uid: string, items: AppNotification[]) {
+  if (!uid || !items.length) return;
+  const deletedAt = new Date().toISOString();
+  await inChunks(items, (batch, n) => {
+    batch.set(doc(firebaseDb(), binPath(uid), n.id), clean({ ...n, deletedAt }));
+    batch.delete(doc(firebaseDb(), `users/${uid}/notifications`, n.id));
+  });
+}
+
+export async function restoreFromBin(uid: string, items: BinNotification[]) {
+  if (!uid || !items.length) return;
+  await inChunks(items, (batch, n) => {
+    const { deletedAt: _d, ...rest } = n;
+    batch.set(doc(firebaseDb(), `users/${uid}/notifications`, n.id), clean(rest));
+    batch.delete(doc(firebaseDb(), binPath(uid), n.id));
+  });
+}
+
+export async function deleteFromBinForever(uid: string, ids: string[]) {
+  if (!uid || !ids.length) return;
+  await inChunks(ids, (batch, id) => batch.delete(doc(firebaseDb(), binPath(uid), id)));
+}
+
+/** Removes bin items older than 30 days. Safe to call on every visit. */
+export async function purgeOldBin(uid: string, items: BinNotification[]) {
+  const cutoff = Date.now() - BIN_DAYS * 86400000;
+  const old = items.filter((n) => Date.parse(n.deletedAt) < cutoff).map((n) => n.id);
+  if (old.length) await deleteFromBinForever(uid, old);
+}
+
+export const binDaysLeft = (n: BinNotification) =>
+  Math.max(0, BIN_DAYS - Math.floor((Date.now() - Date.parse(n.deletedAt)) / 86400000));
