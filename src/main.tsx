@@ -34,6 +34,21 @@ if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
   });
 }
 
+// After an app update, a page that stayed open may ask for code files that have new names now.
+// Reload once into the new version instead of showing a broken screen.
+if (typeof window !== "undefined") {
+  window.addEventListener("vite:preloadError", (event) => {
+    try {
+      if (sessionStorage.getItem("dp-chunk-reload")) return;
+      sessionStorage.setItem("dp-chunk-reload", "1");
+    } catch {
+      return;
+    }
+    event.preventDefault();
+    window.location.reload();
+  });
+}
+
 const rootElement = document.getElementById("root")!;
 // Load the chosen language file first, so the first screen is already translated.
 void initI18n().finally(() => {

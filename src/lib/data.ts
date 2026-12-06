@@ -291,6 +291,7 @@ export async function sendFamilyPush(
     | { type: "accepted"; invitationId: string }
     | { type: "declined"; invitationId: string }
     | { type: "history"; familyId: string; memberId: string }
+    | { type: "delete-family"; familyId: string }
     | { type: "travel-expense"; familyId: string; expenseId: string }
     | { type: "travel-paid"; familyId: string; weekId: string },
 ) {
@@ -306,6 +307,21 @@ export async function sendFamilyPush(
   } catch {
     /* the in-app notification is already saved */
   }
+}
+
+/**
+ * Owner only: deletes the group for everyone (members, expenses, travel weeks, budgets, open
+ * invitations, join link). Done by the server so nothing is left behind; members get a note.
+ */
+export async function deleteFamily(familyId: string) {
+  const token = await firebaseAuth().currentUser?.getIdToken();
+  if (!token) throw new Error("signed out");
+  const res = await fetch("/api/family-push", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ type: "delete-family", familyId }),
+  });
+  if (!res.ok) throw new Error(`delete failed ${res.status}`);
 }
 
 /** Live status of one invitation (pending / accepted / declined), or null when it is gone. */
@@ -565,6 +581,8 @@ export function subscribeFamilyLive(
     members: (m: FamilyMember[]) => void;
     expenses: (e: FamilyExpense[]) => void;
     travelWeeks: (w: Record<string, TravelWeekDoc>) => void;
+    /** The group was deleted (or you can no longer open it). */
+    gone?: () => void;
   },
 ): () => void {
   const db = firebaseDb();
@@ -595,7 +613,10 @@ export function subscribeFamilyLive(
   };
   const stops = [
     onSnapshot(doc(db, "families", familyId), (snap) => {
-      if (!snap.exists()) return;
+      if (!snap.exists()) {
+        if (fam) on.gone?.();
+        return;
+      }
       fam = { id: snap.id, ...(snap.data() as Omit<Family, "id">) };
       on.family(fam);
       listenExpenses();

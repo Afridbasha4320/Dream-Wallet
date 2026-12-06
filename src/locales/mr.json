@@ -237,7 +237,6 @@
   "Adjust Picture": "फोटो नीट करा",
   "Save": "सेव्ह करा",
   "Track · Manage · Save · Grow": "हिशोब · नियोजन · बचत · प्रगती",
-  "Tap to skip": "वगळण्यासाठी टॅप करा",
   "Loading…": "लोड होत आहे…",
   "Dream Pocket Logo": "Dream Pocket लोगो",
   "Income added": "उत्पन्न जोडले",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} साठी एकही खर्च सापडला नाही. तुमच्या कुटुंबासोबत पहिला खर्च शेअर करण्यासाठी “कुटुंबाचा खर्च जोडा” वर टॅप करा.",
   "Paid by you": "तुम्ही भरले",
   "added {date}": "{date} रोजी जोडले",
-  "Week total so far": "आठवड्याचे आतापर्यंतचे एकूण",
   "Shown so far": "आतापर्यंत दाखवलेले",
   "{month} total so far": "{month} चे आतापर्यंतचे एकूण",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} च्या आठवड्याचे पेमेंट आधीच झाले आहे. न भरलेल्या आठवड्यातील तारीख निवडा, किंवा ग्रुप ॲडमिनला हा खर्च जोडायला सांगा.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{family} मध्ये सामील होण्याचे तुमचे निमंत्रण {name} यांनी स्वीकारले.",
   "{name} declined your invitation to join {family}.": "{family} मध्ये सामील होण्याचे तुमचे निमंत्रण {name} यांनी नाकारले.",
   "📜 Earlier history shared": "📜 आधीचा इतिहास शेअर केला",
-  "{name} shared the earlier expenses of {family} with you.": "{name} यांनी {family} चे आधीचे खर्च तुमच्यासोबत शेअर केले."
+  "{name} shared the earlier expenses of {family} with you.": "{name} यांनी {family} चे आधीचे खर्च तुमच्यासोबत शेअर केले.",
+  "Group deleted": "ग्रुप डिलीट झाला",
+  "Couldn't delete the group. Check your internet and try again.": "ग्रुप डिलीट करता आला नाही. इंटरनेट तपासा आणि पुन्हा प्रयत्न करा.",
+  "Delete group": "ग्रुप डिलीट करा",
+  "Delete {family}?": "{family} डिलीट करायचा?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "यामुळे ग्रुप, त्याचे खर्च आणि बजेट सर्वांसाठी डिलीट होतील. सदस्यांना सूचना मिळेल. हे परत आणता येणार नाही.",
+  "Deleting…": "डिलीट होत आहे…",
+  "This group was deleted.": "हा ग्रुप डिलीट करण्यात आला आहे.",
+  "Day total": "दिवसाचा एकूण",
+  "🗑️ Group deleted": "🗑️ ग्रुप डिलीट झाला",
+  "{name} deleted the group {family}.": "{name} यांनी {family} ग्रुप डिलीट केला."
 }

@@ -237,7 +237,6 @@
   "Adjust Picture": "Ajustar foto",
   "Save": "Guardar",
   "Track · Manage · Save · Grow": "Registra · Organiza · Ahorra · Crece",
-  "Tap to skip": "Toca para omitir",
   "Loading…": "Cargando…",
   "Dream Pocket Logo": "Logo de Dream Pocket",
   "Income added": "Ingreso agregado",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "No hay gastos en {month}. Toca “Agregar gasto familiar” para compartir el primero con tu familia.",
   "Paid by you": "Pagado por ti",
   "added {date}": "agregado el {date}",
-  "Week total so far": "Total de la semana hasta ahora",
   "Shown so far": "Mostrado hasta ahora",
   "{month} total so far": "Total de {month} hasta ahora",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "La semana {week} ya está pagada. Elige una fecha de una semana sin pagar o pide al administrador del grupo que lo agregue.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{name} aceptó tu invitación para unirse a {family}.",
   "{name} declined your invitation to join {family}.": "{name} rechazó tu invitación para unirse a {family}.",
   "📜 Earlier history shared": "📜 Historial anterior compartido",
-  "{name} shared the earlier expenses of {family} with you.": "{name} compartió contigo los gastos anteriores de {family}."
+  "{name} shared the earlier expenses of {family} with you.": "{name} compartió contigo los gastos anteriores de {family}.",
+  "Group deleted": "Grupo eliminado",
+  "Couldn't delete the group. Check your internet and try again.": "No se pudo eliminar el grupo. Revisa tu conexión e inténtalo de nuevo.",
+  "Delete group": "Eliminar grupo",
+  "Delete {family}?": "¿Eliminar {family}?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "Esto elimina el grupo, sus gastos y presupuestos para todos. Los miembros recibirán una notificación. No se puede deshacer.",
+  "Deleting…": "Eliminando…",
+  "This group was deleted.": "Este grupo fue eliminado.",
+  "Day total": "Total del día",
+  "🗑️ Group deleted": "🗑️ Grupo eliminado",
+  "{name} deleted the group {family}.": "{name} eliminó el grupo {family}."
 }

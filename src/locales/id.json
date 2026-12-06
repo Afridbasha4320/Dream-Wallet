@@ -237,7 +237,6 @@
   "Adjust Picture": "Atur Foto",
   "Save": "Simpan",
   "Track · Manage · Save · Grow": "Catat · Atur · Hemat · Tumbuh",
-  "Tap to skip": "Ketuk untuk lewati",
   "Loading…": "Memuat…",
   "Dream Pocket Logo": "Logo Dream Pocket",
   "Income added": "Pemasukan ditambahkan",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "Tidak ada pengeluaran untuk {month}. Ketuk “Tambah Pengeluaran Keluarga” untuk membagikan yang pertama ke keluarga Anda.",
   "Paid by you": "Dibayar oleh Anda",
   "added {date}": "ditambahkan {date}",
-  "Week total so far": "Total minggu ini sejauh ini",
   "Shown so far": "Ditampilkan sejauh ini",
   "{month} total so far": "Total {month} sejauh ini",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "Minggu {week} sudah dibayar. Pilih tanggal di minggu yang belum dibayar, atau minta admin grup untuk menambahkannya.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{name} menerima undangan Anda untuk bergabung ke {family}.",
   "{name} declined your invitation to join {family}.": "{name} menolak undangan Anda untuk bergabung ke {family}.",
   "📜 Earlier history shared": "📜 Riwayat sebelumnya dibagikan",
-  "{name} shared the earlier expenses of {family} with you.": "{name} membagikan pengeluaran sebelumnya dari {family} kepada Anda."
+  "{name} shared the earlier expenses of {family} with you.": "{name} membagikan pengeluaran sebelumnya dari {family} kepada Anda.",
+  "Group deleted": "Grup dihapus",
+  "Couldn't delete the group. Check your internet and try again.": "Grup tidak bisa dihapus. Periksa internet Anda lalu coba lagi.",
+  "Delete group": "Hapus grup",
+  "Delete {family}?": "Hapus {family}?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "Ini akan menghapus grup beserta pengeluaran dan anggarannya untuk semua orang. Anggota akan mendapat notifikasi. Tindakan ini tidak bisa dibatalkan.",
+  "Deleting…": "Menghapus…",
+  "This group was deleted.": "Grup ini sudah dihapus.",
+  "Day total": "Total hari ini",
+  "🗑️ Group deleted": "🗑️ Grup dihapus",
+  "{name} deleted the group {family}.": "{name} menghapus grup {family}."
 }

@@ -237,7 +237,6 @@
   "Adjust Picture": "调整图片",
   "Save": "保存",
   "Track · Manage · Save · Grow": "记录 · 管理 · 节省 · 增长",
-  "Tap to skip": "点按跳过",
   "Loading…": "加载中…",
   "Dream Pocket Logo": "Dream Pocket 标志",
   "Income added": "收入已添加",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} 没有支出。点按“添加家庭支出”，与家人分享第一笔。",
   "Paid by you": "由你支付",
   "added {date}": "{date} 添加",
-  "Week total so far": "本周目前总计",
   "Shown so far": "目前显示",
   "{month} total so far": "{month} 目前总计",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} 这一周已付款。请选择未付款周内的日期，或请群组管理员添加。",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{name} 已接受你加入{family}的邀请。",
   "{name} declined your invitation to join {family}.": "{name} 已拒绝你加入{family}的邀请。",
   "📜 Earlier history shared": "📜 已共享之前的记录",
-  "{name} shared the earlier expenses of {family} with you.": "{name} 已与你共享{family}之前的支出。"
+  "{name} shared the earlier expenses of {family} with you.": "{name} 已与你共享{family}之前的支出。",
+  "Group deleted": "群组已删除",
+  "Couldn't delete the group. Check your internet and try again.": "无法删除群组。请检查网络后重试。",
+  "Delete group": "删除群组",
+  "Delete {family}?": "删除{family}？",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "这会为所有人删除该群组及其支出和预算。成员会收到通知。此操作无法撤销。",
+  "Deleting…": "正在删除…",
+  "This group was deleted.": "该群组已被删除。",
+  "Day total": "当日合计",
+  "🗑️ Group deleted": "🗑️ 群组已删除",
+  "{name} deleted the group {family}.": "{name} 删除了群组{family}。"
 }

@@ -237,7 +237,6 @@
   "Adjust Picture": "ਤਸਵੀਰ ਠੀਕ ਕਰੋ",
   "Save": "ਸੇਵ ਕਰੋ",
   "Track · Manage · Save · Grow": "ਟ੍ਰੈਕ ਕਰੋ · ਸੰਭਾਲੋ · ਬਚਾਓ · ਵਧਾਓ",
-  "Tap to skip": "ਛੱਡਣ ਲਈ ਟੈਪ ਕਰੋ",
   "Loading…": "ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…",
   "Dream Pocket Logo": "Dream Pocket ਲੋਗੋ",
   "Income added": "ਆਮਦਨ ਜੋੜੀ ਗਈ",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} ਲਈ ਕੋਈ ਖਰਚਾ ਨਹੀਂ ਮਿਲਿਆ। ਆਪਣੇ ਪਰਿਵਾਰ ਨਾਲ ਪਹਿਲਾ ਖਰਚਾ ਸਾਂਝਾ ਕਰਨ ਲਈ “ਪਰਿਵਾਰਕ ਖਰਚਾ ਜੋੜੋ” 'ਤੇ ਟੈਪ ਕਰੋ।",
   "Paid by you": "ਤੁਸੀਂ ਭੁਗਤਾਨ ਕੀਤਾ",
   "added {date}": "{date} ਨੂੰ ਜੋੜਿਆ",
-  "Week total so far": "ਹਫ਼ਤੇ ਦਾ ਹੁਣ ਤੱਕ ਕੁੱਲ",
   "Shown so far": "ਹੁਣ ਤੱਕ ਦਿਖਾਇਆ",
   "{month} total so far": "{month} ਦਾ ਹੁਣ ਤੱਕ ਕੁੱਲ",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} ਵਾਲੇ ਹਫ਼ਤੇ ਦਾ ਭੁਗਤਾਨ ਪਹਿਲਾਂ ਹੀ ਹੋ ਚੁੱਕਾ ਹੈ। ਕਿਸੇ ਬਿਨਾਂ ਭੁਗਤਾਨ ਵਾਲੇ ਹਫ਼ਤੇ ਦੀ ਤਾਰੀਖ ਚੁਣੋ, ਜਾਂ ਗਰੁੱਪ ਐਡਮਿਨ ਨੂੰ ਜੋੜਨ ਲਈ ਕਹੋ।",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{name} ਨੇ {family} ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਣ ਦਾ ਤੁਹਾਡਾ ਸੱਦਾ ਸਵੀਕਾਰ ਕਰ ਲਿਆ।",
   "{name} declined your invitation to join {family}.": "{name} ਨੇ {family} ਵਿੱਚ ਸ਼ਾਮਲ ਹੋਣ ਦਾ ਤੁਹਾਡਾ ਸੱਦਾ ਅਸਵੀਕਾਰ ਕਰ ਦਿੱਤਾ।",
   "📜 Earlier history shared": "📜 ਪਹਿਲਾਂ ਦਾ ਇਤਿਹਾਸ ਸਾਂਝਾ ਕੀਤਾ ਗਿਆ",
-  "{name} shared the earlier expenses of {family} with you.": "{name} ਨੇ {family} ਦੇ ਪਹਿਲਾਂ ਦੇ ਖਰਚੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝੇ ਕੀਤੇ।"
+  "{name} shared the earlier expenses of {family} with you.": "{name} ਨੇ {family} ਦੇ ਪਹਿਲਾਂ ਦੇ ਖਰਚੇ ਤੁਹਾਡੇ ਨਾਲ ਸਾਂਝੇ ਕੀਤੇ।",
+  "Group deleted": "ਗਰੁੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ",
+  "Couldn't delete the group. Check your internet and try again.": "ਗਰੁੱਪ ਮਿਟਾਇਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਇੰਟਰਨੈੱਟ ਚੈੱਕ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  "Delete group": "ਗਰੁੱਪ ਮਿਟਾਓ",
+  "Delete {family}?": "{family} ਮਿਟਾਉਣਾ ਹੈ?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "ਇਸ ਨਾਲ ਗਰੁੱਪ, ਉਸਦੇ ਖਰਚੇ ਅਤੇ ਬਜਟ ਸਭ ਲਈ ਮਿਟ ਜਾਣਗੇ। ਮੈਂਬਰਾਂ ਨੂੰ ਸੂਚਨਾ ਮਿਲੇਗੀ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।",
+  "Deleting…": "ਮਿਟਾਇਆ ਜਾ ਰਿਹਾ ਹੈ…",
+  "This group was deleted.": "ਇਹ ਗਰੁੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ ਹੈ।",
+  "Day total": "ਦਿਨ ਦਾ ਕੁੱਲ",
+  "🗑️ Group deleted": "🗑️ ਗਰੁੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ",
+  "{name} deleted the group {family}.": "{name} ਨੇ {family} ਗਰੁੱਪ ਮਿਟਾ ਦਿੱਤਾ।"
 }

@@ -11,7 +11,6 @@ import { AppLockProvider } from "../components/AppLockProvider";
 import { ThemeProvider } from "../components/theme-provider";
 import { MotionEffects } from "../components/MotionEffects";
 import { MoneyAnimationLayer } from "../components/MoneyAnimation";
-import { LaunchIntro } from "../components/LaunchIntro";
 import { I18nProvider, LanguageRemount, t } from "../lib/i18n";
 
 function NotFoundComponent() {
@@ -91,7 +90,6 @@ function RootComponent() {
             </LanguageRemount>
             <MotionEffects />
             <MoneyAnimationLayer />
-            <LaunchIntro />
           </AppLockProvider>
         </AuthProvider>
       </ThemeProvider>

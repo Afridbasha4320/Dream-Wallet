@@ -237,7 +237,6 @@
   "Adjust Picture": "ছবি ঠিক করুন",
   "Save": "সেভ করুন",
   "Track · Manage · Save · Grow": "হিসাব · পরিচালনা · সঞ্চয় · উন্নতি",
-  "Tap to skip": "এড়িয়ে যেতে ট্যাপ করুন",
   "Loading…": "লোড হচ্ছে…",
   "Dream Pocket Logo": "Dream Pocket লোগো",
   "Income added": "আয় যোগ হয়েছে",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month}-এ কোনো খরচ পাওয়া যায়নি। পরিবারের সাথে প্রথম খরচ শেয়ার করতে “পরিবারের খরচ যোগ করুন” ট্যাপ করুন।",
   "Paid by you": "আপনি দিয়েছেন",
   "added {date}": "যোগ হয়েছে {date}",
-  "Week total so far": "এখন পর্যন্ত সপ্তাহের মোট",
   "Shown so far": "এখন পর্যন্ত দেখানো",
   "{month} total so far": "এখন পর্যন্ত {month}-এর মোট",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week}-এর সপ্তাহ আগেই পরিশোধিত। পরিশোধ হয়নি এমন সপ্তাহের একটি তারিখ বেছে নিন, অথবা গ্রুপ অ্যাডমিনকে এটি যোগ করতে বলুন।",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{name} {family}-এ যোগ দেওয়ার আপনার আমন্ত্রণ গ্রহণ করেছেন।",
   "{name} declined your invitation to join {family}.": "{name} {family}-এ যোগ দেওয়ার আপনার আমন্ত্রণ প্রত্যাখ্যান করেছেন।",
   "📜 Earlier history shared": "📜 আগের ইতিহাস শেয়ার করা হয়েছে",
-  "{name} shared the earlier expenses of {family} with you.": "{name} {family}-এর আগের খরচগুলো আপনার সাথে শেয়ার করেছেন।"
+  "{name} shared the earlier expenses of {family} with you.": "{name} {family}-এর আগের খরচগুলো আপনার সাথে শেয়ার করেছেন।",
+  "Group deleted": "গ্রুপ মুছে ফেলা হয়েছে",
+  "Couldn't delete the group. Check your internet and try again.": "গ্রুপ মুছতে পারা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+  "Delete group": "গ্রুপ মুছুন",
+  "Delete {family}?": "{family} মুছবেন?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "এতে গ্রুপ, এর খরচ ও বাজেট সবার জন্য মুছে যাবে। সদস্যরা একটি নোটিফিকেশন পাবেন। এটি আর ফেরানো যাবে না।",
+  "Deleting…": "মুছে ফেলা হচ্ছে…",
+  "This group was deleted.": "এই গ্রুপটি মুছে ফেলা হয়েছে।",
+  "Day total": "দিনের মোট",
+  "🗑️ Group deleted": "🗑️ গ্রুপ মুছে ফেলা হয়েছে",
+  "{name} deleted the group {family}.": "{name} {family} গ্রুপটি মুছে ফেলেছেন।"
 }

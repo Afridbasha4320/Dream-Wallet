@@ -237,7 +237,6 @@
   "Adjust Picture": "ضبط الصورة",
   "Save": "حفظ",
   "Track · Manage · Save · Grow": "سجّل · نظّم · وفّر · انمُ",
-  "Tap to skip": "اضغط للتخطي",
   "Loading…": "جارٍ التحميل…",
   "Dream Pocket Logo": "شعار Dream Pocket",
   "Income added": "تمت إضافة الدخل",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "لا توجد مصروفات في {month}. اضغط «إضافة مصروف عائلي» لمشاركة أول مصروف مع عائلتك.",
   "Paid by you": "دفعتَه أنت",
   "added {date}": "أُضيف {date}",
-  "Week total so far": "إجمالي الأسبوع حتى الآن",
   "Shown so far": "المعروض حتى الآن",
   "{month} total so far": "إجمالي {month} حتى الآن",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "أسبوع {week} مدفوع بالفعل. اختر تاريخًا في أسبوع غير مدفوع، أو اطلب من مشرف المجموعة إضافته.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "قبل {name} دعوتك للانضمام إلى {family}.",
   "{name} declined your invitation to join {family}.": "رفض {name} دعوتك للانضمام إلى {family}.",
   "📜 Earlier history shared": "📜 تمت مشاركة السجل السابق",
-  "{name} shared the earlier expenses of {family} with you.": "شارك {name} معك المصروفات السابقة لـ {family}."
+  "{name} shared the earlier expenses of {family} with you.": "شارك {name} معك المصروفات السابقة لـ {family}.",
+  "Group deleted": "تم حذف المجموعة",
+  "Couldn't delete the group. Check your internet and try again.": "تعذّر حذف المجموعة. تحقّق من الإنترنت وحاول مرة أخرى.",
+  "Delete group": "حذف المجموعة",
+  "Delete {family}?": "حذف {family}؟",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "سيؤدي هذا إلى حذف المجموعة ومصروفاتها وميزانياتها للجميع. سيصل إشعار إلى الأعضاء. لا يمكن التراجع عن ذلك.",
+  "Deleting…": "جارٍ الحذف…",
+  "This group was deleted.": "تم حذف هذه المجموعة.",
+  "Day total": "إجمالي اليوم",
+  "🗑️ Group deleted": "🗑️ تم حذف المجموعة",
+  "{name} deleted the group {family}.": "حذف {name} المجموعة {family}."
 }

@@ -237,7 +237,6 @@
   "Adjust Picture": "ఫోటో సర్దుబాటు చేయండి",
   "Save": "సేవ్ చేయండి",
   "Track · Manage · Save · Grow": "లెక్క · నిర్వహణ · పొదుపు · ఎదుగుదల",
-  "Tap to skip": "స్కిప్ చేయడానికి నొక్కండి",
   "Loading…": "లోడ్ అవుతోంది…",
   "Dream Pocket Logo": "Dream Pocket లోగో",
   "Income added": "ఆదాయం జోడించబడింది",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} కి ఖర్చులు ఏవీ లేవు. మొదటి ఖర్చును మీ ఫ్యామిలీతో షేర్ చేయడానికి “ఫ్యామిలీ ఖర్చు జోడించండి” నొక్కండి.",
   "Paid by you": "మీరు చెల్లించారు",
   "added {date}": "{date} న జోడించారు",
-  "Week total so far": "ఇప్పటివరకు వారం మొత్తం",
   "Shown so far": "ఇప్పటివరకు చూపించింది",
   "{month} total so far": "ఇప్పటివరకు {month} మొత్తం",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} వారం ఇప్పటికే చెల్లించారు. చెల్లించని వారంలో తేదీ ఎంచుకోండి, లేదా గ్రూప్ అడ్మిన్‌ని జోడించమని అడగండి.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{family} లో చేరమని మీరు పంపిన ఆహ్వానాన్ని {name} అంగీకరించారు.",
   "{name} declined your invitation to join {family}.": "{family} లో చేరమని మీరు పంపిన ఆహ్వానాన్ని {name} తిరస్కరించారు.",
   "📜 Earlier history shared": "📜 పాత హిస్టరీ షేర్ చేశారు",
-  "{name} shared the earlier expenses of {family} with you.": "{family} పాత ఖర్చులను {name} మీతో షేర్ చేశారు."
+  "{name} shared the earlier expenses of {family} with you.": "{family} పాత ఖర్చులను {name} మీతో షేర్ చేశారు.",
+  "Group deleted": "గ్రూప్ డిలీట్ అయింది",
+  "Couldn't delete the group. Check your internet and try again.": "గ్రూప్ డిలీట్ కాలేదు. ఇంటర్నెట్ చెక్ చేసి మళ్లీ ప్రయత్నించండి.",
+  "Delete group": "గ్రూప్ డిలీట్ చేయండి",
+  "Delete {family}?": "{family} డిలీట్ చేయాలా?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "దీంతో గ్రూప్, దాని ఖర్చులు, బడ్జెట్లు అందరికీ డిలీట్ అవుతాయి. మెంబర్లకు నోటిఫికేషన్ వెళ్తుంది. దీన్ని తిరిగి తీసుకురాలేరు.",
+  "Deleting…": "డిలీట్ అవుతోంది…",
+  "This group was deleted.": "ఈ గ్రూప్ డిలీట్ అయింది.",
+  "Day total": "రోజు మొత్తం",
+  "🗑️ Group deleted": "🗑️ గ్రూప్ డిలీట్ అయింది",
+  "{name} deleted the group {family}.": "{name} {family} గ్రూప్‌ని డిలీట్ చేశారు."
 }

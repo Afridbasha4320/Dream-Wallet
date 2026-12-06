@@ -237,7 +237,6 @@
   "Adjust Picture": "Настроить фото",
   "Save": "Сохранить",
   "Track · Manage · Save · Grow": "Учёт · Контроль · Экономия · Рост",
-  "Tap to skip": "Нажмите, чтобы пропустить",
   "Loading…": "Загрузка…",
   "Dream Pocket Logo": "Логотип Dream Pocket",
   "Income added": "Доход добавлен",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "За {month} расходов нет. Нажмите «Добавить семейный расход», чтобы поделиться первым с семьёй.",
   "Paid by you": "Оплатили вы",
   "added {date}": "добавлено {date}",
-  "Week total so far": "Итого за неделю пока",
   "Shown so far": "Показано пока",
   "{month} total so far": "Итого за {month} пока",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "Неделя {week} уже оплачена. Выберите дату в неоплаченной неделе или попросите администратора группы добавить расход.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{name} принял(а) ваше приглашение в {family}.",
   "{name} declined your invitation to join {family}.": "{name} отклонил(а) ваше приглашение в {family}.",
   "📜 Earlier history shared": "📜 Прошлая история открыта",
-  "{name} shared the earlier expenses of {family} with you.": "{name} открыл(а) вам прошлые расходы {family}."
+  "{name} shared the earlier expenses of {family} with you.": "{name} открыл(а) вам прошлые расходы {family}.",
+  "Group deleted": "Группа удалена",
+  "Couldn't delete the group. Check your internet and try again.": "Не удалось удалить группу. Проверьте интернет и попробуйте ещё раз.",
+  "Delete group": "Удалить группу",
+  "Delete {family}?": "Удалить {family}?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "Группа, её расходы и бюджеты будут удалены для всех. Участники получат уведомление. Это действие нельзя отменить.",
+  "Deleting…": "Удаление…",
+  "This group was deleted.": "Эта группа удалена.",
+  "Day total": "Итого за день",
+  "🗑️ Group deleted": "🗑️ Группа удалена",
+  "{name} deleted the group {family}.": "{name} удалил(а) группу {family}."
 }

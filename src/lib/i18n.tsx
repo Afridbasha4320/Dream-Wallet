@@ -161,6 +161,22 @@ function storedLanguage() {
   }
 }
 
+const RELOAD_KEY = "dp-language-reload";
+
+/** One reload per visit when a language file is missing after an app update. */
+function reloadIntoUpdate(code: string): boolean {
+  if (typeof window === "undefined" || !navigator.onLine) return false;
+  try {
+    if (sessionStorage.getItem(RELOAD_KEY)) return false;
+    sessionStorage.setItem(RELOAD_KEY, "1");
+    localStorage.setItem(STORAGE_KEY, code);
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 /** Switch the app language (loads its file first). Returns false if it can't be loaded. */
 export async function setLanguage(code: string): Promise<boolean> {
   const loader = loaderFor(code);
@@ -168,7 +184,15 @@ export async function setLanguage(code: string): Promise<boolean> {
   try {
     dict = code === "en" ? {} : (await loader!()).default;
   } catch {
+    // The app was updated while this page stayed open: its language files have new names now,
+    // so the old page can't load them. Reload once into the new version with this choice saved.
+    if (reloadIntoUpdate(code)) return true;
     return false;
+  }
+  try {
+    sessionStorage.removeItem(RELOAD_KEY);
+  } catch {
+    /* ignore */
   }
   current = code;
   try {

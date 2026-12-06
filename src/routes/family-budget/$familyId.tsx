@@ -26,6 +26,8 @@ import { Input } from "@/components/ui/input";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 
 import { AddFamilyMemberDialog } from "@/components/AddFamilyMemberDialog";
+import { DeleteFamilyButton } from "@/components/DeleteFamilyButton";
+import { toast } from "sonner";
 import { AddFamilyExpenseDialog } from "@/components/AddFamilyExpenseDialog";
 import { FamilyExpenseDetailsDialog } from "@/components/FamilyExpenseDetailsDialog";
 import { BackButton } from "@/components/BackButton";
@@ -85,8 +87,13 @@ function FamilyDetailsRoute() {
       members: (m) => queryClient.setQueryData(["familyMembers", familyId], m),
       expenses: (e) => queryClient.setQueryData(["familyExpenses", familyId], e),
       travelWeeks: setWeekDocs,
+      gone: () => {
+        toast(t("This group was deleted."));
+        void queryClient.invalidateQueries({ queryKey: ["families"] });
+        void navigate({ to: "/family-budget", replace: true });
+      },
     });
-  }, [familyId, queryClient, user]);
+  }, [familyId, queryClient, user, navigate]);
 
   const activeMembers = members.filter(m => m.status === "active");
   const activeMemberIds = activeMembers.map(m => m.userId);
@@ -461,6 +468,9 @@ function FamilyDetailsRoute() {
                   <p className="mt-4 text-center text-[12.5px] text-muted-foreground">{t("No contributions yet in {month}.", { month: selectedMonthLabel })}</p>
                 )}
               </div>
+
+              {isOwner && <DeleteFamilyButton familyId={familyId} familyName={family.familyName} />}
+              <div className="h-[max(env(safe-area-inset-bottom),16px)]" />
             </SheetContent>
           </Sheet>
 
@@ -630,7 +640,6 @@ function FamilyDetailsRoute() {
                       <div className="sticky top-2 z-10 my-3 flex justify-center">
                         <span className="rounded-lg bg-[#e1e4ea] px-3 py-1 text-[12px] font-medium text-[#54585f] shadow-[0_1px_1px_rgb(0_0_0/0.05)] dark:bg-[#2c2c2e] dark:text-[#c7c7cc]">
                           {dayLabel(exp.date)}
-                          <span className="num ml-1.5 font-normal opacity-80">· {formatINR(dayTotal.get(exp.date) ?? 0)}</span>
                         </span>
                       </div>
                     )}
@@ -692,24 +701,6 @@ function FamilyDetailsRoute() {
                                   {timeLabel(exp.createdAt?.seconds)}
                                 </span>
                               </div>
-                              <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed border-black/[0.08] pt-2 text-[12px] dark:border-white/10">
-                                {travelOn && exp.travel ? (
-                                  <>
-                                    <span className="flex min-w-0 items-center gap-1 text-[#1546a8] dark:text-[#9db8ff]">
-                                      <Luggage className="size-3.5 shrink-0" />
-                                      <span className="truncate">{t("Week total so far")}</span>
-                                    </span>
-                                    <span className="num font-semibold text-[#1d1d1f] dark:text-white/90">
-                                      {formatINR(weekById.get(weekStart(exp.date))?.running.get(exp.id) ?? 0)}
-                                    </span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="text-muted-foreground">{isFiltered ? t("Shown so far") : t("{month} total so far", { month: monthShort })}</span>
-                                    <span className="num font-semibold text-[#1d1d1f] dark:text-white/90">{formatINR(runningTotal.get(exp.id) ?? 0)}</span>
-                                  </>
-                                )}
-                              </div>
                             </div>
                             {/* Paytm-style edge */}
                             <div className="h-[5px] bg-[#00b9f5]" />
@@ -718,6 +709,20 @@ function FamilyDetailsRoute() {
                         </FamilyExpenseDetailsDialog>
                       </div>
                     </div>
+                    {/* Day close (passbook style): the day's total and the month so far, between the
+                        bubbles instead of on them. */}
+                    {(!next || next.date !== exp.date) && (
+                      <div className="mx-auto mt-3 flex max-w-[420px] items-center gap-2.5 px-6 text-[11.5px] text-muted-foreground">
+                        <span aria-hidden className="h-px flex-1 border-t border-dashed border-black/[0.12] dark:border-white/15" />
+                        <span className="num shrink-0">
+                          {t("Day total")} <span className="font-semibold text-[#1d1d1f] dark:text-white/90">{formatINR(dayTotal.get(exp.date) ?? 0)}</span>
+                          <span className="mx-1.5 opacity-50">·</span>
+                          {isFiltered ? t("Shown so far") : t("{month} total so far", { month: monthShort })}{" "}
+                          <span className="font-semibold text-[#1d1d1f] dark:text-white/90">{formatINR(runningTotal.get(exp.id) ?? 0)}</span>
+                        </span>
+                        <span aria-hidden className="h-px flex-1 border-t border-dashed border-black/[0.12] dark:border-white/15" />
+                      </div>
+                    )}
                     {user && lastOfWeek.get(weekStart(exp.date)) === exp.id && weekById.get(weekStart(exp.date)) && (
                       <div className="mx-auto mt-4 max-w-[420px]">
                         <WeekSummaryCard

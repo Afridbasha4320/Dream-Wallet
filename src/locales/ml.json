@@ -237,7 +237,6 @@
   "Adjust Picture": "ചിത്രം ക്രമീകരിക്കുക",
   "Save": "സേവ്",
   "Track · Manage · Save · Grow": "ട്രാക്ക് · മാനേജ് · സേവ് · വളരൂ",
-  "Tap to skip": "ഒഴിവാക്കാൻ ടാപ്പ് ചെയ്യുക",
   "Loading…": "ലോഡ് ചെയ്യുന്നു…",
   "Dream Pocket Logo": "Dream Pocket ലോഗോ",
   "Income added": "വരുമാനം ചേർത്തു",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month}-ൽ ചെലവുകളൊന്നുമില്ല. കുടുംബവുമായി ആദ്യ ചെലവ് പങ്കിടാൻ “കുടുംബ ചെലവ് ചേർക്കുക” ടാപ്പ് ചെയ്യുക.",
   "Paid by you": "നിങ്ങൾ അടച്ചത്",
   "added {date}": "{date}-ന് ചേർത്തു",
-  "Week total so far": "ഇതുവരെയുള്ള ആഴ്ചയിലെ ആകെ",
   "Shown so far": "ഇതുവരെ കാണിച്ചത്",
   "{month} total so far": "ഇതുവരെ {month} ആകെ",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} ആഴ്ച ഇതിനകം അടച്ചതാണ്. അടയ്ക്കാത്ത ഒരു ആഴ്ചയിലെ തീയതി തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ ഗ്രൂപ്പ് അഡ്മിനോട് ചേർക്കാൻ പറയുക.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{family}-ൽ ചേരാനുള്ള നിങ്ങളുടെ ക്ഷണം {name} സ്വീകരിച്ചു.",
   "{name} declined your invitation to join {family}.": "{family}-ൽ ചേരാനുള്ള നിങ്ങളുടെ ക്ഷണം {name} നിരസിച്ചു.",
   "📜 Earlier history shared": "📜 മുമ്പത്തെ ചരിത്രം പങ്കിട്ടു",
-  "{name} shared the earlier expenses of {family} with you.": "{family}-ന്റെ മുമ്പത്തെ ചെലവുകൾ {name} നിങ്ങളുമായി പങ്കിട്ടു."
+  "{name} shared the earlier expenses of {family} with you.": "{family}-ന്റെ മുമ്പത്തെ ചെലവുകൾ {name} നിങ്ങളുമായി പങ്കിട്ടു.",
+  "Group deleted": "ഗ്രൂപ്പ് ഇല്ലാതാക്കി",
+  "Couldn't delete the group. Check your internet and try again.": "ഗ്രൂപ്പ് ഇല്ലാതാക്കാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
+  "Delete group": "ഗ്രൂപ്പ് ഇല്ലാതാക്കുക",
+  "Delete {family}?": "{family} ഇല്ലാതാക്കണോ?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "ഇത് ഗ്രൂപ്പും അതിന്റെ ചെലവുകളും ബജറ്റുകളും എല്ലാവർക്കും ഇല്ലാതാക്കും. അംഗങ്ങൾക്ക് അറിയിപ്പ് ലഭിക്കും. ഇത് പഴയപടിയാക്കാനാകില്ല.",
+  "Deleting…": "ഇല്ലാതാക്കുന്നു…",
+  "This group was deleted.": "ഈ ഗ്രൂപ്പ് ഇല്ലാതാക്കി.",
+  "Day total": "ദിവസത്തെ ആകെ",
+  "🗑️ Group deleted": "🗑️ ഗ്രൂപ്പ് ഇല്ലാതാക്കി",
+  "{name} deleted the group {family}.": "{name} {family} ഗ്രൂപ്പ് ഇല്ലാതാക്കി."
 }

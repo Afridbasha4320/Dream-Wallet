@@ -237,7 +237,6 @@
   "Adjust Picture": "ಚಿತ್ರ ಹೊಂದಿಸಿ",
   "Save": "ಉಳಿಸಿ",
   "Track · Manage · Save · Grow": "ಟ್ರ್ಯಾಕ್ · ನಿರ್ವಹಣೆ · ಉಳಿತಾಯ · ಬೆಳವಣಿಗೆ",
-  "Tap to skip": "ಸ್ಕಿಪ್ ಮಾಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ",
   "Loading…": "ಲೋಡ್ ಆಗುತ್ತಿದೆ…",
   "Dream Pocket Logo": "Dream Pocket ಲೋಗೋ",
   "Income added": "ಆದಾಯ ಸೇರಿಸಲಾಗಿದೆ",
@@ -696,7 +695,6 @@
   "No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.": "{month} ಗೆ ಯಾವುದೇ ಖರ್ಚು ಸಿಗಲಿಲ್ಲ. ನಿಮ್ಮ ಫ್ಯಾಮಿಲಿ ಜೊತೆ ಮೊದಲ ಖರ್ಚನ್ನು ಶೇರ್ ಮಾಡಲು “ಫ್ಯಾಮಿಲಿ ಖರ್ಚು ಸೇರಿಸಿ” ಟ್ಯಾಪ್ ಮಾಡಿ.",
   "Paid by you": "ನೀವು ಪಾವತಿಸಿದ್ದು",
   "added {date}": "{date} ರಂದು ಸೇರಿಸಲಾಗಿದೆ",
-  "Week total so far": "ಇಲ್ಲಿಯವರೆಗಿನ ವಾರದ ಒಟ್ಟು",
   "Shown so far": "ಇಲ್ಲಿಯವರೆಗೆ ತೋರಿಸಿದ್ದು",
   "{month} total so far": "ಇಲ್ಲಿಯವರೆಗಿನ {month} ಒಟ್ಟು",
   "The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.": "{week} ರ ವಾರ ಈಗಾಗಲೇ ಪಾವತಿಯಾಗಿದೆ. ಪಾವತಿ ಆಗದ ವಾರದ ದಿನಾಂಕ ಆರಿಸಿ, ಅಥವಾ ಗುಂಪಿನ ಅಡ್ಮಿನ್‌ಗೆ ಸೇರಿಸಲು ಹೇಳಿ.",
@@ -1089,5 +1087,15 @@
   "{name} accepted your invitation to join {family}.": "{family} ಗೆ ಸೇರುವ ನಿಮ್ಮ ಆಹ್ವಾನವನ್ನು {name} ಒಪ್ಪಿಕೊಂಡಿದ್ದಾರೆ.",
   "{name} declined your invitation to join {family}.": "{family} ಗೆ ಸೇರುವ ನಿಮ್ಮ ಆಹ್ವಾನವನ್ನು {name} ತಿರಸ್ಕರಿಸಿದ್ದಾರೆ.",
   "📜 Earlier history shared": "📜 ಹಿಂದಿನ ಇತಿಹಾಸ ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ",
-  "{name} shared the earlier expenses of {family} with you.": "{name} ಅವರು {family} ನ ಹಿಂದಿನ ಖರ್ಚುಗಳನ್ನು ನಿಮ್ಮೊಂದಿಗೆ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ."
+  "{name} shared the earlier expenses of {family} with you.": "{name} ಅವರು {family} ನ ಹಿಂದಿನ ಖರ್ಚುಗಳನ್ನು ನಿಮ್ಮೊಂದಿಗೆ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ.",
+  "Group deleted": "ಗುಂಪು ಅಳಿಸಲಾಗಿದೆ",
+  "Couldn't delete the group. Check your internet and try again.": "ಗುಂಪನ್ನು ಅಳಿಸಲಾಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Delete group": "ಗುಂಪು ಅಳಿಸಿ",
+  "Delete {family}?": "{family} ಅಳಿಸಬೇಕೆ?",
+  "This deletes the group, its expenses and budgets for everyone. Members get a notification. This can't be undone.": "ಇದರಿಂದ ಗುಂಪು, ಅದರ ಖರ್ಚುಗಳು ಮತ್ತು ಬಜೆಟ್‌ಗಳು ಎಲ್ಲರಿಗೂ ಅಳಿಸಲ್ಪಡುತ್ತವೆ. ಸದಸ್ಯರಿಗೆ ಅಧಿಸೂಚನೆ ಹೋಗುತ್ತದೆ. ಇದನ್ನು ಹಿಂಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+  "Deleting…": "ಅಳಿಸಲಾಗುತ್ತಿದೆ…",
+  "This group was deleted.": "ಈ ಗುಂಪನ್ನು ಅಳಿಸಲಾಗಿದೆ.",
+  "Day total": "ದಿನದ ಒಟ್ಟು",
+  "🗑️ Group deleted": "🗑️ ಗುಂಪು ಅಳಿಸಲಾಗಿದೆ",
+  "{name} deleted the group {family}.": "{name} ಅವರು {family} ಗುಂಪನ್ನು ಅಳಿಸಿದ್ದಾರೆ."
 }
