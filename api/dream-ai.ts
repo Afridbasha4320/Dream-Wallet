@@ -205,6 +205,16 @@ const toExpense = (r: Json): Expense => ({
   addedBy: r.addedBy ? String(r.addedBy) : undefined,
 });
 
+/** Same rule as src/lib/family-history.ts (kept here: API files are self-contained). */
+const HISTORY_RULE_START = Date.parse("2026-12-06T00:00:00Z") / 1000;
+function historyCutoffServer(uid: string, family: Json, members: Json[]): number | null {
+  if (family.ownerId === uid) return null;
+  const me = members.find((m) => m.userId === uid || m._id === uid);
+  if (!me || me.role === "owner" || me.historyFrom === "all") return null;
+  const joined = me.joinedAt ? Date.parse(String(me.joinedAt)) / 1000 : 0;
+  return joined && joined >= HISTORY_RULE_START ? joined : null;
+}
+
 /* ------------------------------------------------------------- the facts */
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -355,7 +365,11 @@ async function buildFacts(token: string, uid: string, today: string, question = 
 
   const families = await Promise.all(
     familyRows.slice(0, 8).map(async (f) => {
-      const rows = await runQuery(token, `/families/${f._id}`, "expenses").catch(() => []);
+      const allRows = await runQuery(token, `/families/${f._id}`, "expenses").catch(() => []);
+      // Late joiners do not see expenses added before they joined (src/lib/family-history.ts).
+      const memberRows = f.ownerId === uid ? [] : await runQuery(token, `/families/${f._id}`, "members").catch(() => []);
+      const cutoff = historyCutoffServer(uid, f, memberRows);
+      const rows = cutoff === null ? allRows : allRows.filter((r) => !r.createdAt || Date.parse(String(r.createdAt)) / 1000 >= cutoff);
       const everything = rows.map(toExpense);
       const list = everything.filter((e) => inMonth(e, focusKey));
       const total = sumAmount(list);

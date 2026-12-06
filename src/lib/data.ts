@@ -4,6 +4,7 @@ import {
   arrayUnion,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -621,6 +622,34 @@ export function subscribeFamilyLive(
     ),
   ];
   return () => stops.forEach((s) => s());
+}
+
+/**
+ * Owner only (checked by the caller): share the expenses added before this member joined with
+ * this one member (WhatsApp-style "send history"), or hide them again. Others are not affected.
+ * The member gets an in-app note when it is shared.
+ */
+export async function setMemberHistory(
+  familyId: string,
+  memberId: string,
+  share: boolean,
+  note?: { familyName: string; byName: string },
+) {
+  await updateDoc(doc(firebaseDb(), `families/${familyId}/members`, memberId), {
+    historyFrom: share ? "all" : deleteField(),
+  });
+  if (share && note) {
+    const { addNotificationHistory } = await import("./notificationHistory");
+    await addNotificationHistory(memberId, {
+      title: "📜 Earlier history shared",
+      body: `${note.byName} shared the earlier expenses of ${note.familyName} with you.`,
+      type: "family",
+      read: false,
+      route: `/family-budget/${familyId}`,
+      data: { category: "family" },
+      createdAt: new Date().toISOString(),
+    } as any).catch(() => {});
+  }
 }
 
 /** Owner only (checked by the caller): turn Travel Tracker Mode on/off and choose who pays. */

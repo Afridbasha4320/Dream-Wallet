@@ -62,6 +62,8 @@ export type FamilyMember = {
   role: "owner" | "member";
   status: "active" | "pending" | "rejected";
   joinedAt?: { seconds: number } | null;
+  /** "all" = the owner shared the expenses from before this member joined. */
+  historyFrom?: string | null;
 };
 
 export type FamilyBudget = {

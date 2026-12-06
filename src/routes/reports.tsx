@@ -18,12 +18,14 @@ import {
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
+import { historyCutoff, visibleExpenses } from "@/lib/family-history";
 import {
   fetchExpenses,
   fetchIncomes,
   fetchBudgets,
   fetchFamilies,
   fetchFamilyExpenses,
+  fetchFamilyMembers,
   fetchFamilyBudgets,
 } from "@/lib/data";
 import {
@@ -167,11 +169,21 @@ function ReportsPage() {
   });
 
   const primaryFamily = families[0] || null;
-  const { data: familyExpenses = [] } = useQuery({
+  const { data: everyFamilyExpense = [] } = useQuery({
     queryKey: ["familyExpenses", primaryFamily?.id],
     queryFn: () => fetchFamilyExpenses(primaryFamily!.id),
     enabled: !!primaryFamily,
   });
+  const { data: primaryMembers = [] } = useQuery({
+    queryKey: ["familyMembers", primaryFamily?.id],
+    queryFn: () => fetchFamilyMembers(primaryFamily!.id),
+    enabled: !!primaryFamily,
+  });
+  // Late joiners only see expenses added since they joined (src/lib/family-history.ts)
+  const familyExpenses = useMemo(
+    () => visibleExpenses(everyFamilyExpense, historyCutoff(user?.uid, primaryFamily, primaryMembers)),
+    [everyFamilyExpense, user?.uid, primaryFamily, primaryMembers],
+  );
 
   const { data: familyBudgets = [] } = useQuery({
     queryKey: ["familyBudgets", primaryFamily?.id],

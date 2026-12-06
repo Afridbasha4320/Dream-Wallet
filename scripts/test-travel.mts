@@ -1,6 +1,7 @@
 // Travel Tracker + family chat + push dedupe checks. Run: node --experimental-transform-types scripts/test-travel.mts
 import * as T from "../src/lib/travel.ts";
 import * as C from "../src/lib/family-chat.ts";
+import * as H from "../src/lib/family-history.ts";
 import { travelNotices, mondayOf, uniqueDevices } from "../api/cron/notify.ts";
 let fails = 0;
 const eq = (name: string, a: unknown, b: unknown) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log(ok ? "PASS" : "FAIL", name, ok ? "" : `got ${JSON.stringify(a)} want ${JSON.stringify(b)}`); };
@@ -85,5 +86,18 @@ eq("uniqueDevices", uniqueDevices([
   { id: "c", data: { token: "c", updatedAt: "2026-12-02" } },
   { id: "c2", data: { token: "c", updatedAt: "2026-12-01" } },
 ]).map((x) => x.id), ["b", "c"]);
+// ---- late joiners (family history)
+const J = H.HISTORY_RULE_START + 1000;
+const famH = { ownerId: "own" };
+const mem = [{ userId: "own", role: "owner" }, { userId: "late", role: "member", joinedAt: { seconds: J } }, { userId: "old", role: "member", joinedAt: { seconds: H.HISTORY_RULE_START - 99 } }];
+const hx = [{ id: "before", createdAt: { seconds: J - 10 } }, { id: "after", createdAt: { seconds: J + 10 } }, { id: "saving", createdAt: null }];
+eq("owner sees all", H.historyCutoff("own", famH, mem), null);
+eq("member who joined before the rule sees all", H.historyCutoff("old", famH, mem), null);
+eq("late joiner cutoff = joinedAt", H.historyCutoff("late", famH, mem), J);
+eq("late joiner sees only after + saving", H.visibleExpenses(hx, J).map((e) => e.id), ["after", "saving"]);
+eq("shared history: sees all", H.historyCutoff("late", famH, [mem[0], { ...mem[1], historyFrom: "all" }]), null);
+eq("sharing with one member leaves others limited", H.historyCutoff("late", famH, [mem[0], mem[1], { userId: "x", historyFrom: "all" }]), J);
+eq("historyLimited", [H.historyLimited(mem[1] as any, "own"), H.historyLimited(mem[2] as any, "own"), H.historyLimited(mem[0] as any, "own")], [true, false, false]);
+
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 if (fails) process.exit(1);

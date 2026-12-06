@@ -1,12 +1,16 @@
 import { createFileRoute, Link, useParams, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Target, ArrowDownCircle, Info, Calendar, Plus } from "lucide-react";
+import { ArrowLeft, Target, ArrowDownCircle, Info, Calendar, Plus, History } from "lucide-react";
+import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { Switch } from "@/components/ui/switch";
+import { historyCutoff, historyLimited, visibleExpenses } from "@/lib/family-history";
 
 import { AppShell, Avatar } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/lib/auth";
-import { fetchFamilyById, fetchFamilyMembers, fetchFamilyBudgets, fetchFamilyExpenses, fetchUsersByIds } from "@/lib/data";
+import { fetchFamilyById, fetchFamilyMembers, fetchFamilyBudgets, fetchFamilyExpenses, fetchUsersByIds, setMemberHistory } from "@/lib/data";
 import { currentMonthKey, categoryMeta, formatDisplayDate, formatINR, budgetStatus } from "@/lib/expense-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,6 +29,9 @@ function MemberProfileRoute() {
   const navigate = useNavigate();
 
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
+  const [historySaving, setHistorySaving] = useState(false);
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: family, isLoading: familyLoading } = useQuery({
     queryKey: ["family", familyId],
@@ -51,7 +58,7 @@ function MemberProfileRoute() {
     queryFn: () => fetchFamilyBudgets(familyId),
   });
 
-  const { data: allExpenses = [] } = useQuery({
+  const { data: everyExpense = [] } = useQuery({
     queryKey: ["familyExpenses", familyId],
     queryFn: () => fetchFamilyExpenses(familyId),
   });
@@ -70,6 +77,30 @@ function MemberProfileRoute() {
         <div className="fade-in py-12 text-center text-destructive">Member not found in this family.</div>
       </AppShell>
     );
+  }
+
+  // Late joiners only see expenses added since they joined (src/lib/family-history.ts)
+  const allExpenses = visibleExpenses(everyExpense, historyCutoff(user?.uid, family, members));
+  const isOwnerViewing = family.ownerId === user?.uid;
+  const canShareHistory = isOwnerViewing && historyLimited(memberInfo, family.ownerId);
+  const historyShared = memberInfo.historyFrom === "all";
+
+  async function toggleHistory(share: boolean) {
+    setHistorySaving(true);
+    try {
+      await setMemberHistory(familyId, memberId, share, {
+        familyName: family?.familyName || "the family",
+        byName: profile?.username || "The owner",
+      });
+      queryClient.setQueryData(["familyMembers", familyId], (old: any[] = []) =>
+        old.map((m) => (m.userId === memberId ? { ...m, historyFrom: share ? "all" : null } : m)),
+      );
+      toast.success(share ? `${userInfo?.["username"] || "Member"} can now see the earlier history` : "Earlier history hidden again");
+    } catch {
+      toast.error("Could not save. Check your internet and try again.");
+    } finally {
+      setHistorySaving(false);
+    }
   }
 
   // Filter budgets and expenses for this specific member
@@ -133,6 +164,33 @@ function MemberProfileRoute() {
             <SetFamilyMemberBudgetDialog familyId={familyId} month={selectedMonth} currentBudget={memberBudgetAmount} />
           )}
         </div>
+
+        {/* Owner: share the expenses from before this member joined (with this member only) */}
+        {canShareHistory && (
+          <section className="rounded-[24px] bg-card p-5 shadow-[var(--shadow-card)] md:rounded-[32px] md:p-8">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                <History className="size-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="share-history" className="text-[15px] font-semibold md:text-[18px]">Share earlier history</label>
+                  <Switch id="share-history" checked={historyShared} disabled={historySaving} onCheckedChange={(v) => void toggleHistory(v)} />
+                </div>
+                <p className="mt-1 text-[13px] leading-snug text-muted-foreground md:text-[15px]">
+                  {userInfo["username"]} joined on{" "}
+                  {memberInfo.joinedAt?.seconds
+                    ? new Date(memberInfo.joinedAt.seconds * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
+                    : "a later date"}
+                  .{" "}
+                  {historyShared
+                    ? "They can see all expenses, including the ones added before they joined."
+                    : "They only see expenses added after that. Turn this on to show them the earlier ones too. Other members are not affected."}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Budget meter — the screen's light hero */}
         <section className="hero-card p-5 xs:p-6 md:rounded-[36px] md:p-12 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">

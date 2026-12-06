@@ -28,6 +28,7 @@ import { AddFamilyMemberDialog } from "@/components/AddFamilyMemberDialog";
 import { AddFamilyExpenseDialog } from "@/components/AddFamilyExpenseDialog";
 import { FamilyExpenseDetailsDialog } from "@/components/FamilyExpenseDetailsDialog";
 import { BackButton } from "@/components/BackButton";
+import { historyCutoff, visibleExpenses } from "@/lib/family-history";
 import { chatOrder, runningTotals, dayTotals, addedOnAnotherDay, shortDate } from "@/lib/family-chat";
 import { todayISO } from "@/lib/expense-utils";
 import { buildWeeks, dateGuard, isPayer, isTravelOn, weekStart, type TravelWeekDoc } from "@/lib/travel";
@@ -103,11 +104,16 @@ function FamilyDetailsRoute() {
     enabled: !!familyId && !!user,
   });
 
-  const { data: expenses = [], isLoading: expensesLoading } = useQuery({
+  const { data: allExpenses = [], isLoading: expensesLoading } = useQuery({
     queryKey: ["familyExpenses", familyId],
     queryFn: () => fetchFamilyExpenses(familyId),
     enabled: !!familyId && !!user,
   });
+
+  // A member who joined later sees only expenses added since they joined (unless the owner shared more)
+  const historyFrom = historyCutoff(user?.uid, family, members);
+  const expenses = visibleExpenses(allExpenses, historyFrom);
+  const hiddenHistory = allExpenses.length - expenses.length;
 
   // Derived State
   const monthBudgets = budgets.filter(b => b.month === selectedMonth);
@@ -567,6 +573,15 @@ function FamilyDetailsRoute() {
             }}
           />
           <div className="relative mx-auto w-full max-w-[860px] px-3 pb-6 pt-3 md:px-8">
+            {historyFrom !== null && (
+              <div className="mb-3 flex justify-center">
+                <span className="max-w-[340px] rounded-lg bg-[#fff6d6] px-3 py-1.5 text-center text-[12px] leading-snug text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
+                  <Lock className="mb-0.5 mr-1 inline size-3" />
+                  You joined on {new Date(historyFrom * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}.
+                  {hiddenHistory > 0 ? " Expenses from before that are not shown." : " Only expenses added after that are shown."} The group owner can share earlier history with you.
+                </span>
+              </div>
+            )}
             {(searchQuery.trim() || memberFilter !== "all") && (
               <div className="mb-3 flex justify-center">
                 <span className="rounded-lg bg-[#fff6d6] px-3 py-1 text-center text-[12px] text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
