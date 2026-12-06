@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-06 13:05 IST (rules v2 LIVE, delete group, chat day totals, long-press delete)
+Last updated: 2026-12-06 14:40 IST (long-press edit/delete, Travel payer UPI Pay + screenshot proof)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore (project `expensemanager-36736`, in another Google account, not in this laptop's Chrome), Cloudinary, Vercel (`main` = Production https://dream-pocket.vercel.app, auto-deploys), Capacitor android/ios (bundles `dist`, so native builds run old code).
@@ -11,7 +11,10 @@ Last updated: 2026-12-06 13:05 IST (rules v2 LIVE, delete group, chat day totals
   - Earlier v1 summary still true: own money data owner-only, users readable by verified users, families members-only, travel payers rules, links get-by-code only.
   - "Verified" = Google/Apple, email_verified, or `siva@gmail.com`.
 - Also live (377e28a, 06803e7): owner "Delete group" in Group info (server deletes group, members, expenses, travel weeks, budgets, pending invitations, link; members get a note and are sent back); family chat shows totals in a passbook line after each day (not on bubbles); launch animation + boot splash removed; language/code files reload once after an app update (`vite:preloadError`, `reloadIntoUpdate` in i18n).
-- Also live (22b3068): long-press (phone) or right-click (computer) a family chat bubble = Delete, after a confirm. Own expenses only; the owner can delete any. Expenses already paid in Travel Tracker are locked (toast). Logic in `FamilyExpenseDetailsDialog.tsx` (tap still opens details). Emulator E2E `.qa/e2e-family.mts` 19/19.
+- Also live (22b3068): long-press (phone) or right-click (computer) a family chat bubble = Delete, after a confirm. Own expenses only; the owner can delete any. Expenses already paid in Travel Tracker are locked (toast). Logic in `FamilyExpenseDetailsDialog.tsx` (tap still opens details). Emulator E2E `.qa/e2e-family.mts`.
+- Also live (e151d16): long-press menu = Edit (own only, same form, bubble shows "Edited") + Delete. `EditFamilyExpenseDialog.tsx`, `updateFamilyExpense` (sets editedAt).
+- Also live (2bb34ff): Travel Tracker payer flow. Owner sets `travel.upiId` (Group info → Travel Tracker). Payer's week card shows Amount to pay + Pay → `upi://pay?pa=<upi>&am=<total>&cu=INR`. Payer-only green + in the composer → pick week, add screenshot (Cloudinary) → marks paid with `payments[].proof`; everyone sees View screenshot. Old tap-only Payment Done removed. No rules change. E2E 26/26 (Cloudinary mocked), `scripts/test-travel.mts` pass.
+  - TODO for the founder's real group: owner must type the UPI ID (e.g. 9121055512@ybl) once in Group info → Travel Tracker, else payer sees "No UPI ID yet".
 
 quired`). Own money data needs only sign-in.
 
@@ -19,7 +22,7 @@ quired`). Own money data needs only sign-in.
 1. `joinWrites` (data.ts) still has the rules-v1 fallback (two writes on permission-denied). Safe to delete after a few days (v2 refuses it anyway).
 2. Leftover test data: two deleted QA families left orphan sub-docs (members/expenses) that nobody can read; old QA invitations. Harmless; delete in Firebase console Data tab if wanted.
 3. Android app splash (static logo) is Android's own PWA/Capacitor splash, not app code; native builds bundle old `dist` (rebuild + reinstall to get today's changes).
-4. Real-phone check (iPhone + Android): Dream AI answers, Telugu + Urdu screens, delete group, long-press delete (iPhone Safari long press).
+4. Real-phone check (iPhone + Android): Dream AI answers, Telugu + Urdu screens, delete group, long-press menu (iPhone Safari long press), UPI Pay opens PhonePe/GPay with amount.
 5. Dream AI Phase 2: actions with confirmation, voice, Telugu (owner's 19-section spec).
 
 ## Gotchas
