@@ -434,7 +434,7 @@ function Index() {
           </div>
 
           {/* Panel */}
-          <div className="relative z-10 -mt-px bg-card px-5 pb-6">
+          <div data-tour="summary" className="relative z-10 -mt-px bg-card px-5 pb-6">
             {/* This month + eye */}
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
@@ -870,7 +870,7 @@ function Index() {
               <Link to="/expenses" aria-label="Search transactions" className="grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
                 <Search className="size-[21px]" />
               </Link>
-              <Link to="/notifications" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
+              <Link to="/notifications" data-tour="bell" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
                 <Bell className="size-[21px]" />
                 {unreadCount > 0 && (
                   <span key={unreadCount} className="pop-in absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white/80">

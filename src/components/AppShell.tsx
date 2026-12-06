@@ -2,6 +2,7 @@ import { Link, useNavigate, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LayoutDashboard, ListOrdered, LogOut, Plus, Target, User, Wallet, PieChart, Users, Menu, Bell, Banknote, Moon, Sun, ArrowLeftRight, Layers, BarChart3, ChevronRight, Settings as SettingsIcon } from "lucide-react";
 import { DreamAI } from "@/components/DreamAI";
+import { WelcomeTour } from "@/components/WelcomeTour";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { type ReactNode, useState, useEffect } from "react";
 import { useTheme } from "@/components/theme-provider";
@@ -206,6 +207,7 @@ export function AppShell({
             <div className="flex items-center gap-2.5">
               <Link
                 to="/notifications"
+                data-tour="bell"
                 className={cn(
                   "relative p-2 rounded-full transition-colors",
                   isHeroTransparent
@@ -320,6 +322,7 @@ export function AppShell({
             <Link
               key={item.to}
               to={item.to}
+              data-tour={item.to === "/budget" ? "budget" : item.to === "/family-budget" ? "family" : undefined}
               activeOptions={{ exact: item.to === "/" }}
               className="group flex items-center gap-3.5 rounded-2xl px-4 py-3 text-[15px] font-medium text-foreground/80 transition-colors duration-200 hover:bg-black/[0.035] hover:text-foreground data-[status=active]:bg-gradient-to-r data-[status=active]:from-[#e7e4fd] data-[status=active]:to-[#eef0fe] data-[status=active]:font-semibold data-[status=active]:text-[#2e2a6e] dark:hover:bg-white/[0.06] dark:data-[status=active]:from-[#2e2a55] dark:data-[status=active]:to-[#23233d] dark:data-[status=active]:text-[#d6d2ff]"
             >
@@ -410,6 +413,9 @@ export function AppShell({
       {/* Dream AI floating assistant (home only, sits above the dock's add button) */}
       {isHomePage && <DreamAI />}
 
+      {/* First-run guided tour (once per user), ends with notifications + App Lock */}
+      {isHomePage && <WelcomeTour uid={user.uid} />}
+
       {/* Mobile bottom nav — ink dock with centre add button */}
       {!hideBottomNav && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(env(safe-area-inset-bottom),12px)] md:hidden">
@@ -426,6 +432,7 @@ export function AppShell({
 
             <Link
               to="/add-expense"
+              data-tour="add"
               aria-label="Add expense"
               className="group pointer-events-auto grid size-[62px] shrink-0 place-items-center rounded-full bg-primary text-white shadow-[0_8px_24px_-6px_rgb(10_138_95/0.55)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90"
             >
@@ -442,6 +449,7 @@ function DockLink({ to, label, icon: Icon }: { to: string; label: string; icon: 
   return (
     <Link
       to={to}
+      data-tour={to === "/budget" ? "budget" : to === "/family-budget" ? "family" : undefined}
       activeOptions={{ exact: to === "/" }}
       className="dock-item group flex w-[64px] flex-col items-center justify-center gap-0.5 rounded-full py-1.5 text-[10.5px] font-medium text-muted-foreground transition-colors duration-300 data-[status=active]:text-primary"
     >
