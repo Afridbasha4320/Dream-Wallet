@@ -1098,9 +1098,13 @@
   "Day total": "ਦਿਨ ਦਾ ਕੁੱਲ",
   "🗑️ Group deleted": "🗑️ ਗਰੁੱਪ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ",
   "{name} deleted the group {family}.": "{name} ਨੇ {family} ਗਰੁੱਪ ਮਿਟਾ ਦਿੱਤਾ।",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "ਇਹ ਖਰਚਾ ਟ੍ਰੈਵਲ ਟ੍ਰੈਕਰ ਵਿੱਚ ਪਹਿਲਾਂ ਹੀ ਭਰਿਆ ਜਾ ਚੁੱਕਾ ਹੈ, ਇਸ ਲਈ ਮਿਟਾਇਆ ਨਹੀਂ ਜਾ ਸਕਦਾ।",
   "Expense deleted": "ਖਰਚਾ ਮਿਟਾ ਦਿੱਤਾ ਗਿਆ",
   "Couldn't delete this expense. Check your internet and try again.": "ਇਹ ਖਰਚਾ ਮਿਟਾਇਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਇੰਟਰਨੈੱਟ ਚੈੱਕ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "Delete this expense?": "ਇਹ ਖਰਚਾ ਮਿਟਾਉਣਾ ਹੈ?",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} ਗਰੁੱਪ ਵਿੱਚ ਸਭ ਲਈ ਹਟ ਜਾਵੇਗਾ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।"
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} ਗਰੁੱਪ ਵਿੱਚ ਸਭ ਲਈ ਹਟ ਜਾਵੇਗਾ। ਇਹ ਵਾਪਸ ਨਹੀਂ ਹੋ ਸਕਦਾ।",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "ਇਹ ਖਰਚਾ ਟ੍ਰੈਵਲ ਟ੍ਰੈਕਰ ਵਿੱਚ ਪਹਿਲਾਂ ਹੀ ਭਰਿਆ ਜਾ ਚੁੱਕਾ ਹੈ, ਇਸ ਲਈ ਬਦਲਿਆ ਜਾਂ ਮਿਟਾਇਆ ਨਹੀਂ ਜਾ ਸਕਦਾ।",
+  "Changes show for everyone in the group": "ਬਦਲਾਅ ਗਰੁੱਪ ਵਿੱਚ ਸਭ ਨੂੰ ਦਿਖਣਗੇ",
+  "Edit <accent>Family Expense</accent>": "<accent>ਪਰਿਵਾਰਕ ਖਰਚਾ</accent> ਸੋਧੋ",
+  "Edit <accent>Travel Expense</accent>": "<accent>ਯਾਤਰਾ ਖਰਚਾ</accent> ਸੋਧੋ",
+  "Edited": "ਸੋਧਿਆ"
 }

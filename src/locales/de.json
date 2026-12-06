@@ -1098,9 +1098,13 @@
   "Day total": "Tagessumme",
   "🗑️ Group deleted": "🗑️ Gruppe gelöscht",
   "{name} deleted the group {family}.": "{name} hat die Gruppe {family} gelöscht.",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "Diese Ausgabe wurde im Reise-Tracker bereits bezahlt und kann nicht gelöscht werden.",
   "Expense deleted": "Ausgabe gelöscht",
   "Couldn't delete this expense. Check your internet and try again.": "Die Ausgabe konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.",
   "Delete this expense?": "Diese Ausgabe löschen?",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} wird für alle in der Gruppe entfernt. Das kann nicht rückgängig gemacht werden."
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} wird für alle in der Gruppe entfernt. Das kann nicht rückgängig gemacht werden.",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "Diese Ausgabe wurde im Reise-Tracker bereits bezahlt und kann nicht geändert oder gelöscht werden.",
+  "Changes show for everyone in the group": "Änderungen sehen alle in der Gruppe",
+  "Edit <accent>Family Expense</accent>": "<accent>Familienausgabe</accent> bearbeiten",
+  "Edit <accent>Travel Expense</accent>": "<accent>Reiseausgabe</accent> bearbeiten",
+  "Edited": "Bearbeitet"
 }

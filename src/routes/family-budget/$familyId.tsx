@@ -143,6 +143,8 @@ function FamilyDetailsRoute() {
   const weeks = travelOn ? buildWeeks(expenses, weekDocs, todayISO()) : [];
   // Expenses already paid in Travel Tracker can't be deleted (the payment record lists them)
   const travelPaidIds = new Set(Object.values(weekDocs).flatMap((w) => w.paidIds ?? []));
+  const travelGuard = (d: string) =>
+    dateGuard(d, weekDocs, isOwner, (id) => t("The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.", { week: weekLabel(id, dateLocale()) }));
   const weekById = new Map(weeks.map((w) => [w.id, w]));
   const canPay = isPayer(travel, user?.uid);
   const thisWeek = weekById.get(weekStart(todayISO()));
@@ -656,8 +658,10 @@ function FamilyDetailsRoute() {
                           expense={exp}
                           username={who}
                           familyId={familyId}
+                          canEdit={mine}
                           canDelete={mine || isOwner}
                           locked={travelPaidIds.has(exp.id)}
+                          editGuard={travelGuard}
                         >
                           <div
                             className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale,box-shadow] duration-500 active:scale-[0.98] ${
@@ -706,6 +710,7 @@ function FamilyDetailsRoute() {
                                 </span>
                                 <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                                   {exp.imageUrl && <Paperclip className="size-3" />}
+                                  {exp.editedAt && <span className="italic">{t("Edited")} ·</span>}
                                   {timeLabel(exp.createdAt?.seconds)}
                                 </span>
                               </div>
@@ -756,7 +761,7 @@ function FamilyDetailsRoute() {
           <div className="mx-auto max-w-[860px] md:px-5">
             <AddFamilyExpenseDialog
               familyId={familyId}
-              travel={travelOn ? { guard: (d) => dateGuard(d, weekDocs, isOwner, (id) => t("The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.", { week: weekLabel(id, dateLocale()) })) } : undefined}
+              travel={travelOn ? { guard: travelGuard } : undefined}
               onAdded={({ id, date }) => {
                 setSelectedMonth(date.slice(0, 7));
                 setSearchQuery("");

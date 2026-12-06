@@ -1098,9 +1098,13 @@
   "Day total": "当日合计",
   "🗑️ Group deleted": "🗑️ 群组已删除",
   "{name} deleted the group {family}.": "{name} 删除了群组{family}。",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "这笔支出已在旅行追踪中付款，因此无法删除。",
   "Expense deleted": "支出已删除",
   "Couldn't delete this expense. Check your internet and try again.": "无法删除这笔支出。请检查网络后重试。",
   "Delete this expense?": "删除这笔支出？",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} 将为群组中的所有人删除。此操作无法撤销。"
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} 将为群组中的所有人删除。此操作无法撤销。",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "这笔支出已在旅行追踪中付款，因此无法修改或删除。",
+  "Changes show for everyone in the group": "群组中的所有人都会看到更改",
+  "Edit <accent>Family Expense</accent>": "编辑<accent>家庭支出</accent>",
+  "Edit <accent>Travel Expense</accent>": "编辑<accent>旅行支出</accent>",
+  "Edited": "已编辑"
 }

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -15,59 +16,78 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { formatDisplayDate, formatINR, categoryMeta } from "@/lib/expense-utils";
-import { Download, Loader2, Receipt, Trash2 } from "lucide-react";
+import { Download, Loader2, Pencil, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import type { FamilyExpense } from "@/lib/expense-utils";
 import { removeFamilyExpense } from "@/lib/data";
 import { t, tCategory } from "@/lib/i18n";
+import { EditFamilyExpenseDialog } from "@/components/EditFamilyExpenseDialog";
 
 interface FamilyExpenseDetailsDialogProps {
   expense: FamilyExpense;
   username: string;
   children: React.ReactNode;
-  /** Group whose expense this is (needed to delete it). */
+  /** Group whose expense this is (needed to edit or delete it). */
   familyId?: string;
-  /** The viewer added it or owns the group: long press (or right-click) offers Delete. */
+  /** The viewer added it: Edit is offered (rules allow only the person who added it). */
+  canEdit?: boolean;
+  /** The viewer added it or owns the group: Delete is offered. */
   canDelete?: boolean;
-  /** Already paid in Travel Tracker: kept, so the payment record stays right. */
+  /** Already paid in Travel Tracker: kept as it is, so the payment record stays right. */
   locked?: boolean;
+  /** Travel Tracker: message when an edited date falls in a paid week. */
+  editGuard?: (date: string) => string | null;
 }
 
 const LONG_PRESS_MS = 500;
 
 /**
- * Tap a bubble: details. Long press (phone) or right-click (computer): delete, WhatsApp style,
- * after a confirmation. Everyone in the group sees it disappear at once (live listener).
+ * Tap a bubble: details. Long press (phone) or right-click (computer): a small menu with Edit
+ * and Delete, WhatsApp style. Everyone in the group sees the change at once (live listener).
  */
-export function FamilyExpenseDetailsDialog({ expense, username, children, familyId, canDelete, locked }: FamilyExpenseDetailsDialogProps) {
+export function FamilyExpenseDetailsDialog({ expense, username, children, familyId, canEdit, canDelete, locked, editGuard }: FamilyExpenseDetailsDialogProps) {
   const meta = categoryMeta(expense.category);
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [askDelete, setAskDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const timer = useRef<number | null>(null);
   const start = useRef<{ x: number; y: number } | null>(null);
   const pressed = useRef(false); // the long press fired: the click that follows must not open details
 
+  const editable = Boolean(canEdit && familyId);
   const deletable = Boolean(canDelete && familyId);
+  const hasActions = editable || deletable;
   const clear = () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
   };
+  const lockedNote = () => toast(t("This expense is already paid in Travel Tracker, so it can't be changed or deleted."));
   const longPress = () => {
     pressed.current = true;
     clear();
-    if (locked) {
-      toast(t("This expense is already paid in Travel Tracker, so it can't be deleted."));
-      return;
-    }
+    if (locked) return lockedNote();
     navigator.vibrate?.(12);
+    setMenu(true);
+  };
+  const startEdit = () => {
+    setMenu(false);
+    setOpen(false);
+    if (locked) return lockedNote();
+    setEditing(true);
+  };
+  const startDelete = () => {
+    setMenu(false);
+    setOpen(false);
+    if (locked) return lockedNote();
     setAskDelete(true);
   };
   const onPointerDown = (e: React.PointerEvent) => {
     pressed.current = false;
-    if (!deletable || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (!hasActions || (e.pointerType === "mouse" && e.button !== 0)) return;
     start.current = { x: e.clientX, y: e.clientY };
     clear();
     timer.current = window.setTimeout(longPress, LONG_PRESS_MS);
@@ -84,7 +104,7 @@ export function FamilyExpenseDetailsDialog({ expense, username, children, family
     setOpen(true);
   };
   const onContextMenu = (e: React.MouseEvent) => {
-    if (!deletable) return;
+    if (!hasActions) return;
     e.preventDefault(); // phones fire this on long press too; the timer already handled it
     if (!pressed.current) longPress();
   };
@@ -123,7 +143,7 @@ export function FamilyExpenseDetailsDialog({ expense, username, children, family
           e.preventDefault();
           setOpen(true);
         }
-        if (deletable && (e.key === "Delete" || e.key === "Backspace")) {
+        if (hasActions && (e.key === "Delete" || e.key === "Backspace" || e.key === "ContextMenu")) {
           e.preventDefault();
           longPress();
         }
@@ -139,6 +159,46 @@ export function FamilyExpenseDetailsDialog({ expense, username, children, family
     >
       {children}
     </div>
+    {/* Long-press menu: a bottom sheet on phones, a small card on computers */}
+    <Dialog open={menu} onOpenChange={setMenu}>
+      <DialogContent className="gap-0 overflow-hidden rounded-[24px] border-0 p-0 sm:max-w-[360px] max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:pb-[max(env(safe-area-inset-bottom),0.75rem)] [&>button:last-child]:hidden">
+        <div aria-hidden className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
+        <DialogHeader className="px-5 pt-4 pb-3 text-center sm:text-center">
+          <DialogTitle className="truncate text-[15px] font-semibold">{formatINR(expense.amount)} · {expense.title}</DialogTitle>
+          <DialogDescription className="text-[12.5px]">{username} · {formatDisplayDate(expense.date)}</DialogDescription>
+        </DialogHeader>
+        <div className="border-t border-border/60">
+          {editable && (
+            <button
+              type="button"
+              onClick={startEdit}
+              className="flex h-14 w-full items-center gap-3.5 px-5 text-left text-[16px] font-medium text-foreground transition-colors hover:bg-secondary/60 active:bg-secondary"
+            >
+              <Pencil className="size-5 text-muted-foreground" /> {t("Edit")}
+            </button>
+          )}
+          {deletable && (
+            <button
+              type="button"
+              onClick={startDelete}
+              className="flex h-14 w-full items-center gap-3.5 border-t border-border/60 px-5 text-left text-[16px] font-medium text-destructive transition-colors first:border-t-0 hover:bg-destructive/5 active:bg-destructive/10"
+            >
+              <Trash2 className="size-5" /> {t("Delete")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setMenu(false)}
+            className="flex h-14 w-full items-center justify-center border-t border-border/60 text-[16px] text-muted-foreground transition-colors hover:bg-secondary/60 active:bg-secondary"
+          >
+            {t("Cancel")}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+    {editable && familyId && (
+      <EditFamilyExpenseDialog familyId={familyId} expense={expense} open={editing} onOpenChange={setEditing} guard={editGuard} />
+    )}
     <AlertDialog open={askDelete} onOpenChange={(v) => !deleting && setAskDelete(v)}>
       <AlertDialogContent className="rounded-[24px]">
         <AlertDialogHeader>
@@ -228,6 +288,28 @@ export function FamilyExpenseDetailsDialog({ expense, username, children, family
             <div className="flex flex-col items-center rounded-[1.25rem] bg-secondary/50 py-5 text-center dark:bg-white/5">
               <Receipt className="mb-1.5 size-5 text-muted-foreground" />
               <p className="text-[13px] text-muted-foreground">{t("No receipt attached")}</p>
+            </div>
+          )}
+          {hasActions && !locked && (
+            <div className="flex gap-3">
+              {editable && (
+                <button
+                  type="button"
+                  onClick={startEdit}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-secondary text-[15px] font-medium text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-[0.98] dark:bg-white/10"
+                >
+                  <Pencil className="size-4" /> {t("Edit")}
+                </button>
+              )}
+              {deletable && (
+                <button
+                  type="button"
+                  onClick={startDelete}
+                  className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-destructive/10 text-[15px] font-medium text-destructive transition-[background-color,scale] duration-200 hover:bg-destructive/15 active:scale-[0.98]"
+                >
+                  <Trash2 className="size-4" /> {t("Delete")}
+                </button>
+              )}
             </div>
           )}
         </div>

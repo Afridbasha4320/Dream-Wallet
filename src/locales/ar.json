@@ -1098,9 +1098,13 @@
   "Day total": "إجمالي اليوم",
   "🗑️ Group deleted": "🗑️ تم حذف المجموعة",
   "{name} deleted the group {family}.": "حذف {name} المجموعة {family}.",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "تم دفع هذا المصروف بالفعل في متتبّع السفر، لذا لا يمكن حذفه.",
   "Expense deleted": "تم حذف المصروف",
   "Couldn't delete this expense. Check your internet and try again.": "تعذّر حذف هذا المصروف. تحقّق من الإنترنت وحاول مرة أخرى.",
   "Delete this expense?": "حذف هذا المصروف؟",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "سيُحذف {amount} · {title} لدى جميع أعضاء المجموعة. لا يمكن التراجع عن ذلك."
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "سيُحذف {amount} · {title} لدى جميع أعضاء المجموعة. لا يمكن التراجع عن ذلك.",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "تم دفع هذا المصروف بالفعل في متتبّع السفر، لذا لا يمكن تعديله أو حذفه.",
+  "Changes show for everyone in the group": "تظهر التغييرات لجميع أعضاء المجموعة",
+  "Edit <accent>Family Expense</accent>": "تعديل <accent>مصروف عائلي</accent>",
+  "Edit <accent>Travel Expense</accent>": "تعديل <accent>مصروف سفر</accent>",
+  "Edited": "معدّل"
 }

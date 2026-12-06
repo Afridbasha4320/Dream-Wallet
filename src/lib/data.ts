@@ -699,6 +699,17 @@ export async function markTravelWeekPaid(
   });
 }
 
+/** Edit a group expense (rules: only the person who added it). Marks it edited for the group. */
+export async function updateFamilyExpense(familyId: string, expenseId: string, input: ExpenseInput) {
+  await updateDoc(doc(firebaseDb(), `families/${familyId}/expenses`, expenseId), {
+    ...input,
+    description: input.description ?? "",
+    imageUrl: input.imageUrl ?? null,
+    updatedAt: serverTimestamp(),
+    editedAt: serverTimestamp(),
+  });
+}
+
 export async function removeFamilyExpense(familyId: string, expenseId: string) {
   await deleteDoc(doc(firebaseDb(), `families/${familyId}/expenses`, expenseId));
 }

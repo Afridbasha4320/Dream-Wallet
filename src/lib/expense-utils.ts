@@ -99,8 +99,12 @@ export type FamilyExpense = {
   imageUrl?: string | null;
   /** Added while Travel Tracker Mode was on (counts in the weekly travel claim). */
   travel?: boolean;
+  paymentType?: string;
+  paymentMethod?: string;
   createdAt?: { seconds: number } | null;
   updatedAt?: { seconds: number } | null;
+  /** Set when the person who added it changed it later (bubble shows "Edited"). */
+  editedAt?: { seconds: number } | null;
 };
 
 // Shown for the "Home" category in other languages (see tCategory in i18n.tsx).

@@ -1098,9 +1098,13 @@
   "Day total": "1日の合計",
   "🗑️ Group deleted": "🗑️ グループが削除されました",
   "{name} deleted the group {family}.": "{name}さんがグループ「{family}」を削除しました。",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "この支出は旅行トラッカーで支払い済みのため、削除できません。",
   "Expense deleted": "支出を削除しました",
   "Couldn't delete this expense. Check your internet and try again.": "この支出を削除できませんでした。インターネット接続を確認して、もう一度お試しください。",
   "Delete this expense?": "この支出を削除しますか？",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} はグループ全員から削除されます。この操作は元に戻せません。"
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} はグループ全員から削除されます。この操作は元に戻せません。",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "この支出は旅行トラッカーで支払い済みのため、変更も削除もできません。",
+  "Changes show for everyone in the group": "変更はグループ全員に表示されます",
+  "Edit <accent>Family Expense</accent>": "<accent>家族の支出</accent>を編集",
+  "Edit <accent>Travel Expense</accent>": "<accent>旅行の支出</accent>を編集",
+  "Edited": "編集済み"
 }

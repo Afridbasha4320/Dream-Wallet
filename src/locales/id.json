@@ -1098,9 +1098,13 @@
   "Day total": "Total hari ini",
   "🗑️ Group deleted": "🗑️ Grup dihapus",
   "{name} deleted the group {family}.": "{name} menghapus grup {family}.",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "Pengeluaran ini sudah dibayar di Pelacak Perjalanan, jadi tidak bisa dihapus.",
   "Expense deleted": "Pengeluaran dihapus",
   "Couldn't delete this expense. Check your internet and try again.": "Pengeluaran ini tidak bisa dihapus. Periksa internet Anda lalu coba lagi.",
   "Delete this expense?": "Hapus pengeluaran ini?",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} akan dihapus untuk semua anggota grup. Tindakan ini tidak bisa dibatalkan."
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} akan dihapus untuk semua anggota grup. Tindakan ini tidak bisa dibatalkan.",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "Pengeluaran ini sudah dibayar di Pelacak Perjalanan, jadi tidak bisa diubah atau dihapus.",
+  "Changes show for everyone in the group": "Perubahan terlihat oleh semua anggota grup",
+  "Edit <accent>Family Expense</accent>": "Ubah <accent>Pengeluaran Keluarga</accent>",
+  "Edit <accent>Travel Expense</accent>": "Ubah <accent>Pengeluaran Perjalanan</accent>",
+  "Edited": "Diubah"
 }

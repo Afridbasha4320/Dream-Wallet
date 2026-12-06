@@ -1098,9 +1098,13 @@
   "Day total": "ദിവസത്തെ ആകെ",
   "🗑️ Group deleted": "🗑️ ഗ്രൂപ്പ് ഇല്ലാതാക്കി",
   "{name} deleted the group {family}.": "{name} {family} ഗ്രൂപ്പ് ഇല്ലാതാക്കി.",
-  "This expense is already paid in Travel Tracker, so it can't be deleted.": "ഈ ചെലവ് യാത്രാ ട്രാക്കറിൽ ഇതിനകം അടച്ചതിനാൽ ഇല്ലാതാക്കാനാകില്ല.",
   "Expense deleted": "ചെലവ് ഇല്ലാതാക്കി",
   "Couldn't delete this expense. Check your internet and try again.": "ഈ ചെലവ് ഇല്ലാതാക്കാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.",
   "Delete this expense?": "ഈ ചെലവ് ഇല്ലാതാക്കണോ?",
-  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} ഗ്രൂപ്പിലെ എല്ലാവർക്കും നീക്കം ചെയ്യപ്പെടും. ഇത് പഴയപടിയാക്കാനാകില്ല."
+  "{amount} · {title} will be removed for everyone in the group. This can't be undone.": "{amount} · {title} ഗ്രൂപ്പിലെ എല്ലാവർക്കും നീക്കം ചെയ്യപ്പെടും. ഇത് പഴയപടിയാക്കാനാകില്ല.",
+  "This expense is already paid in Travel Tracker, so it can't be changed or deleted.": "ഈ ചെലവ് യാത്രാ ട്രാക്കറിൽ ഇതിനകം അടച്ചതിനാൽ മാറ്റാനോ ഇല്ലാതാക്കാനോ കഴിയില്ല.",
+  "Changes show for everyone in the group": "മാറ്റങ്ങൾ ഗ്രൂപ്പിലെ എല്ലാവർക്കും കാണാം",
+  "Edit <accent>Family Expense</accent>": "<accent>കുടുംബ ചെലവ്</accent> എഡിറ്റ് ചെയ്യുക",
+  "Edit <accent>Travel Expense</accent>": "<accent>യാത്രാ ചെലവ്</accent> എഡിറ്റ് ചെയ്യുക",
+  "Edited": "എഡിറ്റ് ചെയ്തു"
 }
