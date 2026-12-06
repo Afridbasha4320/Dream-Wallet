@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-06 14:40 IST (long-press edit/delete, Travel payer UPI Pay + screenshot proof)
+Last updated: 2026-12-06 15:20 IST (toasts fixed, travel count-in, UPI Pay + proof)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore (project `expensemanager-36736`, in another Google account, not in this laptop's Chrome), Cloudinary, Vercel (`main` = Production https://dream-pocket.vercel.app, auto-deploys), Capacitor android/ios (bundles `dist`, so native builds run old code).
@@ -14,6 +14,7 @@ Last updated: 2026-12-06 14:40 IST (long-press edit/delete, Travel payer UPI Pay
 - Also live (22b3068): long-press (phone) or right-click (computer) a family chat bubble = Delete, after a confirm. Own expenses only; the owner can delete any. Expenses already paid in Travel Tracker are locked (toast). Logic in `FamilyExpenseDetailsDialog.tsx` (tap still opens details). Emulator E2E `.qa/e2e-family.mts`.
 - Also live (e151d16): long-press menu = Edit (own only, same form, bubble shows "Edited") + Delete. `EditFamilyExpenseDialog.tsx`, `updateFamilyExpense` (sets editedAt).
 - Also live (2bb34ff): Travel Tracker payer flow. Owner sets `travel.upiId` (Group info → Travel Tracker). Payer's week card shows Amount to pay + Pay → `upi://pay?pa=<upi>&am=<total>&cu=INR`. Payer-only green + in the composer → pick week, add screenshot (Cloudinary) → marks paid with `payments[].proof`; everyone sees View screenshot. Old tap-only Payment Done removed. No rules change. E2E 26/26 (Cloudinary mocked), `scripts/test-travel.mts` pass.
+- Also live (1a7758e): the sonner `<Toaster />` was NEVER mounted (since the template), so every toast was silent; now mounted in `__root.tsx` (top-center, themed). Travel weeks still count only `travel: true` expenses (auto-including unmarked ones pulled household spends into the payment, rejected); an unmarked expense from the enable week on shows "Not in travel total" and its author long-presses → Count in travel total (`markFamilyExpenseTravel`). Bubbles show only the expense date (no "added <date>"). E2E 27/27 incl. owner UPI save through the phone UI.
   - TODO for the founder's real group: owner must type the UPI ID (e.g. 9121055512@ybl) once in Group info → Travel Tracker, else payer sees "No UPI ID yet".
 
 quired`). Own money data needs only sign-in.
