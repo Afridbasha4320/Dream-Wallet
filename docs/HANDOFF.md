@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-06 (evening)
+Last updated: 2026-12-06 (languages live)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore, Cloudinary, Vercel (auto-deploys: `main` = Production at https://dream-pocket.vercel.app, branches = protected Previews), Capacitor android/ios.
@@ -31,9 +31,17 @@ Last updated: 2026-12-06 (evening)
 - **Firestore rules to add (with SECURITY fix):** `families/{id}.travel` writable by owner only; `travelWeeks` read by members, write by payers only (and only adding ids); members/{uid}.historyFrom by owner only; expenses read for late joiners should check `createdAt >= joinedAt` unless historyFrom=="all" (today it is filtered in the app only).
 - Not tested with real accounts: Payment Done + pushes between two phones; first Monday cron summary (check `users/<payer>/notifications/travel-week-*`).
 
+## 2026-12-06: Languages LIVE (commit f251fb4)
+- 19 languages: en + te hi ta kn ml mr bn gu pa ur + es fr de pt(BR) ar zh ja ru id. Picker: Settings > Language, plus a pill on login/signup. Saved to localStorage `dp-language` + `users/{uid}.language` (applied after sign-in by `applyAccountLanguage`).
+- Core `src/lib/i18n.tsx`: **the English text is the key**. `t("…{name}…", vars)`, `tRich("Add <accent>Expense</accent>", {accent})`, `tk()` marks module-level strings (translate at render with `t(x)`), `tCategory()` for category names ("Home" category = key "Home (household category)"). Language files are lazy (`import.meta.glob`); `LanguageRemount` re-renders screens on change. Dates via `dateLocale()` (Latin digits); amounts stay en-IN. Noto font per script via `--font-script`.
+- RTL (ur, ar): CSS at the end of `src/styles.css` flips chevrons/arrows (not in calendar), recharts stays LTR; use `start/end` (`ms-`, `ps-`, `start-[]`) not left/right in new code.
+- **Adding/changing text:** wrap it in `t()`, run `npm run i18n` (rebuilds `src/locales/en.json`, lists missing keys per language, writes the `// <i18n-data>` blocks into `api/cron/notify.ts` + `api/family-push.ts`), add the translations to every `src/locales/<lang>.json`, then `npm run i18n -- --check` must exit 0. Rules: `docs/specs/2026-12-06-languages.md`, translator brief `docs/specs/2026-12-06-translation-brief.md`. New language = add to `LANGUAGES` in i18n.tsx + a json file.
+- Server: pushes/cron notes use each user's `users/{uid}.language`; api files stay self-contained (no relative imports). Dream AI gets `lang` and answers in it (offline fallback answers stay English).
+- By design English: PDF exports (jsPDF fonts), user data, notifications stored before the switch.
+- QA: Chrome 360 all 19 languages, WebKit dark te/ml/ur/ar; harness `vite.qa.config.ts` (port 8099), set `localStorage dp-language`.
+
 ## Next
-5. **Languages** (founder): Settings > Language; EVERYTHING in the app in that language (Indian languages first: Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi, Urdu; then major world ones). Plan: i18n layer (`src/lib/i18n` + `t()`; strings in `src/locales/<lang>.json`, English source), language picker in Settings saved to `users/{uid}.language` + localStorage, `lang`/`dir` (Urdu RTL) on <html>, Intl number/date formatting per language; push/cron texts by user language; translate in batches per screen; Noto fonts for Indic scripts; check every screen at 360 px (Indic text is longer).
-1-3 from the first list (Firestore rules, real-phone check, Dream AI Phase 2) still open.
+1-3 from the first list (Firestore rules incl. `users.language` owner-only, real-phone check, Dream AI Phase 2) still open. Check languages on a real iPhone + Android (Telugu + Urdu).
 
 ## Gotchas
 - Budget `spent` = sum of the amounts of `isBudgetExpense` items, so profit (a negative amount) raises Remaining. Home and expenses pages exclude budget items.
