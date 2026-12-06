@@ -2,7 +2,7 @@
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching';
 import { clientsClaim } from 'workbox-core';
 import { initializeApp } from 'firebase/app';
-import { getMessaging, onBackgroundMessage } from 'firebase/messaging/sw';
+import { getMessaging } from 'firebase/messaging/sw';
 import { registerRoute, NavigationRoute } from 'workbox-routing';
 import { CacheFirst } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
@@ -72,6 +72,61 @@ self.addEventListener('notificationclick', (event) => {
   );
 });
 
+/**
+ * Every push is shown here (registered BEFORE Firebase Messaging, which then never sees it),
+ * so one message can never appear twice: a phone that still has two saved tokens (old + new,
+ * or one per account) gets the same message twice, and the second one replaces the first
+ * in place (same tag, no sound) instead of stacking. A notification is always shown, which
+ * iOS and Chrome require for every push.
+ */
+const recent = new Map<string, { tag: string; at: number }>();
+
+function hashTag(s: string): string {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return 'dp-' + (h >>> 0).toString(36);
+}
+
+self.addEventListener('push', (event) => {
+  event.stopImmediatePropagation();
+  let p: any = {};
+  try {
+    p = event.data ? event.data.json() : {};
+  } catch {
+    p = {};
+  }
+  const n = p.notification ?? {};
+  const d: Record<string, string> = p.data ?? {};
+  const title: string = n.title || d.title || 'DreamPocket';
+  const body: string = n.body || d.body || '';
+  const url: string = d.url || p.fcmOptions?.link || n.click_action || '/';
+  const key = `${title}\n${body}`;
+
+  event.waitUntil(
+    (async () => {
+      const now = Date.now();
+      for (const [k, v] of recent) if (now - v.at > 30 * 60_000) recent.delete(k);
+      const shown = (await self.registration.getNotifications()).find((x) => x.title === title && x.body === body);
+      const seen = recent.get(key);
+      const duplicate = !!shown || !!seen;
+      const tag = shown?.tag || seen?.tag || n.tag || d.tag || hashTag(key);
+      recent.set(key, { tag, at: now });
+      return self.registration.showNotification(title, {
+        body,
+        icon: n.icon || '/pwa-192x192.png',
+        badge: n.badge || '/notif/badge.png',
+        ...(n.image || d.image ? { image: n.image || d.image } : {}),
+        tag,
+        // A duplicate replaces the shown one quietly; a new message alerts as usual.
+        renotify: !duplicate,
+        silent: duplicate,
+        timestamp: Number(n.timestamp) || now,
+        data: { ...d, url },
+      } as NotificationOptions);
+    })(),
+  );
+});
+
 // Firebase Configuration (we can safely use import.meta.env here since Vite processes this file)
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_WEB_API_KEY,
@@ -85,22 +140,7 @@ const firebaseConfig = {
 // Initialize Firebase only if API key is present
 if (firebaseConfig.apiKey) {
   const app = initializeApp(firebaseConfig);
-  const messaging = getMessaging(app);
 
-  onBackgroundMessage(messaging, (payload) => {
-    // Messages with a "notification" part are shown by the Firebase SDK itself (icon, badge,
-    // image from webpush.notification). Showing it here too would make a duplicate.
-    if (payload.notification) return;
-    const d = payload.data ?? {};
-    if (!d.title) return;
-    return self.registration.showNotification(d.title, {
-      body: d.body,
-      icon: '/pwa-192x192.png',
-      badge: '/notif/badge.png',
-      // image is supported by Chrome/Android; the TS lib type lacks it
-      ...(d.image ? { image: d.image } : {}),
-      tag: d.tag || undefined,
-      data: { url: d.url || '/', ...d },
-    } as NotificationOptions);
-  });
+  // Kept for token handling (pushsubscriptionchange); pushes are shown by the listener above.
+  getMessaging(app);
 }

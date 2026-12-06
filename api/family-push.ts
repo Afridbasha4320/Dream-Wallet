@@ -131,8 +131,17 @@ export async function POST(request: Request): Promise<Response> {
 
   const list = (await (await fetch(`${base}/users/${to}/fcmTokens?pageSize=50`, { headers: { authorization: `Bearer ${token}` } })).json()) as Json;
   let sent = 0;
-  for (const d of list.documents ?? []) {
+  // One push per device (see uniqueDevices in api/cron/notify.ts): newest save wins.
+  const docs = [...(list.documents ?? [])].sort((a: Json, b: Json) =>
+    String(val(b.fields?.updatedAt) ?? "").localeCompare(String(val(a.fields?.updatedAt) ?? "")),
+  );
+  const seen = new Set<string>();
+  for (const d of docs) {
     const fcm = val(d.fields?.token) || String(d.name).split("/").pop();
+    const dev = val(d.fields?.deviceId);
+    if (seen.has(fcm) || (dev && seen.has("dev:" + dev))) continue;
+    seen.add(fcm);
+    if (dev) seen.add("dev:" + dev);
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },

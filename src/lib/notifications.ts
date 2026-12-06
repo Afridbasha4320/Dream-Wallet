@@ -1,5 +1,5 @@
 import { getToken, onMessage } from "firebase/messaging";
-import { doc, setDoc, deleteDoc } from "firebase/firestore";
+import { doc, setDoc, deleteDoc, collection, getDocs } from "firebase/firestore";
 import { firebaseMessaging, firebaseDb } from "./firebase";
 import { toast } from "sonner";
 import { router } from "@/main";
@@ -18,6 +18,55 @@ export const defaultPreferences: NotificationPreferences = {
   familyActivity: true,
   monthlySummary: true,
 };
+
+/** A stable id for this browser/app install (tokens rotate; the device does not). */
+function deviceId(): string {
+  try {
+    let id = localStorage.getItem("dp-device-id");
+    if (!id) {
+      id = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+      localStorage.setItem("dp-device-id", id);
+    }
+    return id;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Saves this device's token and removes this device's older tokens, so one phone gets
+ * each push once (an old rotated token kept next to the new one sent every push twice).
+ * Older saves without a device id are matched by the same browser (user agent).
+ */
+async function saveDeviceToken(uid: string, token: string, extra: Record<string, unknown>) {
+  const dev = deviceId();
+  await setDoc(
+    doc(firebaseDb(), `users/${uid}/fcmTokens`, token),
+    {
+      token,
+      deviceId: dev,
+      devicePlatform: navigator.platform,
+      userAgent: navigator.userAgent,
+      updatedAt: new Date().toISOString(),
+      ...extra,
+    },
+    { merge: true },
+  );
+  try {
+    const all = await getDocs(collection(firebaseDb(), `users/${uid}/fcmTokens`));
+    await Promise.all(
+      all.docs
+        .filter((d) => d.id !== token)
+        .filter((d) => {
+          const x = d.data();
+          return (dev && x.deviceId === dev) || (!x.deviceId && x.userAgent === navigator.userAgent);
+        })
+        .map((d) => deleteDoc(d.ref)),
+    );
+  } catch (e) {
+    console.warn("old token cleanup skipped", e);
+  }
+}
 
 export async function requestNotificationPermissionAndSaveToken(uid: string, preferences: NotificationPreferences = defaultPreferences) {
   try {
@@ -75,15 +124,7 @@ export async function requestNotificationPermissionAndSaveToken(uid: string, pre
     
     if (token) {
       // Save token securely under the user's uid in Firestore
-      const tokenDocRef = doc(firebaseDb(), `users/${uid}/fcmTokens`, token);
-      await setDoc(tokenDocRef, {
-        token,
-        devicePlatform: navigator.platform,
-        userAgent: navigator.userAgent,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        preferences,
-      });
+      await saveDeviceToken(uid, token, { createdAt: new Date().toISOString(), preferences });
       return true;
     } else {
       toast.error("Failed to generate notification token.");
@@ -184,7 +225,8 @@ export function pushStatus(): PushStatus {
 export async function refreshPushToken(uid: string) {
   try {
     if (pushStatus() !== "granted") return;
-    const key = `dp-push-token-${uid}`;
+    // v2: re-save once with a device id so the old duplicate tokens are cleaned up.
+    const key = `dp-push-token-v2-${uid}`;
     const today = new Date().toISOString().slice(0, 10);
     if (localStorage.getItem(key) === today) return;
     const messaging = await firebaseMessaging();
@@ -193,16 +235,7 @@ export async function refreshPushToken(uid: string) {
     const registration = await navigator.serviceWorker.ready;
     const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
     if (!token) return;
-    await setDoc(
-      doc(firebaseDb(), `users/${uid}/fcmTokens`, token),
-      {
-        token,
-        devicePlatform: navigator.platform,
-        userAgent: navigator.userAgent,
-        updatedAt: new Date().toISOString(),
-      },
-      { merge: true },
-    );
+    await saveDeviceToken(uid, token, {});
     localStorage.setItem(key, today);
   } catch (e) {
     console.warn("push token refresh skipped", e);

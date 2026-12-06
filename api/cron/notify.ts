@@ -532,8 +532,29 @@ function inQuietHours(prefs: Json): boolean {
 
 /* -------------------------------------------------------------- handler */
 
+/**
+ * One token per device: the same token saved twice, or an old token of the same device next
+ * to its new one, would show every push twice. Keeps the newest save per device. Exported for tests.
+ */
+export function uniqueDevices<T extends { id: string; data: Json }>(tokens: T[]): T[] {
+  const sorted = [...tokens].sort((a, b) => String(b.data.updatedAt ?? "").localeCompare(String(a.data.updatedAt ?? "")));
+  const seenToken = new Set<string>();
+  const seenDevice = new Set<string>();
+  return sorted.filter((t) => {
+    const tok = String(t.data.token ?? t.id);
+    const dev = String(t.data.deviceId ?? "");
+    if (seenToken.has(tok) || (dev && seenDevice.has(dev))) return false;
+    seenToken.add(tok);
+    if (dev) seenDevice.add(dev);
+    return true;
+  });
+}
+
+/** Tokens already sent a given message in this run (a phone saved under two accounts). */
+let sentThisRun = new Set<string>();
+
 async function deliver(db: Firestore, project: string, token: string, uid: string, notes: Note[]) {
-  const tokens = await db.list(`users/${uid}/fcmTokens`);
+  const tokens = uniqueDevices(await db.list(`users/${uid}/fcmTokens`));
   let sent = 0;
   for (const n of notes) {
     await db.add(`users/${uid}/notifications`, {
@@ -546,7 +567,13 @@ async function deliver(db: Firestore, project: string, token: string, uid: strin
       data: { category: n.category },
     });
     for (const t of tokens) {
-      const alive = await sendPush(project, token, String(t.data.token ?? t.id), n).catch((e) => {
+      const fcm = String(t.data.token ?? t.id);
+      const once = `${fcm}
+${n.title}
+${n.body}`;
+      if (sentThisRun.has(once)) continue;
+      sentThisRun.add(once);
+      const alive = await sendPush(project, token, fcm, n).catch((e) => {
         console.error(e);
         return true;
       });
@@ -612,6 +639,7 @@ export async function GET(request: Request): Promise<Response> {
   const runId = `${istNow().ymd}_${slot}`;
   if (!(await claimSlot(project, token, runId))) return json({ ok: true, skipped: `${runId} already ran` });
 
+  sentThisRun = new Set();
   const users = await db.list("users");
   const report: Json[] = [];
   for (const u of users) {
