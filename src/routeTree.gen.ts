@@ -26,6 +26,7 @@ import { Route as EditExpenseIdRouteImport } from './routes/edit-expense.$id'
 import { Route as ExpenseIdRouteImport } from './routes/expense.$id'
 import { Route as FamilyBudgetIndexRouteImport } from './routes/family-budget/index'
 import { Route as FamilyBudgetFamilyIdRouteImport } from './routes/family-budget/$familyId'
+import { Route as JoinCodeRouteImport } from './routes/join.$code'
 import { Route as FamilyBudgetFamilyIdMemberMemberIdRouteImport } from './routes/family-budget_.$familyId_.member.$memberId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -113,6 +114,11 @@ const FamilyBudgetFamilyIdRoute = FamilyBudgetFamilyIdRouteImport.update({
   path: '/family-budget/$familyId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JoinCodeRoute = JoinCodeRouteImport.update({
+  id: '/join/$code',
+  path: '/join/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FamilyBudgetFamilyIdMemberMemberIdRoute =
   FamilyBudgetFamilyIdMemberMemberIdRouteImport.update({
     id: '/family-budget_/$familyId_/member/$memberId',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/edit-expense/$id': typeof EditExpenseIdRoute
   '/expense/$id': typeof ExpenseIdRoute
   '/family-budget/$familyId': typeof FamilyBudgetFamilyIdRoute
+  '/join/$code': typeof JoinCodeRoute
   '/family-budget/': typeof FamilyBudgetIndexRoute
   '/family-budget/$familyId/member/$memberId': typeof FamilyBudgetFamilyIdMemberMemberIdRoute
 }
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/edit-expense/$id': typeof EditExpenseIdRoute
   '/expense/$id': typeof ExpenseIdRoute
   '/family-budget/$familyId': typeof FamilyBudgetFamilyIdRoute
+  '/join/$code': typeof JoinCodeRoute
   '/family-budget': typeof FamilyBudgetIndexRoute
   '/family-budget/$familyId/member/$memberId': typeof FamilyBudgetFamilyIdMemberMemberIdRoute
 }
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/edit-expense/$id': typeof EditExpenseIdRoute
   '/expense/$id': typeof ExpenseIdRoute
   '/family-budget/$familyId': typeof FamilyBudgetFamilyIdRoute
+  '/join/$code': typeof JoinCodeRoute
   '/family-budget/': typeof FamilyBudgetIndexRoute
   '/family-budget_/$familyId_/member/$memberId': typeof FamilyBudgetFamilyIdMemberMemberIdRoute
 }
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/edit-expense/$id'
     | '/expense/$id'
     | '/family-budget/$familyId'
+    | '/join/$code'
     | '/family-budget/'
     | '/family-budget/$familyId/member/$memberId'
   fileRoutesByTo: FileRoutesByTo
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/edit-expense/$id'
     | '/expense/$id'
     | '/family-budget/$familyId'
+    | '/join/$code'
     | '/family-budget'
     | '/family-budget/$familyId/member/$memberId'
   id:
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/edit-expense/$id'
     | '/expense/$id'
     | '/family-budget/$familyId'
+    | '/join/$code'
     | '/family-budget/'
     | '/family-budget_/$familyId_/member/$memberId'
   fileRoutesById: FileRoutesById
@@ -261,6 +273,7 @@ export interface RootRouteChildren {
   EditExpenseIdRoute: typeof EditExpenseIdRoute
   ExpenseIdRoute: typeof ExpenseIdRoute
   FamilyBudgetFamilyIdRoute: typeof FamilyBudgetFamilyIdRoute
+  JoinCodeRoute: typeof JoinCodeRoute
   FamilyBudgetIndexRoute: typeof FamilyBudgetIndexRoute
   FamilyBudgetFamilyIdMemberMemberIdRoute: typeof FamilyBudgetFamilyIdMemberMemberIdRoute
 }
@@ -386,6 +399,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FamilyBudgetFamilyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/join/$code': {
+      id: '/join/$code'
+      path: '/join/$code'
+      fullPath: '/join/$code'
+      preLoaderRoute: typeof JoinCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/family-budget_/$familyId_/member/$memberId': {
       id: '/family-budget_/$familyId_/member/$memberId'
       path: '/family-budget/$familyId/member/$memberId'
@@ -413,6 +433,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditExpenseIdRoute: EditExpenseIdRoute,
   ExpenseIdRoute: ExpenseIdRoute,
   FamilyBudgetFamilyIdRoute: FamilyBudgetFamilyIdRoute,
+  JoinCodeRoute: JoinCodeRoute,
   FamilyBudgetIndexRoute: FamilyBudgetIndexRoute,
   FamilyBudgetFamilyIdMemberMemberIdRoute:
     FamilyBudgetFamilyIdMemberMemberIdRoute,

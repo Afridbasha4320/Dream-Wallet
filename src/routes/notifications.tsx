@@ -40,6 +40,7 @@ import {
   type BinNotification,
 } from "@/lib/notificationHistory";
 import { FullPageLoader } from "@/components/Loader";
+import { acceptInvitation, rejectInvitation, fetchInvitationStatus } from "@/lib/data";
 import { AppShell } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
 import {
@@ -437,6 +438,7 @@ function NotificationsRoute() {
             >
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15 dark:bg-white/20 md:hidden" />
               <DetailBody
+                uid={uid}
                 notification={opened}
                 onClose={() => setOpenId(null)}
                 onOpenRoute={(route) => {
@@ -645,12 +647,14 @@ function SwipeRow({ children, onDelete, disabled }: { children: ReactNode; onDel
 }
 
 function DetailBody({
+  uid,
   notification: n,
   onClose,
   onOpenRoute,
   onToggleRead,
   onDelete,
 }: {
+  uid: string;
   notification: AppNotification;
   onClose: () => void;
   onOpenRoute: (route: string) => void;
@@ -684,8 +688,12 @@ function DetailBody({
       </div>
       <p className="mt-5 whitespace-pre-wrap text-[15.5px] leading-relaxed text-[#2b2e36] dark:text-white/85">{n.body}</p>
 
+      {n.data?.kind === "family-invite" && n.data?.invitationId && (
+        <InviteActions uid={uid} data={n.data} onJoined={(familyId) => onOpenRoute(`/family-budget/${familyId}`)} />
+      )}
+
       <div className="mt-6 flex flex-col gap-2.5">
-        {route && (
+        {route && n.data?.kind !== "family-invite" && (
           <button
             type="button"
             onClick={() => onOpenRoute(route)}
@@ -863,6 +871,69 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/** Accept / Decline inside a family-invite notification (checks the invitation's live status). */
+function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoined: (familyId: string) => void }) {
+  const [status, setStatus] = useState<"loading" | "pending" | "accepted" | "declined" | "gone">("loading");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetchInvitationStatus(String(data.invitationId))
+      .then((s) => live && setStatus(s ?? "gone"))
+      .catch(() => live && setStatus("gone"));
+    return () => {
+      live = false;
+    };
+  }, [data.invitationId]);
+
+  async function answer(accept: boolean) {
+    setBusy(true);
+    try {
+      if (accept) {
+        await acceptInvitation(String(data.familyId), uid, String(data.invitationId));
+        toast.success(`You joined ${data.familyName ?? "the family"}`);
+        onJoined(String(data.familyId));
+      } else {
+        await rejectInvitation(String(data.familyId), uid, String(data.invitationId));
+        setStatus("declined");
+        toast("Invitation declined");
+      }
+    } catch {
+      toast.error("Could not update the invitation. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (status === "loading") return <div className="mt-5 h-12 animate-pulse rounded-full bg-[#eceef3] dark:bg-white/10" />;
+  if (status !== "pending") {
+    return (
+      <p className="mt-5 rounded-2xl bg-[#eceef3] px-4 py-3 text-[14px] text-[#3f434d] dark:bg-white/10 dark:text-white/75">
+        {status === "accepted" ? "You accepted this invitation." : status === "declined" ? "You declined this invitation." : "This invitation is no longer available."}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-5 grid grid-cols-2 gap-2.5">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => answer(true)}
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-60"
+      >
+        <CheckCircle2 className="size-[18px]" /> {busy ? "Joining…" : "Accept"}
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => answer(false)}
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#eceef3] text-[15px] font-medium text-[#1f2330] transition-[scale] active:scale-[0.98] disabled:opacity-60 dark:bg-white/10 dark:text-white"
+      >
+        <X className="size-[18px]" /> Decline
+      </button>
+    </div>
   );
 }
 

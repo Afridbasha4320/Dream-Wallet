@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Users, Plus, Check, X, Mail, ChevronRight, MessageSquarePlus, Search } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -34,6 +35,8 @@ import {
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/family-budget/")({
+  validateSearch: (search: Record<string, unknown>): { invites?: 1 } =>
+    search.invites === 1 || search.invites === "1" ? { invites: 1 } : {},
   component: FamilyBudgetRoute,
 });
 
@@ -48,6 +51,11 @@ function FamilyBudgetRoute() {
   const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const { invites: openInvites } = Route.useSearch();
+  const [invitesOpen, setInvitesOpen] = useState(Boolean(openInvites));
+  useEffect(() => {
+    if (openInvites) setInvitesOpen(true);
+  }, [openInvites]);
 
   const { data: families = [], isLoading } = useQuery({
     queryKey: ["families", user?.uid],
@@ -77,10 +85,13 @@ function FamilyBudgetRoute() {
 
   const acceptMutation = useMutation({
     mutationFn: ({ familyId, invId }: { familyId: string, invId: string }) => acceptInvitation(familyId, user!.uid, invId),
-    onSuccess: () => {
+    onSuccess: (_d, { familyId }) => {
       queryClient.invalidateQueries({ queryKey: ["families", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["pendingInvitations", user?.uid] });
-      toast.success("You joined the group successfully!");
+      toast.success("You joined the family");
+      // Like WhatsApp: accepting closes the invitations and opens the group.
+      setInvitesOpen(false);
+      navigate({ to: "/family-budget/$familyId", params: { familyId } });
     },
     onError: (err: any) => toast.error(err.message || "Failed to accept invitation"),
   });
@@ -135,7 +146,22 @@ function FamilyBudgetRoute() {
         {/* WhatsApp-style header: transparent, title left, round create button right, search below */}
         <div className="space-y-4 bg-transparent pt-1 md:mt-6">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="min-w-0 truncate text-[28px] leading-tight font-bold tracking-tight md:text-[44px] md:tracking-[-0.02em]">Family Budget</h1>
+            <h1 className="min-w-0 flex-1 truncate text-[28px] leading-tight font-bold tracking-tight md:text-[44px] md:tracking-[-0.02em]">Family Budget</h1>
+            <button
+              type="button"
+              onClick={() => setInvitesOpen(true)}
+              aria-label={invitations.length ? `Invitations, ${invitations.length} waiting` : "Invitations"}
+              title="Invitations"
+              data-tour="family-invites"
+              className="relative grid size-12 shrink-0 place-items-center rounded-full bg-black/[0.05] text-foreground transition-[scale,background-color] duration-200 hover:bg-black/[0.08] active:scale-95 dark:bg-white/[0.08]"
+            >
+              <Mail className="size-[21px]" strokeWidth={2} />
+              {invitations.length > 0 && (
+                <span key={invitations.length} className="pop-in absolute -right-0.5 -top-0.5 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[10.5px] font-semibold text-white ring-2 ring-background">
+                  {invitations.length}
+                </span>
+              )}
+            </button>
             {families.length > 0 && (
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
@@ -166,54 +192,69 @@ function FamilyBudgetRoute() {
           )}
         </div>
 
-        {/* Pending invitations — the screen's light hero */}
+        {/* Pending invitations: one slim row (like WhatsApp's "Archived"), opens the invitations sheet */}
         {invitations.length > 0 && (
-          <section className="hero-card p-4 xs:p-5 md:rounded-[36px] md:p-10">
-            <div className="mb-3.5 flex items-center gap-2.5 px-0.5">
-              <span className="relative grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
-                <Mail className="size-4" />
+          <button
+            type="button"
+            onClick={() => setInvitesOpen(true)}
+            className="fade-in flex w-full items-center gap-3.5 rounded-[1.375rem] bg-primary/[0.08] px-4 py-3.5 text-left transition-colors hover:bg-primary/[0.12] md:rounded-[24px] md:px-6"
+          >
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+              <Mail className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold tracking-tight">
+                {invitations.length === 1 ? "1 family invitation" : `${invitations.length} family invitations`}
               </span>
-              <h2 className="section-title md:text-[28px] md:tracking-[-0.02em]">Pending Invitations</h2>
-            </div>
-
-            <div className="stagger grid gap-2.5 md:mt-4 md:grid-cols-2 md:gap-4 lg:grid-cols-3">
-              {invitations.map((inv) => (
-                <Card key={inv.id} className="rounded-2xl border-0 bg-card/85 shadow-none dark:bg-white/5 md:rounded-[24px]">
-                  <CardContent className="p-4 md:p-6">
-                    <div className="flex items-start gap-3">
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-                        <Users className="size-5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-[15px] font-semibold tracking-tight md:text-[21px]">{inv.familyName}</p>
-                        <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">You have been invited to join this family.</p>
-                      </div>
-                    </div>
-                    <div className="mt-4 grid grid-cols-2 gap-2">
-                      <Button
-                        size="sm"
-                        onClick={() => acceptMutation.mutate({ familyId: inv.familyId, invId: inv.id })}
-                        disabled={acceptMutation.isPending || rejectMutation.isPending}
-                        className="btn-pill btn-primary h-10 rounded-full text-[14px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
-                      >
-                        <Check className="size-4" /> Accept
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="btn-pill btn-secondary h-10 rounded-full border-0 bg-secondary text-[14px] font-medium text-secondary-foreground shadow-none hover:border-0 hover:bg-secondary/80 hover:text-secondary-foreground"
-                        onClick={() => rejectMutation.mutate({ familyId: inv.familyId, invId: inv.id })}
-                        disabled={acceptMutation.isPending || rejectMutation.isPending}
-                      >
-                        <X className="size-4" /> Decline
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </section>
+              <span className="block truncate text-[13.5px] text-muted-foreground">
+                {invitations.map((i) => i.familyName).join(", ")}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground/70" />
+          </button>
         )}
+
+        <Sheet open={invitesOpen} onOpenChange={setInvitesOpen}>
+          <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[28px] border-0 px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 md:mx-auto md:max-w-[520px]">
+            <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-foreground/15" />
+            <SheetTitle className="text-[21px] font-semibold tracking-tight">Invitations</SheetTitle>
+            <SheetDescription className="mt-0.5 text-[14px]">
+              {invitations.length ? "Accept to join the family and see its budget and chat." : "No invitations right now. When someone invites you, it shows here and in Notifications."}
+            </SheetDescription>
+            <ul className="mt-4 flex flex-col gap-2.5">
+              {invitations.map((inv) => (
+                <li key={inv.id} className="rounded-[20px] bg-secondary/60 p-4 dark:bg-white/[0.05]">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-[#e3f8f0] text-[19px] font-semibold text-[#059669] dark:bg-[#10b981]/15 dark:text-[#34d399]">
+                      {(inv.familyName || "?").trim().charAt(0).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[16px] font-semibold tracking-tight">{inv.familyName}</p>
+                      <p className="text-[13px] text-muted-foreground">Invited you to join this family</p>
+                    </div>
+                  </div>
+                  <div className="mt-3.5 grid grid-cols-2 gap-2">
+                    <Button
+                      onClick={() => acceptMutation.mutate({ familyId: inv.familyId, invId: inv.id })}
+                      disabled={acceptMutation.isPending || rejectMutation.isPending}
+                      className="btn-pill btn-primary h-11 rounded-full text-[14.5px] font-semibold shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
+                    >
+                      <Check className="size-4" /> {acceptMutation.isPending && acceptMutation.variables?.invId === inv.id ? "Joining…" : "Accept"}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="btn-pill h-11 rounded-full border-0 bg-background text-[14.5px] font-medium shadow-none hover:bg-background/80 dark:bg-white/10"
+                      onClick={() => rejectMutation.mutate({ familyId: inv.familyId, invId: inv.id })}
+                      disabled={acceptMutation.isPending || rejectMutation.isPending}
+                    >
+                      <X className="size-4" /> Decline
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </SheetContent>
+        </Sheet>
 
         {isLoading ? (
           <div className="fade-in surface grid h-44 animate-pulse place-items-center text-[15px] text-muted-foreground">Loading families...</div>

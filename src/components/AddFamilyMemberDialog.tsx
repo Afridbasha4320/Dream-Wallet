@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { UserPlus, Search, CheckCircle2, User } from "lucide-react";
+import { UserPlus, Search, CheckCircle2, User, Link2, Copy, RefreshCw, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { fetchAllUsers, createFamilyInvitation, fetchFamilyMembers, fetchFamilyById } from "@/lib/data";
+import { fetchAllUsers, createFamilyInvitation, fetchFamilyMembers, fetchFamilyById, getOrCreateInviteLink, resetInviteLink, inviteLinkUrl } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,7 +90,10 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
             Search and select registered users to add to your family.
           </DialogDescription>
         </DialogHeader>
+        {user && family && <InviteLinkPanel familyId={familyId} familyName={family.familyName} uid={user.uid} isOwner={family.ownerId === user.uid} />}
+
         <div className="space-y-3">
+          <p className="px-1 text-[13px] font-medium text-muted-foreground">Or invite someone already on DreamPocket</p>
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -136,5 +139,102 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** WhatsApp-style group link: share it anywhere; whoever opens it can join this family. */
+function InviteLinkPanel({ familyId, familyName, uid, isOwner }: { familyId: string; familyName: string; uid: string; isOwner: boolean }) {
+  const queryClient = useQueryClient();
+  const { data: code, isLoading, isError } = useQuery({
+    queryKey: ["inviteLink", familyId],
+    queryFn: () => getOrCreateInviteLink(familyId, uid),
+    staleTime: 5 * 60 * 1000,
+  });
+  const reset = useMutation({
+    mutationFn: () => resetInviteLink(familyId, uid),
+    onSuccess: (next) => {
+      queryClient.setQueryData(["inviteLink", familyId], next);
+      toast.success("New link made. The old link no longer works.");
+    },
+    onError: () => toast.error("Could not reset the link"),
+  });
+  const url = code ? inviteLinkUrl(code) : "";
+  const message = `Join our "${familyName}" family budget on DreamPocket: ${url}`;
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link copied");
+    } catch {
+      toast.error("Could not copy. Press and hold the link to copy it.");
+    }
+  }
+  async function share() {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "DreamPocket family invite", text: message, url });
+        return;
+      } catch {
+        /* closed the share sheet */
+        return;
+      }
+    }
+    void copy();
+  }
+
+  return (
+    <div className="rounded-[20px] bg-secondary/60 p-4 dark:bg-white/[0.05]">
+      <div className="flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#0a8a5f] text-white">
+          <Link2 className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold tracking-tight">Invite with a link</p>
+          <p className="truncate text-[12.5px] text-muted-foreground">{isLoading ? "Making your link…" : isError ? "Could not make the link" : url.replace(/^https?:\/\//, "")}</p>
+        </div>
+      </div>
+      <div className="mt-3.5 grid grid-cols-2 gap-2">
+        <a
+          href={code ? `https://wa.me/?text=${encodeURIComponent(message)}` : undefined}
+          target="_blank"
+          rel="noreferrer"
+          aria-disabled={!code}
+          className="flex h-11 items-center justify-center gap-2 rounded-full bg-[#25d366] text-[14px] font-semibold text-[#0b1410] transition-[scale] active:scale-[0.98] aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        >
+          <WhatsAppIcon /> WhatsApp
+        </a>
+        <button
+          type="button"
+          onClick={share}
+          disabled={!code}
+          className="flex h-11 items-center justify-center gap-2 rounded-full bg-background text-[14px] font-medium transition-[scale] active:scale-[0.98] disabled:opacity-50 dark:bg-white/10"
+        >
+          <Share2 className="size-4" /> Share
+        </button>
+      </div>
+      <div className="mt-2 flex items-center justify-between">
+        <button type="button" onClick={copy} disabled={!code} className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-primary disabled:opacity-50">
+          <Copy className="size-[15px]" /> Copy link
+        </button>
+        {isOwner && (
+          <button
+            type="button"
+            onClick={() => reset.mutate()}
+            disabled={!code || reset.isPending}
+            className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-muted-foreground disabled:opacity-50"
+          >
+            <RefreshCw className={`size-[14px] ${reset.isPending ? "animate-spin" : ""}`} /> Reset link
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden>
+      <path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.1-1.3A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3 .8.8-2.95-.2-.3a8.2 8.2 0 1 1 6.9 3.78Zm4.5-6.1c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.17.25-.64.8-.78.96-.14.17-.29.19-.54.06a6.7 6.7 0 0 1-3.32-2.9c-.25-.43.25-.4.71-1.33.08-.16.04-.3-.02-.42-.06-.13-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.74 2.74 0 0 0-.85 2.04 4.76 4.76 0 0 0 1 2.53 10.9 10.9 0 0 0 4.17 3.68c1.55.67 2.16.73 2.94.61.47-.07 1.46-.6 1.66-1.17.21-.58.21-1.07.15-1.17-.06-.1-.22-.17-.47-.29Z" />
+    </svg>
   );
 }

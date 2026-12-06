@@ -32,6 +32,9 @@ Last updated: 2026-12-04 (evening)
 3. Family invites like WhatsApp: invite shows in invitee's Notifications + an invitations icon on the Family page; accept closes it and joins the group. Shareable join link (send in WhatsApp); a user without the app sees install steps first.
 4. First-time user guided tour of features, ending with turning on App Lock. Also ask for notification permission at first use with the phone's own Allow popup (Android/iOS): show our "Allow notifications" step with a button that calls the native request (iOS/Safari and Chrome need a tap; iOS only in the installed home-screen app), save the FCM token on Allow.
 
+5. (Founder, 2026-12-06, mid-build) **Languages**: Settings > Language; when changed, EVERYTHING in the app shows in that language (all major languages, Indian first).
+6. (Founder, 2026-12-06, mid-build) **Family history for late joiners** (like WhatsApp "send message history"): a member who joins a family group later should NOT see the payment history from before they joined, unless the owner/admin chooses to share it with THAT person only (per-member choice; others unaffected). Needs `joinedAt` (already on members/{uid}) as the default cut-off + a per-member `historyFrom` set by the owner.
+
 ## Gotchas
 - Budget `spent` = sum of the amounts of `isBudgetExpense` items, so profit (a negative amount) raises Remaining. Home and expenses pages exclude budget items.
 - `ExpenseForm` is shared by add, edit, budget and family. The Profit toggle shows only when `defaultValues.isBudgetExpense`.

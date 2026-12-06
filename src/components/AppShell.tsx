@@ -89,6 +89,17 @@ export function AppShell({
       void refreshPushToken(user.uid);
       kickNotificationSlot();
 
+      // Came from a family join link, then signed up / logged in: go back to that invite.
+      try {
+        const joinCode = localStorage.getItem("dp-join-code");
+        if (joinCode) localStorage.removeItem("dp-join-code"); // one-shot
+        if (joinCode && /^[A-Za-z0-9]{6,32}$/.test(joinCode)) {
+          navigate({ to: "/join/$code", params: { code: joinCode } });
+        }
+      } catch {
+        /* storage blocked */
+      }
+
       return () => {
         unsub();
       };
