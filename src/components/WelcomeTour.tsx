@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell, CheckCircle2, Fingerprint, Sparkles } from "lucide-react";
@@ -124,6 +124,9 @@ function TourOverlay({
   uid: string;
 }) {
   const [rect, setRect] = useState<Rect | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // Each step (the overlay is keyed per step) moves focus to its card once.
+  useEffect(() => cardRef.current?.focus({ preventScroll: true }), []);
 
   useLayoutEffect(() => {
     const el = findTarget(step.target);
@@ -174,7 +177,9 @@ function TourOverlay({
       )}
 
       <div
-        className="tour-card absolute left-1/2 w-[min(360px,calc(100vw-32px))] -translate-x-1/2 rounded-[24px] bg-white p-5 text-[#14151a] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)] dark:bg-[#1c1c1f] dark:text-white"
+        tabIndex={-1}
+        ref={cardRef}
+        className="tour-card absolute outline-none left-1/2 w-[min(360px,calc(100vw-32px))] -translate-x-1/2 rounded-[24px] bg-white p-5 text-[#14151a] shadow-[0_24px_60px_-20px_rgb(0_0_0/0.55)] dark:bg-[#1c1c1f] dark:text-white"
         style={
           hole
             ? placeBelow
@@ -212,9 +217,8 @@ function TourOverlay({
             <Dots index={index} total={total} />
             <button
               type="button"
-              autoFocus
               onClick={onNext}
-              className="h-11 rounded-full bg-[#0a8a5f] px-6 text-[15px] font-semibold text-white transition-[scale] active:scale-95"
+              className="h-11 rounded-full bg-[#0a8a5f] px-6 outline-none focus-visible:ring-4 focus-visible:ring-[#0a8a5f]/25 text-[15px] font-semibold text-white transition-[scale] active:scale-95"
             >
               {index === 0 ? "Start" : last ? "Done" : "Next"}
             </button>
@@ -273,7 +277,6 @@ function NotifyActions({ uid, onDone }: { uid: string; onDone: () => void }) {
         {status === "default" && (
           <button
             type="button"
-            autoFocus
             disabled={busy}
             onClick={allow}
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-70"
@@ -313,14 +316,13 @@ function AppLockActions({ onDone }: { onDone: () => void }) {
           <p className="flex gap-2 rounded-2xl bg-[#e3f8f0] px-3.5 py-3 text-[13.5px] text-[#05603f] dark:bg-[#10b981]/15 dark:text-[#6ee7b7]">
             <CheckCircle2 className="mt-px size-4 shrink-0" /> App Lock is already on.
           </p>
-          <button type="button" autoFocus onClick={onDone} className="h-12 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white">
+          <button type="button" onClick={onDone} className="h-12 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white">
             Finish
           </button>
         </>
       ) : canEnableHere ? (
         <button
           type="button"
-          autoFocus
           disabled={busy}
           onClick={turnOn}
           className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-70"
@@ -330,7 +332,6 @@ function AppLockActions({ onDone }: { onDone: () => void }) {
       ) : (
         <button
           type="button"
-          autoFocus
           onClick={() => {
             onDone();
             navigate({ to: "/settings", search: { view: "privacy" } });

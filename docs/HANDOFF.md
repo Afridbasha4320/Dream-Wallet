@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-04 (evening)
+Last updated: 2026-12-06
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore, Cloudinary, Vercel (auto-deploys: `main` = Production at https://dream-pocket.vercel.app, branches = protected Previews), Capacitor android/ios.
@@ -16,24 +16,24 @@ Last updated: 2026-12-04 (evening)
 1. Fix the open Firestore rules (see SECURITY above).
 2. Ask real questions on a phone (iPhone + Android), check answers match Home/Budget numbers.
 3. Dream AI Phase 2: actions with confirmation, voice, Telugu (spec: owner's "DREAM POCKET – DREAM AI" message, 19 sections).
-4. **Automated push notifications** (spec "DREAM POCKET – ADVANCED AUTOMATED PUSH NOTIFICATION …", 15 parts): daily tips, budget thresholds, weekly/monthly summaries, dedupe, quiet hours, Settings prefs, admin page. Needs Vercel Cron (or Blaze). Set `data.category` (tip/budget/report/insight/family) on each notification so the new filters/icons are exact. Do not break manual FCM sending or the inbox.
+4. Automated notifications: done (see below).
 
-## Automated notifications: owner said "just make it work, on Vercel" (2026-12-04 night)
-- LIVE 2026-12-04 (main b02f774): `api/cron/notify.ts`, 4 IST slots 9/13/17/21 for EVERY user (push where fcmTokens exist, in-app list for all). Triggers: `.github/workflows/notify.yml` (03:35/07:35/11:35/15:35 UTC, no secret) + Vercel cron 03:30 UTC. Each slot runs once via create-if-absent doc `notifyRuns/<ymd>_<slot>`. New users (<14 days since createdAt) get one undone getting-started step each morning; existing users get month-so-far / "pick up where you left off" (midday), top category or idle nudge (evening), today reminder (night), weekly Monday + monthly 1st, budget 80/100% every slot. Prefs keys in `users/{uid}.notificationPrefs`: enabled, budget, monthly, weekly, tips, insights, reminders, quietHours{enabled,start,end}.
-- Env (Production only): FIREBASE_SERVICE_ACCOUNT (key ef1d3ad030) + CRON_SECRET. Live test `GET /api/cron/notify?test=<uid>` + `Authorization: Bearer <CRON_SECRET>` passed; without the secret test returns 401. Local key files deleted. Old key c703e5a60d should be deleted in Google Cloud > IAM > Service accounts > firebase-adminsdk > Keys (founder).
-- Not built yet: Settings UI for notificationPrefs, instant client-side budget alert. GitHub Actions run not yet observed (first at 03:35 UTC 5 Dec); check the repo Actions tab.
-- Earlier: nothing automatic existed. The Notifications page redesign is UI only (its sample items were preview mock data).
-- Blocker: server-side FCM sending (HTTP v1) and reading every user's data from a cron both need a **Firebase service account**. The Firebase project is in another Google account (not in Claude's Chrome on this laptop). The founder downloads it from Firebase console > Project settings > Service accounts > Generate new private key, and saves the JSON in `C:\Users\Latitude\Downloads\` (never in the repo). Claude then puts it in Vercel as the Secret env `FIREBASE_SERVICE_ACCOUNT` (Production) and deletes the local file.
-- Build plan: `api/cron/notify.ts` (protected by `CRON_SECRET`) + `vercel.json` `crons`. The Hobby plan allows at most 1 run per day, so use one daily run (~9:00 IST = 03:30 UTC) that sends the daily tip, budget 80%/100% alerts (deduped per user/month/threshold in `users/{uid}/notifState`), a Monday weekly summary and a 1st-of-month monthly summary. Send to `users/{uid}/fcmTokens`, drop dead tokens, and write each notification to `users/{uid}/notifications` with `data.category` (tip/budget/report/insight) so the new filters work. Quiet hours and Settings toggles go in `users/{uid}.notificationPrefs`. Also add an instant client-side budget alert when an expense pushes the budget past 80%/100%.
+## Notification setup history
+- See `docs/archive/2026-12-04-notifications-setup.md` (service account env, CRON_SECRET, test URL, old key to delete).
 
-## Founder request 2026-12-06 (waiting for "proceed" on the understanding)
-1. Notifications: only the 9 AM one arrives (check GitHub Actions runs, slot logic, inbox). Want 3+ a day based on use / no use. Push design like Zomato/BHIM (app logo, rich text, image). Tap opens the exact page (not home). Home bell red dot = live unread count. Notifications page: no app header, back button on top, Recycle Bin (delete moves there; restore or delete forever), "Notifications" title not bold, more professional font. (Empty inbox in the screenshot = founder deleted them; not a bug.)
-2. Installed app (PWA/Android) shows two loading animations: keep only the new one.
-3. Family invites like WhatsApp: invite shows in invitee's Notifications + an invitations icon on the Family page; accept closes it and joins the group. Shareable join link (send in WhatsApp); a user without the app sees install steps first.
-4. First-time user guided tour of features, ending with turning on App Lock. Also ask for notification permission at first use with the phone's own Allow popup (Android/iOS): show our "Allow notifications" step with a button that calls the native request (iOS/Safari and Chrome need a tap; iOS only in the installed home-screen app), save the FCM token on Allow.
+## Founder request 2026-12-06: parts 1-4 BUILT (branch ui-redesign-pocket-light, commits 5f98fbf..)
+1. Notifications: root causes were (a) GitHub Actions schedule NEVER fired (0 runs ever), so only the Vercel 09:30 cron ran; (b) push link was relative, FCM v1 needs https, and any INVALID_ARGUMENT deleted the token. Now: 4 Vercel crons `?run=morning|midday|evening|night` at 04/08/12/16 UTC (Hobby allows 100, once/day each, fires within the hour) + app-open kick (`kickNotificationSlot`, once per slot per device) + old GitHub workflow; each slot still runs once (`notifyRuns/<ymd>_<slot>`). Every user gets 4/day (tested: idle/active/new/no-data). Push = notification + webpush.notification {icon, badge `/notif/badge.png`, image `/notif/<category>.jpg`, emoji titles}, `fcm_options.link` absolute. SW click handler runs before Firebase's: focuses the open app and posts `dp-navigate` (main.tsx routes) else opens the URL. `data.stored=1` stops foreground duplicates. Token re-saved daily (`refreshPushToken`). Bell count live on mobile + desktop home (`useUnreadCount`), app-icon badge. Notifications page: no app header, back button, Inter, medium title, Recycle Bin (`users/{uid}/notificationsBin`, restore / delete forever / 30-day purge, `?view=bin`).
+2. One loading animation: `src/lib/boot.ts`; LaunchIntro stays until boot loaders are gone (min 3.5 s, max 12 s); FullPageLoader draws nothing under it.
+3. Family invites: invite notification has Accept/Decline (`data.kind=family-invite`), Family page Mail icon + sheet (`?invites=1`), accept opens the group; `api/family-push.ts` pushes invite/joined. Join link: `familyInviteLinks/{code}` + `families.inviteCode`, Add member dialog → WhatsApp / Share / Copy / Reset; `/join/<code>` shows install steps on phones without the app, sign-up/login return (`dp-join-code`, one-shot), Join.
+4. `WelcomeTour` (Home, once per user: localStorage `dp-tour-v1-<uid>` + `users/{uid}.tourDoneAt`): Add, summary, Budget, Family, Dream AI, Allow notifications (native popup from tap; iOS non-installed → Add to Home Screen text), App Lock (`setBiometricEnabled(true)`, desktop → settings privacy).
+- **Rules to add when fixing Firestore security:** `users/{uid}/notificationsBin` owner-only; `familyInviteLinks` read for signed-in users, create by family members; joining via link must be allowed to add yourself to `families.memberIds` only when a valid active link exists; cross-user writes to `users/{other}/notifications` (invites, joined) are used.
+- QA harness (local only, git-excluded): `vite.qa.config.ts` + `.qa/` mocks (fake user + sample data), run `npx vite --config vite.qa.config.ts --port 8099`.
 
+## Next (founder asked mid-build, not started)
 5. (Founder, 2026-12-06, mid-build) **Languages**: Settings > Language; when changed, EVERYTHING in the app shows in that language (all major languages, Indian first).
 6. (Founder, 2026-12-06, mid-build) **Family history for late joiners** (like WhatsApp "send message history"): a member who joins a family group later should NOT see the payment history from before they joined, unless the owner/admin chooses to share it with THAT person only (per-member choice; others unaffected). Needs `joinedAt` (already on members/{uid}) as the default cut-off + a per-member `historyFrom` set by the owner.
+7. (Founder, 2026-12-06) **Family expense date + chat total**: the family Add Expense form lets the user pick the expense date (past days too); the chat shows that date; the family chat shows a running total as expenses are added (design is Claude's choice).
+8. (Founder, 2026-12-06) **Travel Tracker Mode**: full spec in `docs/specs/2026-12-06-travel-tracker.md`. Do 7 first (it is step 3 of the spec).
 
 ## Gotchas
 - Budget `spent` = sum of the amounts of `isBudgetExpense` items, so profit (a negative amount) raises Remaining. Home and expenses pages exclude budget items.

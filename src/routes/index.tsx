@@ -434,9 +434,9 @@ function Index() {
           </div>
 
           {/* Panel */}
-          <div data-tour="summary" className="relative z-10 -mt-px bg-card px-5 pb-6">
+          <div className="relative z-10 -mt-px bg-card px-5 pb-6">
             {/* This month + eye */}
-            <div className="flex items-start justify-between gap-3">
+            <div data-tour="summary" className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <p className="text-[13.5px] font-medium text-foreground/80">This Month</p>
