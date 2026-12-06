@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{name} ಅವರು {group} ನಲ್ಲಿ {date} ಗೆ {amount} ({title}) ಸೇರಿಸಿದ್ದಾರೆ.",
   "{name} added {amount} for {date} in {group}.": "{name} ಅವರು {group} ನಲ್ಲಿ {date} ಗೆ {amount} ಸೇರಿಸಿದ್ದಾರೆ.",
   "✅ Travel reimbursement paid": "✅ ಪ್ರಯಾಣದ ಖರ್ಚು ಮರುಪಾವತಿಯಾಗಿದೆ",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range} ಅವಧಿಯ ನಿಮ್ಮ {amount} ಪ್ರಯಾಣದ ಖರ್ಚಿನ ಮರುಪಾವತಿಯನ್ನು {name} ಅವರು ಪಾವತಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿದ್ದಾರೆ."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range} ಅವಧಿಯ ನಿಮ್ಮ {amount} ಪ್ರಯಾಣದ ಖರ್ಚಿನ ಮರುಪಾವತಿಯನ್ನು {name} ಅವರು ಪಾವತಿಸಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಿದ್ದಾರೆ.",
+  "✅ Invitation accepted": "✅ ಆಹ್ವಾನ ಒಪ್ಪಿಕೊಳ್ಳಲಾಗಿದೆ",
+  "{name} accepted your invitation to join {family}.": "{family} ಗೆ ಸೇರುವ ನಿಮ್ಮ ಆಹ್ವಾನವನ್ನು {name} ಒಪ್ಪಿಕೊಂಡಿದ್ದಾರೆ.",
+  "{name} declined your invitation to join {family}.": "{family} ಗೆ ಸೇರುವ ನಿಮ್ಮ ಆಹ್ವಾನವನ್ನು {name} ತಿರಸ್ಕರಿಸಿದ್ದಾರೆ.",
+  "📜 Earlier history shared": "📜 ಹಿಂದಿನ ಇತಿಹಾಸ ಹಂಚಿಕೊಳ್ಳಲಾಗಿದೆ",
+  "{name} shared the earlier expenses of {family} with you.": "{name} ಅವರು {family} ನ ಹಿಂದಿನ ಖರ್ಚುಗಳನ್ನು ನಿಮ್ಮೊಂದಿಗೆ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ."
 }

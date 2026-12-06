@@ -80,7 +80,7 @@ function FamilyDetailsRoute() {
     if (!familyId || !user) return;
     
     // Live: family (pendingMemberIds, travel settings), members, expenses, travel weeks
-    return subscribeFamilyLive(familyId, {
+    return subscribeFamilyLive(familyId, user.uid, {
       family: (f) => queryClient.setQueryData(["family", familyId], f),
       members: (m) => queryClient.setQueryData(["familyMembers", familyId], m),
       expenses: (e) => queryClient.setQueryData(["familyExpenses", familyId], e),
@@ -107,7 +107,7 @@ function FamilyDetailsRoute() {
 
   const { data: allExpenses = [], isLoading: expensesLoading } = useQuery({
     queryKey: ["familyExpenses", familyId],
-    queryFn: () => fetchFamilyExpenses(familyId),
+    queryFn: () => fetchFamilyExpenses(familyId, user!.uid),
     enabled: !!familyId && !!user,
   });
 

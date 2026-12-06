@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{name} hat {amount} ({title}) für {date} in {group} hinzugefügt.",
   "{name} added {amount} for {date} in {group}.": "{name} hat {amount} für {date} in {group} hinzugefügt.",
   "✅ Travel reimbursement paid": "✅ Reisekosten erstattet",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{name} hat deine Reisekostenerstattung von {amount} für {range} als bezahlt markiert."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{name} hat deine Reisekostenerstattung von {amount} für {range} als bezahlt markiert.",
+  "✅ Invitation accepted": "✅ Einladung angenommen",
+  "{name} accepted your invitation to join {family}.": "{name} hat deine Einladung zu {family} angenommen.",
+  "{name} declined your invitation to join {family}.": "{name} hat deine Einladung zu {family} abgelehnt.",
+  "📜 Earlier history shared": "📜 Frühere Ausgaben geteilt",
+  "{name} shared the earlier expenses of {family} with you.": "{name} hat die früheren Ausgaben von {family} mit dir geteilt."
 }

@@ -32,7 +32,6 @@ function MemberProfileRoute() {
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
   const [historySaving, setHistorySaving] = useState(false);
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
 
   const { data: family, isLoading: familyLoading } = useQuery({
     queryKey: ["family", familyId],
@@ -61,7 +60,8 @@ function MemberProfileRoute() {
 
   const { data: everyExpense = [] } = useQuery({
     queryKey: ["familyExpenses", familyId],
-    queryFn: () => fetchFamilyExpenses(familyId),
+    queryFn: () => fetchFamilyExpenses(familyId, user!.uid),
+    enabled: !!user,
   });
 
   if (familyLoading) {
@@ -89,10 +89,7 @@ function MemberProfileRoute() {
   async function toggleHistory(share: boolean) {
     setHistorySaving(true);
     try {
-      await setMemberHistory(familyId, memberId, share, {
-        familyName: family?.familyName || "the family",
-        byName: profile?.username || "The owner",
-      });
+      await setMemberHistory(familyId, memberId, share);
       queryClient.setQueryData(["familyMembers", familyId], (old: any[] = []) =>
         old.map((m) => (m.userId === memberId ? { ...m, historyFrom: share ? "all" : null } : m)),
       );

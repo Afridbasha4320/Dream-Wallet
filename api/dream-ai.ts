@@ -365,11 +365,19 @@ async function buildFacts(token: string, uid: string, today: string, question = 
 
   const families = await Promise.all(
     familyRows.slice(0, 8).map(async (f) => {
-      const allRows = await runQuery(token, `/families/${f._id}`, "expenses").catch(() => []);
       // Late joiners do not see expenses added before they joined (src/lib/family-history.ts).
+      // The rules let them ask only for `createdAt >= joinedAt` (their own row's exact value).
       const memberRows = f.ownerId === uid ? [] : await runQuery(token, `/families/${f._id}`, "members").catch(() => []);
       const cutoff = historyCutoffServer(uid, f, memberRows);
-      const rows = cutoff === null ? allRows : allRows.filter((r) => !r.createdAt || Date.parse(String(r.createdAt)) / 1000 >= cutoff);
+      const joinedAt = memberRows.find((m) => m.userId === uid || m._id === uid)?.joinedAt;
+      const rows =
+        cutoff === null
+          ? await runQuery(token, `/families/${f._id}`, "expenses").catch(() => [])
+          : await runQuery(token, `/families/${f._id}`, "expenses", {
+              field: "createdAt",
+              op: "GREATER_THAN_OR_EQUAL",
+              value: { timestampValue: String(joinedAt) },
+            }).catch(() => []);
       const everything = rows.map(toExpense);
       const list = everything.filter((e) => inMonth(e, focusKey));
       const total = sumAmount(list);

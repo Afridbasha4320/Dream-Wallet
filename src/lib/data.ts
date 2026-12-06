@@ -17,12 +17,16 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
+  type Firestore,
+  type Timestamp,
 } from "firebase/firestore";
 
 import { firebaseAuth, firebaseDb } from "./firebase";
 import { t } from "./i18n";
 import type { Budget, Income, Expense, Family, FamilyMember, FamilyBudget, FamilyExpense, FamilyInvitation } from "./expense-utils";
 import { applyPayment, type TravelSettings, type TravelWeekDoc, type TravelPayment, type TravelExpense } from "./travel";
+import { historyCutoff } from "./family-history";
 
 /* ---------------------------------- users --------------------------------- */
 
@@ -270,32 +274,23 @@ export async function createFamilyInvitation(familyId: string, familyName: strin
     status: "pending",
     createdAt: serverTimestamp(),
   });
-
-  try {
-    const inviter = await fetchUserDoc(invitedBy);
-    const inviterName = (inviter?.["username"] as string) || "Someone";
-    const { addNotificationHistory } = await import("./notificationHistory");
-    // Shows in the invitee's Notifications with Accept / Decline (see the notifications page).
-    await addNotificationHistory(invitedUserId, {
-      title: "Family invitation",
-      body: `${inviterName} invited you to join the ${familyName} family.`,
-      type: "family",
-      read: false,
-      route: "/family-budget?invites=1",
-      data: { category: "family", kind: "family-invite", invitationId: invRef.id, familyId, familyName, inviterName },
-      createdAt: new Date().toISOString(),
-    });
-  } catch (e) {
-    console.warn("invite notification not saved", e);
-  }
+  // The server saves the invitee's notification (with Accept / Decline) and pushes it.
   void sendFamilyPush({ type: "invite", invitationId: invRef.id });
 }
 
-/** Asks the server to push a family event to the other person's phone. Best effort. */
+/**
+ * Tells the other person about a family event: the server (api/family-push.ts) checks the event
+ * really happened, saves the note in their Notifications and pushes it to their phone. Notes for
+ * other people are never written by the app itself (the rules only let you write your own inbox).
+ * Best effort: the action itself is already saved.
+ */
 export async function sendFamilyPush(
   body:
     | { type: "invite"; invitationId: string }
     | { type: "joined"; familyId: string }
+    | { type: "accepted"; invitationId: string }
+    | { type: "declined"; invitationId: string }
+    | { type: "history"; familyId: string; memberId: string }
     | { type: "travel-expense"; familyId: string; expenseId: string }
     | { type: "travel-paid"; familyId: string; weekId: string },
 ) {
@@ -390,18 +385,9 @@ export async function joinFamilyByLink(code: string, uid: string): Promise<strin
   if (!fam) throw new Error(t("This family no longer exists."));
   if (fam.memberIds.includes(uid)) return fam.id;
 
-  await updateDoc(doc(firebaseDb(), "families", fam.id), {
-    memberIds: arrayUnion(uid),
-    pendingMemberIds: arrayRemove(uid),
-    updatedAt: serverTimestamp(),
-  });
-  await setDoc(doc(firebaseDb(), `families/${fam.id}/members`, uid), {
-    userId: uid,
-    role: "member",
-    status: "active",
-    joinedAt: serverTimestamp(),
-    joinedVia: "link",
-  });
+  // One write: joining and the member row (with the link's code) go together, so the rules can
+  // check the joiner really holds the family's current link.
+  await joinWrites(fam.id, uid, { joinedVia: "link", inviteCode: code });
   // Any invitation still waiting for this family is now answered.
   const pending = await getDocs(
     query(collection(firebaseDb(), "familyInvitations"), where("invitedUserId", "==", uid), where("status", "==", "pending")),
@@ -409,75 +395,49 @@ export async function joinFamilyByLink(code: string, uid: string): Promise<strin
   await Promise.all(
     pending.docs.filter((d) => d.data()["familyId"] === fam.id).map((d) => updateDoc(d.ref, { status: "accepted" })),
   );
-
-  try {
-    const me = await fetchUserDoc(uid);
-    const name = (me?.["username"] as string) || "Someone";
-    const { addNotificationHistory } = await import("./notificationHistory");
-    await addNotificationHistory(fam.ownerId, {
-      title: "New family member",
-      body: `${name} joined ${fam.familyName} with your invite link.`,
-      type: "family",
-      read: false,
-      route: `/family-budget/${fam.id}`,
-      data: { category: "family", kind: "family-joined", familyId: fam.id },
-      createdAt: new Date().toISOString(),
-    });
-  } catch {
-    /* joining worked; the owner's note is a bonus */
-  }
+  // The owner's note + push (saved by the server)
   void sendFamilyPush({ type: "joined", familyId: fam.id });
   return fam.id;
 }
 
-export async function acceptInvitation(familyId: string, userId: string, invitationId?: string) {
-  const familyRef = doc(firebaseDb(), "families", familyId);
-  const fam = await getDoc(familyRef);
-  if (!fam.exists()) return;
-
-  const pendingMemberIds = (fam.data()?.["pendingMemberIds"] as string[]) || [];
-  const memberIds = (fam.data()?.["memberIds"] as string[]) || [];
-
-  await updateDoc(familyRef, {
-    pendingMemberIds: pendingMemberIds.filter((id) => id !== userId),
-    memberIds: [...new Set([...memberIds, userId])],
-    updatedAt: serverTimestamp(),
-  });
-
-  const memberRef = doc(firebaseDb(), `families/${familyId}/members`, userId);
-  await setDoc(memberRef, {
-    userId: userId,
-    role: "member",
-    status: "active",
-    joinedAt: serverTimestamp(),
-  });
-
-  if (invitationId) {
-    const invRef = doc(firebaseDb(), "familyInvitations", invitationId);
-    const invDoc = await getDoc(invRef);
-    await updateDoc(invRef, { status: "accepted" });
-
-    if (invDoc.exists()) {
-      const invitedBy = invDoc.data()?.["invitedBy"];
-      if (invitedBy) {
-        try {
-          const { addNotificationHistory } = await import("./notificationHistory");
-          const userDoc = await fetchUserDoc(userId);
-          const userName = userDoc?.username || "A user";
-          const familyName = fam.data()?.["familyName"] || "the family";
-          await addNotificationHistory(invitedBy, {
-            title: "Invitation accepted",
-            body: `${userName} has accepted your invitation to join ${familyName}.`,
-            type: "family",
-            read: false,
-            route: `/family-budget/${familyId}`,
-            data: { category: "family", kind: "family-joined", familyId },
-            createdAt: new Date().toISOString()
-          });
-        } catch(e) {}
-      }
-    }
+/**
+ * Joining a family: adds you to memberIds and writes your member row (joined time = server time)
+ * in one batch. The rules accept a join only together with that row.
+ * Fallback: until the stricter rules (rules v2, 2026-12-06) are published, the old rules refuse
+ * the batch, so the same two writes are made one after the other, like before.
+ */
+async function joinWrites(
+  familyId: string,
+  uid: string,
+  via: { joinedVia?: "link"; inviteCode?: string } = {},
+  invitationId?: string,
+) {
+  const db = firebaseDb();
+  const famRef = doc(db, "families", familyId);
+  const memberRef = doc(db, `families/${familyId}/members`, uid);
+  const famPatch = { memberIds: arrayUnion(uid), pendingMemberIds: arrayRemove(uid), updatedAt: serverTimestamp() };
+  const row = { userId: uid, role: "member", status: "active", joinedAt: serverTimestamp(), ...via };
+  const batch = writeBatch(db);
+  batch.update(famRef, famPatch);
+  batch.set(memberRef, row);
+  if (invitationId) batch.update(doc(db, "familyInvitations", invitationId), { status: "accepted" });
+  try {
+    await batch.commit();
+  } catch (e) {
+    if ((e as { code?: string })?.code !== "permission-denied") throw e;
+    await updateDoc(famRef, famPatch);
+    const { inviteCode: _code, ...oldRow } = row;
+    await setDoc(memberRef, oldRow);
+    if (invitationId) await updateDoc(doc(db, "familyInvitations", invitationId), { status: "accepted" });
   }
+}
+
+export async function acceptInvitation(familyId: string, userId: string, invitationId?: string) {
+  const fam = await getDoc(doc(firebaseDb(), "families", familyId));
+  if (!fam.exists()) return;
+  await joinWrites(familyId, userId, {}, invitationId);
+  // The inviter's note + push (saved by the server)
+  if (invitationId) void sendFamilyPush({ type: "accepted", invitationId });
 }
 
 export async function rejectInvitation(familyId: string, userId: string, invitationId?: string) {
@@ -485,36 +445,15 @@ export async function rejectInvitation(familyId: string, userId: string, invitat
   const fam = await getDoc(familyRef);
   if (!fam.exists()) return;
 
-  const pendingMemberIds = (fam.data()?.["pendingMemberIds"] as string[]) || [];
-
   await updateDoc(familyRef, {
-    pendingMemberIds: pendingMemberIds.filter((id) => id !== userId),
+    pendingMemberIds: arrayRemove(userId),
     updatedAt: serverTimestamp(),
   });
 
   if (invitationId) {
-    const invRef = doc(firebaseDb(), "familyInvitations", invitationId);
-    const invDoc = await getDoc(invRef);
-    await updateDoc(invRef, { status: "declined" });
-
-    if (invDoc.exists()) {
-      const invitedBy = invDoc.data()?.["invitedBy"];
-      if (invitedBy) {
-        try {
-          const { addNotificationHistory } = await import("./notificationHistory");
-          const userDoc = await fetchUserDoc(userId);
-          const userName = userDoc?.username || "A user";
-          const familyName = fam.data()?.["familyName"] || "the family";
-          await addNotificationHistory(invitedBy, {
-            title: "Invitation Declined",
-            body: `${userName} has declined your invitation to join ${familyName}.`,
-            type: "family",
-            read: false,
-            createdAt: new Date().toISOString()
-          });
-        } catch(e) {}
-      }
-    }
+    await updateDoc(doc(firebaseDb(), "familyInvitations", invitationId), { status: "declined" });
+    // The inviter's note (saved by the server)
+    void sendFamilyPush({ type: "declined", invitationId });
   }
 }
 
@@ -564,14 +503,41 @@ export async function saveFamilyMemberBudget(familyId: string, userId: string, m
 
 /* ----------------------------- family expenses ---------------------------- */
 
-export async function fetchFamilyExpenses(familyId: string): Promise<FamilyExpense[]> {
-  const q = query(
-    collection(firebaseDb(), `families/${familyId}/expenses`),
-    orderBy("date", "desc"),
-    limit(1000)
-  );
+/**
+ * Late joiners (src/lib/family-history.ts): the join time from which this viewer may see family
+ * expenses, or null when they see everything. The rules allow a limited member only queries that
+ * ask for `createdAt >= joinedAt`, with this exact value.
+ */
+function historySince(
+  viewerUid: string,
+  family: { ownerId?: string } | null,
+  members: FamilyMember[],
+): Timestamp | null {
+  if (historyCutoff(viewerUid, family, members) === null) return null;
+  return (members.find((m) => m.userId === viewerUid)?.joinedAt as Timestamp | undefined) ?? null;
+}
+
+function familyExpensesQuery(db: Firestore, familyId: string, since: Timestamp | null) {
+  const c = collection(db, `families/${familyId}/expenses`);
+  return since ? query(c, where("createdAt", ">=", since)) : c;
+}
+
+const newestFirst = (a: FamilyExpense, b: FamilyExpense) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+
+/** The family's expenses this viewer may see (late joiners: only those added since they joined). */
+export async function fetchFamilyExpenses(familyId: string, viewerUid: string): Promise<FamilyExpense[]> {
+  const db = firebaseDb();
+  const [fam, me] = await Promise.all([
+    getDoc(doc(db, "families", familyId)),
+    getDoc(doc(db, `families/${familyId}/members`, viewerUid)),
+  ]);
+  const members = me.exists() ? [{ id: me.id, ...(me.data() as Omit<FamilyMember, "id">) }] : [];
+  const since = historySince(viewerUid, fam.exists() ? (fam.data() as Family) : null, members);
+  const q = since
+    ? familyExpensesQuery(db, familyId, since)
+    : query(collection(db, `families/${familyId}/expenses`), orderBy("date", "desc"), limit(1000));
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyExpense, "id">) }));
+  return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyExpense, "id">) })).sort(newestFirst);
 }
 
 export async function createFamilyExpense(familyId: string, addedBy: string, input: ExpenseInput) {
@@ -593,6 +559,7 @@ export async function createFamilyExpense(familyId: string, addedBy: string, inp
  */
 export function subscribeFamilyLive(
   familyId: string,
+  viewerUid: string,
   on: {
     family: (f: Family) => void;
     members: (m: FamilyMember[]) => void;
@@ -601,20 +568,44 @@ export function subscribeFamilyLive(
   },
 ): () => void {
   const db = firebaseDb();
+  // Expenses: listened to once the family and members are known, because a late joiner may only
+  // ask for the ones added since they joined. Re-listens when that changes (owner shares history).
+  let fam: Family | null = null;
+  let members: FamilyMember[] | null = null;
+  let expKey = "";
+  let stopExpenses: (() => void) | null = null;
+  const listenExpenses = () => {
+    if (!fam || !members) return;
+    const since = historySince(viewerUid, fam, members);
+    const key = since ? `${since.seconds}.${since.nanoseconds}` : "all";
+    if (key === expKey) return;
+    expKey = key;
+    stopExpenses?.();
+    stopExpenses = onSnapshot(
+      familyExpensesQuery(db, familyId, since),
+      (snap) => {
+        on.expenses(
+          snap.docs
+            .map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: "estimate" }) as Omit<FamilyExpense, "id">) }))
+            .sort(newestFirst),
+        );
+      },
+      (e) => console.warn("family expenses listener", e),
+    );
+  };
   const stops = [
     onSnapshot(doc(db, "families", familyId), (snap) => {
-      if (snap.exists()) on.family({ id: snap.id, ...(snap.data() as Omit<Family, "id">) });
+      if (!snap.exists()) return;
+      fam = { id: snap.id, ...(snap.data() as Omit<Family, "id">) };
+      on.family(fam);
+      listenExpenses();
     }),
     onSnapshot(collection(db, `families/${familyId}/members`), (snap) => {
-      on.members(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyMember, "id">) })));
+      members = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyMember, "id">) }));
+      on.members(members);
+      listenExpenses();
     }),
-    onSnapshot(collection(db, `families/${familyId}/expenses`), (snap) => {
-      on.expenses(
-        snap.docs
-          .map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: "estimate" }) as Omit<FamilyExpense, "id">) }))
-          .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
-      );
-    }),
+    () => stopExpenses?.(),
     // Travel weeks are only read when the mode is used; a missing/blocked collection is fine.
     onSnapshot(
       collection(db, `families/${familyId}/travelWeeks`),
@@ -628,29 +619,18 @@ export function subscribeFamilyLive(
 /**
  * Owner only (checked by the caller): share the expenses added before this member joined with
  * this one member (WhatsApp-style "send history"), or hide them again. Others are not affected.
- * The member gets an in-app note when it is shared.
+ * The member gets a note (+ push) when it is shared.
  */
 export async function setMemberHistory(
   familyId: string,
   memberId: string,
   share: boolean,
-  note?: { familyName: string; byName: string },
 ) {
   await updateDoc(doc(firebaseDb(), `families/${familyId}/members`, memberId), {
     historyFrom: share ? "all" : deleteField(),
   });
-  if (share && note) {
-    const { addNotificationHistory } = await import("./notificationHistory");
-    await addNotificationHistory(memberId, {
-      title: "📜 Earlier history shared",
-      body: `${note.byName} shared the earlier expenses of ${note.familyName} with you.`,
-      type: "family",
-      read: false,
-      route: `/family-budget/${familyId}`,
-      data: { category: "family" },
-      createdAt: new Date().toISOString(),
-    } as any).catch(() => {});
-  }
+  // The member's note + push (saved by the server)
+  if (share) void sendFamilyPush({ type: "history", familyId, memberId });
 }
 
 /** Owner only (checked by the caller): turn Travel Tracker Mode on/off and choose who pays. */

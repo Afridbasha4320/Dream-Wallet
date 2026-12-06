@@ -172,8 +172,8 @@ function ReportsPage() {
   const primaryFamily = families[0] || null;
   const { data: everyFamilyExpense = [] } = useQuery({
     queryKey: ["familyExpenses", primaryFamily?.id],
-    queryFn: () => fetchFamilyExpenses(primaryFamily!.id),
-    enabled: !!primaryFamily,
+    queryFn: () => fetchFamilyExpenses(primaryFamily!.id, user!.uid),
+    enabled: !!primaryFamily && !!user,
   });
   const { data: primaryMembers = [] } = useQuery({
     queryKey: ["familyMembers", primaryFamily?.id],

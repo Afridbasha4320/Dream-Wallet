@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{name} добавил(а) {amount} ({title}) за {date} в {group}.",
   "{name} added {amount} for {date} in {group}.": "{name} добавил(а) {amount} за {date} в {group}.",
   "✅ Travel reimbursement paid": "✅ Расходы на поездки возмещены",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{name} отметил(а) как оплаченное возмещение за поездки {amount} за период {range}."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{name} отметил(а) как оплаченное возмещение за поездки {amount} за период {range}.",
+  "✅ Invitation accepted": "✅ Приглашение принято",
+  "{name} accepted your invitation to join {family}.": "{name} принял(а) ваше приглашение в {family}.",
+  "{name} declined your invitation to join {family}.": "{name} отклонил(а) ваше приглашение в {family}.",
+  "📜 Earlier history shared": "📜 Прошлая история открыта",
+  "{name} shared the earlier expenses of {family} with you.": "{name} открыл(а) вам прошлые расходы {family}."
 }

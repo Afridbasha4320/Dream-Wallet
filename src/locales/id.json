@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{name} menambahkan {amount} ({title}) untuk {date} di {group}.",
   "{name} added {amount} for {date} in {group}.": "{name} menambahkan {amount} untuk {date} di {group}.",
   "✅ Travel reimbursement paid": "✅ Penggantian perjalanan dibayar",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "Penggantian perjalanan Anda sebesar {amount} untuk {range} sudah ditandai dibayar oleh {name}."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "Penggantian perjalanan Anda sebesar {amount} untuk {range} sudah ditandai dibayar oleh {name}.",
+  "✅ Invitation accepted": "✅ Undangan diterima",
+  "{name} accepted your invitation to join {family}.": "{name} menerima undangan Anda untuk bergabung ke {family}.",
+  "{name} declined your invitation to join {family}.": "{name} menolak undangan Anda untuk bergabung ke {family}.",
+  "📜 Earlier history shared": "📜 Riwayat sebelumnya dibagikan",
+  "{name} shared the earlier expenses of {family} with you.": "{name} membagikan pengeluaran sebelumnya dari {family} kepada Anda."
 }

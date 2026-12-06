@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "أضاف {name} مبلغ {amount} ({title}) بتاريخ {date} في {group}.",
   "{name} added {amount} for {date} in {group}.": "أضاف {name} مبلغ {amount} بتاريخ {date} في {group}.",
   "✅ Travel reimbursement paid": "✅ تم دفع تعويض السفر",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "حدّد {name} تعويض سفرك البالغ {amount} عن {range} كمدفوع."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "حدّد {name} تعويض سفرك البالغ {amount} عن {range} كمدفوع.",
+  "✅ Invitation accepted": "✅ تم قبول الدعوة",
+  "{name} accepted your invitation to join {family}.": "قبل {name} دعوتك للانضمام إلى {family}.",
+  "{name} declined your invitation to join {family}.": "رفض {name} دعوتك للانضمام إلى {family}.",
+  "📜 Earlier history shared": "📜 تمت مشاركة السجل السابق",
+  "{name} shared the earlier expenses of {family} with you.": "شارك {name} معك المصروفات السابقة لـ {family}."
 }

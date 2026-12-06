@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{group}: {name} यांनी {date} साठी {amount} ({title}) जोडले.",
   "{name} added {amount} for {date} in {group}.": "{group}: {name} यांनी {date} साठी {amount} जोडले.",
   "✅ Travel reimbursement paid": "✅ ट्रॅव्हल खर्चाची परतफेड झाली",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range} साठी तुमच्या {amount} च्या ट्रॅव्हल खर्चाची परतफेड {name} यांनी भरली म्हणून नोंदवली आहे."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range} साठी तुमच्या {amount} च्या ट्रॅव्हल खर्चाची परतफेड {name} यांनी भरली म्हणून नोंदवली आहे.",
+  "✅ Invitation accepted": "✅ निमंत्रण स्वीकारले",
+  "{name} accepted your invitation to join {family}.": "{family} मध्ये सामील होण्याचे तुमचे निमंत्रण {name} यांनी स्वीकारले.",
+  "{name} declined your invitation to join {family}.": "{family} मध्ये सामील होण्याचे तुमचे निमंत्रण {name} यांनी नाकारले.",
+  "📜 Earlier history shared": "📜 आधीचा इतिहास शेअर केला",
+  "{name} shared the earlier expenses of {family} with you.": "{name} यांनी {family} चे आधीचे खर्च तुमच्यासोबत शेअर केले."
 }

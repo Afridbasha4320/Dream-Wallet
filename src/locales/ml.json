@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{group}-ൽ {date}-ലേക്ക് {name} {amount} ({title}) ചേർത്തു.",
   "{name} added {amount} for {date} in {group}.": "{group}-ൽ {date}-ലേക്ക് {name} {amount} ചേർത്തു.",
   "✅ Travel reimbursement paid": "✅ യാത്രാ ചെലവ് തുക നൽകി",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range} കാലയളവിലെ നിങ്ങളുടെ {amount} യാത്രാ ചെലവ് തുക നൽകിയതായി {name} അടയാളപ്പെടുത്തി."
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range} കാലയളവിലെ നിങ്ങളുടെ {amount} യാത്രാ ചെലവ് തുക നൽകിയതായി {name} അടയാളപ്പെടുത്തി.",
+  "✅ Invitation accepted": "✅ ക്ഷണം സ്വീകരിച്ചു",
+  "{name} accepted your invitation to join {family}.": "{family}-ൽ ചേരാനുള്ള നിങ്ങളുടെ ക്ഷണം {name} സ്വീകരിച്ചു.",
+  "{name} declined your invitation to join {family}.": "{family}-ൽ ചേരാനുള്ള നിങ്ങളുടെ ക്ഷണം {name} നിരസിച്ചു.",
+  "📜 Earlier history shared": "📜 മുമ്പത്തെ ചരിത്രം പങ്കിട്ടു",
+  "{name} shared the earlier expenses of {family} with you.": "{family}-ന്റെ മുമ്പത്തെ ചെലവുകൾ {name} നിങ്ങളുമായി പങ്കിട്ടു."
 }

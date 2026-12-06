@@ -3,6 +3,9 @@ rules_version = '2';
 // Dream Pocket Firestore rules.
 // Written 2026-12-06 from every read/write the app makes (src/lib/data.ts, notifications,
 // notificationHistory, dream-ai, AppLockProvider, family-budget, api/dream-ai.ts).
+// v2 (2026-12-06): late joiners may read only family expenses added since they joined; a join
+// must write the member row in the same batch (link joins carry the link's code); nobody writes
+// another person's inbox (api/family-push.ts does that with the service account).
 // Tested with `npm run test:rules` (Firestore emulator, scripts/test-firestore-rules.mts):
 // every app action must pass and every attack must fail. Change both together.
 // The server (api/cron/notify.ts, api/family-push.ts) uses the service account and skips these rules.
@@ -63,6 +66,23 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/familyInviteLinks/$(f.inviteCode)).data.familyId == fid;
     }
 
+    // The caller's own member row in a family.
+    function myRowPath(fid) {
+      return /databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid);
+    }
+
+    // Late joiners (src/lib/family-history.ts, same test): a member who joined on/after
+    // 2026-12-06 sees only expenses added since joining, unless the owner shared the history.
+    // The owner, rows without a join time and older members see everything.
+    function seesAllHistory(fid) {
+      return fam(fid).ownerId == request.auth.uid
+        || !exists(myRowPath(fid))
+        || get(myRowPath(fid)).data.get('role', '') == 'owner'
+        || get(myRowPath(fid)).data.get('historyFrom', '') == 'all'
+        || !(get(myRowPath(fid)).data.get('joinedAt', null) is timestamp)
+        || get(myRowPath(fid)).data.joinedAt < timestamp.date(2026, 12, 6);
+    }
+
     /* ---------------------------------------------------------------- users */
 
     // A user doc may only carry the email the person signed in with (stops someone posing as
@@ -74,22 +94,6 @@ service cloud.firestore {
 
     function languageOk(d) {
       return !('language' in d) || (d.language is string && d.language.size() <= 12);
-    }
-
-    // A note one person may drop into another person's inbox (family invite, joined, accepted,
-    // declined, history shared). Create only, unread, short text, in-app link only.
-    function familyNote(noteId) {
-      let d = request.resource.data;
-      return d.keys().hasOnly(['id', 'title', 'body', 'type', 'read', 'route', 'data', 'createdAt'])
-        && d.type == 'family'
-        && d.read == false
-        && d.get('id', noteId) == noteId
-        && d.title is string && d.title.size() <= 200
-        && d.body is string && d.body.size() <= 1000
-        && d.get('createdAt', '') is string && d.get('createdAt', '').size() <= 40
-        && (!('route' in d) || (d.route is string && d.route.size() <= 200
-            && d.route.matches('/[a-z][A-Za-z0-9/_?=&.-]*')))
-        && (!('data' in d) || (d.data is map && d.data.size() <= 12));
     }
 
     match /users/{userId} {
@@ -115,9 +119,9 @@ service cloud.firestore {
       match /notificationsBin/{noteId} {
         allow read, write: if isSelf(userId);
       }
+      // Own inbox only. Family notes for other people are saved by api/family-push.ts.
       match /notifications/{noteId} {
-        allow read, update, delete: if isSelf(userId);
-        allow create: if isSelf(userId) || (verified() && familyNote(noteId));
+        allow read, write: if isSelf(userId);
       }
     }
 
@@ -193,7 +197,9 @@ service cloud.firestore {
         && (!('inviteCode' in changed()) || linkOpen(a, fid));
     }
 
-    // Accepting an invitation or joining by link: adds only yourself.
+    // Accepting an invitation or joining by link: adds only yourself, together with your member
+    // row (joined time = now) in the same batch. By link, that row must carry the family's
+    // current link code, so knowing the family id alone is not enough.
     function selfJoin(fid) {
       let me = request.auth.uid;
       let b = resource.data;
@@ -201,7 +207,10 @@ service cloud.firestore {
       return changed().hasOnly(['memberIds', 'pendingMemberIds', 'updatedAt'])
         && a.memberIds.toSet() == b.memberIds.toSet().union([me].toSet())
         && a.get('pendingMemberIds', []).toSet() == b.get('pendingMemberIds', []).toSet().difference([me].toSet())
-        && (me in b.get('pendingMemberIds', []) || me in b.memberIds || linkOpen(b, fid));
+        && existsAfter(myRowPath(fid))
+        && getAfter(myRowPath(fid)).data.joinedAt == request.time
+        && (me in b.get('pendingMemberIds', []) || me in b.memberIds
+            || (linkOpen(b, fid) && getAfter(myRowPath(fid)).data.get('inviteCode', '') == b.inviteCode));
     }
 
     // Declining: removes only yourself from the pending list.
@@ -213,10 +222,13 @@ service cloud.firestore {
         && a.get('pendingMemberIds', []).toSet() == b.get('pendingMemberIds', []).toSet().difference([me].toSet());
     }
 
+    // Your own member row. The family is read as it is after this write (the join batch adds you
+    // to memberIds at the same time).
     function newMemberOk(fid) {
       let d = request.resource.data;
-      let f = fam(fid);
-      return d.keys().hasOnly(['userId', 'role', 'status', 'joinedAt', 'joinedVia'])
+      let f = getAfter(famPath(fid)).data;
+      return d.keys().hasOnly(['userId', 'role', 'status', 'joinedAt', 'joinedVia', 'inviteCode'])
+        && (!('inviteCode' in d) || (d.inviteCode is string && d.inviteCode.size() <= 40))
         && d.userId == request.auth.uid
         && d.status == 'active'
         && d.joinedAt == request.time
@@ -278,7 +290,9 @@ service cloud.firestore {
       }
 
       match /expenses/{expenseId} {
-        allow read: if isMember(familyId);
+        // Late joiners: only `createdAt >= joinedAt` (queries must ask for exactly that).
+        allow read: if isMember(familyId) && (seesAllHistory(familyId)
+          || resource.data.createdAt >= get(myRowPath(familyId)).data.joinedAt);
         allow create: if isMember(familyId)
           && request.resource.data.addedBy == request.auth.uid
           && request.resource.data.familyId == familyId;

@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{name}さんが{group}に{date}の{amount}（{title}）を追加しました。",
   "{name} added {amount} for {date} in {group}.": "{name}さんが{group}に{date}の{amount}を追加しました。",
   "✅ Travel reimbursement paid": "✅ 旅行費の精算が完了しました",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range}の旅行費{amount}の精算が、{name}さんによって支払済みにされました。"
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "{range}の旅行費{amount}の精算が、{name}さんによって支払済みにされました。",
+  "✅ Invitation accepted": "✅ 招待が承認されました",
+  "{name} accepted your invitation to join {family}.": "{name}さんが{family}への招待を承認しました。",
+  "{name} declined your invitation to join {family}.": "{name}さんが{family}への招待を辞退しました。",
+  "📜 Earlier history shared": "📜 以前の履歴が共有されました",
+  "{name} shared the earlier expenses of {family} with you.": "{name}さんが{family}の以前の支出をあなたと共有しました。"
 }

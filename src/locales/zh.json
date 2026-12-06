@@ -1084,5 +1084,10 @@
   "{name} added {amount} ({title}) for {date} in {group}.": "{name} 在{group}中添加了 {date} 的 {amount}（{title}）。",
   "{name} added {amount} for {date} in {group}.": "{name} 在{group}中添加了 {date} 的 {amount}。",
   "✅ Travel reimbursement paid": "✅ 旅行报销已支付",
-  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "你 {range} 的旅行报销 {amount} 已由 {name} 标记为已付。"
+  "Your travel reimbursement of {amount} for {range} has been marked as paid by {name}.": "你 {range} 的旅行报销 {amount} 已由 {name} 标记为已付。",
+  "✅ Invitation accepted": "✅ 邀请已接受",
+  "{name} accepted your invitation to join {family}.": "{name} 已接受你加入{family}的邀请。",
+  "{name} declined your invitation to join {family}.": "{name} 已拒绝你加入{family}的邀请。",
+  "📜 Earlier history shared": "📜 已共享之前的记录",
+  "{name} shared the earlier expenses of {family} with you.": "{name} 已与你共享{family}之前的支出。"
 }
