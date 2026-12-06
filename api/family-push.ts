@@ -2,6 +2,11 @@
  * Pushes a family event to the other person's phone (the in-app notification is saved by the app).
  *   { type: "invite", invitationId }  caller must be the inviter; pushes to the invitee.
  *   { type: "joined", familyId }      caller must now be a member; pushes to the family owner.
+ *   { type: "travel-expense", familyId, expenseId }  Travel Tracker: the caller added a travel
+ *        expense; tells the payers (in-app + push).
+ *   { type: "travel-paid", familyId, weekId }  a payer marked a week as paid; tells each claimant
+ *        their own amount (in-app + push).
+ * Travel events save the in-app notification here under a fixed id, so a retry never notifies twice.
  * Auth: Firebase ID token (Bearer). Sending uses the service account (FIREBASE_SERVICE_ACCOUNT).
  * Self-contained on purpose (no relative imports) so Vercel bundles it reliably.
  */
@@ -75,10 +80,85 @@ function val(v: Json | undefined): any {
   if (!v) return undefined;
   if ("stringValue" in v) return v.stringValue;
   if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
   if ("booleanValue" in v) return v.booleanValue;
+  if ("timestampValue" in v) return v.timestampValue;
+  if ("nullValue" in v) return null;
   if ("arrayValue" in v) return (v.arrayValue.values ?? []).map(val);
   if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields ?? {}).map(([k, x]) => [k, val(x as Json)]));
   return undefined;
+}
+
+const DAY = 86_400_000;
+const isoShift = (iso: string, d: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + d * DAY).toISOString().slice(0, 10);
+/** Monday of the week (weeks run Monday to Sunday, same as src/lib/travel.ts). */
+const mondayOf = (iso: string) => isoShift(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+const niceDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" });
+const weekRange = (monday: string) => {
+  const f = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${f(monday)} – ${f(isoShift(monday, 6))}`;
+};
+
+function toFs(v: any): Json {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (typeof v === "string") return { stringValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFs) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } };
+}
+
+/** Saves the in-app notification under a fixed id. False when it already exists (sent before). */
+async function createInboxOnce(base: string, token: string, to: string, id: string, n: { title: string; body: string; route: string }, data: Json) {
+  const doc = { id, title: n.title, body: n.body, type: "family", read: false, route: n.route, createdAt: new Date().toISOString(), data };
+  const res = await fetch(`${base}/users/${encodeURIComponent(to)}/notifications?documentId=${encodeURIComponent(id)}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, toFs(v)])) }),
+  });
+  return res.ok; // 409 = already sent
+}
+
+/** Push to every device of one user, once per device (newest save wins). Returns pushes sent. */
+async function pushTo(project: string, base: string, token: string, to: string, note: { title: string; body: string; route: string }) {
+  const list = (await (await fetch(`${base}/users/${encodeURIComponent(to)}/fcmTokens?pageSize=50`, { headers: { authorization: `Bearer ${token}` } })).json()) as Json;
+  let sent = 0;
+  const docs = [...(list.documents ?? [])].sort((a: Json, b: Json) =>
+    String(val(b.fields?.updatedAt) ?? "").localeCompare(String(val(a.fields?.updatedAt) ?? "")),
+  );
+  const seen = new Set<string>();
+  for (const d of docs) {
+    const fcm = val(d.fields?.token) || String(d.name).split("/").pop();
+    const dev = val(d.fields?.deviceId);
+    if (seen.has(fcm) || (dev && seen.has("dev:" + dev))) continue;
+    seen.add(fcm);
+    if (dev) seen.add("dev:" + dev);
+    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        message: {
+          token: fcm,
+          notification: { title: note.title, body: note.body },
+          data: { url: note.route, category: "family", stored: "1" },
+          webpush: {
+            headers: { Urgency: "high", TTL: "86400" },
+            notification: {
+              icon: `${APP_URL}/pwa-192x192.png`,
+              badge: `${APP_URL}/notif/badge.png`,
+              image: `${APP_URL}/notif/family.jpg`,
+              tag: "dp-family",
+              renotify: true,
+            },
+            fcm_options: { link: APP_URL + note.route },
+          },
+        },
+      }),
+    });
+    if (res.ok) sent++;
+  }
+  return sent;
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -105,8 +185,11 @@ export async function POST(request: Request): Promise<Response> {
     return Object.fromEntries(Object.entries(d.fields ?? {}).map(([k, v]) => [k, val(v as Json)]));
   };
 
+  type Note = { title: string; body: string; route: string };
+  /** id set = save to the inbox here (create-once); without id the app saved it already. */
+  const targets: { to: string; note: Note; id?: string; data?: Json }[] = [];
   let to = "";
-  let note: { title: string; body: string; route: string };
+  let note: Note | null = null;
   if (body.type === "invite" && typeof body.invitationId === "string") {
     const inv = await get(`familyInvitations/${encodeURIComponent(body.invitationId)}`);
     if (!inv || inv.invitedBy !== uid || inv.status !== "pending") return json({ error: "forbidden" }, 403);
@@ -125,46 +208,60 @@ export async function POST(request: Request): Promise<Response> {
     const me = await get(`users/${uid}`);
     to = String(fam.ownerId);
     note = { title: "🎉 New family member", body: `${me?.username || "Someone"} joined ${fam.familyName || "your family"}.`, route: `/family-budget/${body.familyId}` };
+  } else if (body.type === "travel-expense" && typeof body.familyId === "string" && typeof body.expenseId === "string") {
+    const fid = encodeURIComponent(body.familyId);
+    const fam = await get(`families/${fid}`);
+    const exp = await get(`families/${fid}/expenses/${encodeURIComponent(body.expenseId)}`);
+    if (!fam || !Array.isArray(fam.memberIds) || !fam.memberIds.includes(uid)) return json({ error: "forbidden" }, 403);
+    if (!fam.travel?.enabled || !exp || exp.addedBy !== uid || exp.travel !== true) return json({ error: "forbidden" }, 403);
+    const me = await get(`users/${uid}`);
+    const amount = `₹${Number(exp.amount || 0).toLocaleString("en-IN")}`;
+    const week = mondayOf(String(exp.date));
+    for (const payer of (fam.travel.payerIds ?? []) as string[]) {
+      if (payer === uid || !fam.memberIds.includes(payer)) continue;
+      targets.push({
+        to: payer,
+        id: `travel-exp-${body.expenseId}-${payer}`,
+        data: { category: "family", kind: "travel", familyId: body.familyId, weekId: week },
+        note: {
+          title: "🧳 New travel expense",
+          body: `${me?.username || "A member"} added ${amount}${exp.title ? ` (${exp.title})` : ""} for ${niceDate(String(exp.date))} in ${fam.familyName || "your group"}.`,
+          route: `/family-budget/${body.familyId}?week=${week}`,
+        },
+      });
+    }
+  } else if (body.type === "travel-paid" && typeof body.familyId === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(body.weekId))) {
+    const fid = encodeURIComponent(body.familyId);
+    const fam = await get(`families/${fid}`);
+    const wk = await get(`families/${fid}/travelWeeks/${body.weekId}`);
+    if (!fam?.travel?.enabled || !Array.isArray(fam.travel.payerIds) || !fam.travel.payerIds.includes(uid)) return json({ error: "forbidden" }, 403);
+    const payments = (wk?.payments ?? []) as Json[];
+    const n = payments.length - 1;
+    const p = payments[n];
+    if (!p || p.by !== uid) return json({ error: "forbidden" }, 403);
+    const me = await get(`users/${uid}`);
+    for (const [claimant, amt] of Object.entries((p.perMember ?? {}) as Record<string, number>)) {
+      if (claimant === uid) continue;
+      targets.push({
+        to: claimant,
+        id: `travel-paid-${body.familyId}-${body.weekId}-${n}-${claimant}`,
+        data: { category: "family", kind: "travel", familyId: body.familyId, weekId: body.weekId },
+        note: {
+          title: "✅ Travel reimbursement paid",
+          body: `Your travel reimbursement of ₹${Number(amt || 0).toLocaleString("en-IN")} for ${weekRange(String(body.weekId))} has been marked as paid by ${me?.username || "the payer"}.`,
+          route: `/family-budget/${body.familyId}?week=${body.weekId}`,
+        },
+      });
+    }
   } else {
     return json({ error: "bad request" }, 400);
   }
+  if (to && note) targets.push({ to, note });
 
-  const list = (await (await fetch(`${base}/users/${to}/fcmTokens?pageSize=50`, { headers: { authorization: `Bearer ${token}` } })).json()) as Json;
   let sent = 0;
-  // One push per device (see uniqueDevices in api/cron/notify.ts): newest save wins.
-  const docs = [...(list.documents ?? [])].sort((a: Json, b: Json) =>
-    String(val(b.fields?.updatedAt) ?? "").localeCompare(String(val(a.fields?.updatedAt) ?? "")),
-  );
-  const seen = new Set<string>();
-  for (const d of docs) {
-    const fcm = val(d.fields?.token) || String(d.name).split("/").pop();
-    const dev = val(d.fields?.deviceId);
-    if (seen.has(fcm) || (dev && seen.has("dev:" + dev))) continue;
-    seen.add(fcm);
-    if (dev) seen.add("dev:" + dev);
-    const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        message: {
-          token: fcm,
-          notification: { title: note.title, body: note.body },
-          data: { url: note.route, category: "family", stored: "1" },
-          webpush: {
-            headers: { Urgency: "high", TTL: "86400" },
-            notification: {
-              icon: `${APP_URL}/pwa-192x192.png`,
-              badge: `${APP_URL}/notif/badge.png`,
-              image: `${APP_URL}/notif/family.jpg`,
-              tag: "dp-family",
-              renotify: true,
-            },
-            fcm_options: { link: APP_URL + note.route },
-          },
-        },
-      }),
-    });
-    if (res.ok) sent++;
+  for (const t of targets) {
+    if (t.id && !(await createInboxOnce(base, token, t.to, t.id, t.note, t.data ?? {}))) continue;
+    sent += await pushTo(sa.project_id, base, token, t.to, t.note);
   }
   return json({ ok: true, sent });
 }

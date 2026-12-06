@@ -177,6 +177,18 @@ export class Firestore {
     const id = String(r?.name ?? "").split("/").pop();
     if (id) await this.set(`${path}/${id}`, { id });
   }
+  /** Creates a doc with a fixed id; false when it already exists (409). */
+  async createOnce(path: string, id: string, data: Json): Promise<boolean> {
+    const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, toFs(v)]));
+    const res = await fetch(`${this.base()}/${path}?documentId=${encodeURIComponent(id)}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ fields }),
+    });
+    if (res.status === 409) return false;
+    if (!res.ok) throw new Error(`Firestore ${res.status}: ${await res.text()}`);
+    return true;
+  }
   async remove(path: string) {
     await this.call(`${this.base()}/${path}`, { method: "DELETE" });
   }
@@ -243,7 +255,7 @@ export const isDeadToken = (status: number, txt: string) =>
   status === 404 || /UNREGISTERED|not a valid FCM registration token|registration-token-not-registered/i.test(txt);
 
 /** Returns false when the token is dead and should be removed. */
-async function sendPush(project: string, token: string, fcm: string, n: Note): Promise<boolean> {
+async function sendPush(project: string, token: string, fcm: string, n: Note & { image?: string }): Promise<boolean> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${project}/messages:send`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
@@ -584,6 +596,127 @@ ${n.body}`;
   return { tokens: tokens.length, sent };
 }
 
+/* ------------------------------------------------- Travel Tracker Mode */
+
+/** Monday of the week (Monday to Sunday, same as src/lib/travel.ts). */
+export const mondayOf = (ymd: string) => shiftDays(ymd, -((new Date(`${ymd}T00:00:00Z`).getUTCDay() + 6) % 7));
+const rangeLabel = (monday: string) => {
+  const f = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `${f(monday)} – ${f(shiftDays(monday, 6))}`;
+};
+/**
+ * Which travel notices are due for one family. Pure (exported for tests).
+ * For each ended week (last 4 weeks, ending after the mode was turned on) that still has unpaid
+ * travel expenses: a "summary ready" notice, then 3 days after the week ends one reminder.
+ * At most one notice per week per run, so a family that turns the mode on with old weeks does
+ * not get both at once. The ids make each notice happen once (the caller creates them once).
+ */
+export function travelNotices(
+  familyId: string,
+  family: Json,
+  expenses: { id: string; data: Json }[],
+  weekDocs: { id: string; data: Json }[],
+  today: string,
+  alreadySent: (id: string) => boolean,
+): { to: string; id: string; title: string; body: string; route: string }[] {
+  const t = family.travel;
+  if (!t?.enabled) return [];
+  const members: string[] = Array.isArray(family.memberIds) ? family.memberIds : [];
+  const payers = ((t.payerIds ?? []) as string[]).filter((p) => members.includes(p));
+  if (!payers.length) return [];
+  const thisMonday = mondayOf(today);
+  const oldest = shiftDays(thisMonday, -28);
+  const enabledDay = String(t.enabledAt ?? "").slice(0, 10);
+  const paid = new Map(weekDocs.map((w) => [w.id, new Set<string>((w.data.paidIds ?? []) as string[])]));
+  const weeks = new Map<string, { total: number; who: Set<string> }>();
+  for (const e of expenses) {
+    if (e.data.travel !== true || typeof e.data.date !== "string") continue;
+    const w = mondayOf(e.data.date.slice(0, 10));
+    if (w >= thisMonday || w < oldest || shiftDays(w, 6) < enabledDay) continue;
+    if (paid.get(w)?.has(e.id)) continue;
+    const cur = weeks.get(w) ?? { total: 0, who: new Set<string>() };
+    cur.total += Number(e.data.amount) || 0;
+    cur.who.add(String(e.data.addedBy));
+    weeks.set(w, cur);
+  }
+  const out: { to: string; id: string; title: string; body: string; route: string }[] = [];
+  const name = family.familyName || "your group";
+  for (const [w, { total }] of weeks) {
+    if (total <= 0) continue;
+    const route = `/family-budget/${familyId}?week=${w}`;
+    for (const p of payers) {
+      const summaryId = `travel-week-${familyId}-${w}-${p}`;
+      const reminderId = `travel-remind-${familyId}-${w}-${p}`;
+      if (!alreadySent(summaryId)) {
+        out.push({
+          to: p,
+          id: summaryId,
+          title: "🧳 Weekly travel summary ready",
+          body: `${name}: ${inr(total)} for ${rangeLabel(w)}. Tap to review the days and mark it paid.`,
+          route,
+        });
+      } else if (today >= shiftDays(w, 6 + 3) && !alreadySent(reminderId)) {
+        out.push({
+          to: p,
+          id: reminderId,
+          title: "⏰ Travel payment pending",
+          body: `${inr(total)} for ${rangeLabel(w)} in ${name} is still unpaid.`,
+          route,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+async function travelPass(db: Firestore, project: string, token: string) {
+  const today = istNow().ymd;
+  const families = (await db.list("families")).filter((f) => f.data.travel?.enabled);
+  let sent = 0;
+  for (const f of families) {
+    try {
+      const expenses = await db.list(`families/${f.id}/expenses`);
+      const weekDocs = await db.list(`families/${f.id}/travelWeeks`).catch(() => []);
+      const cache = new Map<string, boolean>();
+      const exists = (id: string) => cache.get(id) ?? false;
+      // Load which notices each payer already has (fixed ids).
+      for (const p of (f.data.travel?.payerIds ?? []) as string[]) {
+        for (const w of [1, 2, 3, 4].map((k) => shiftDays(mondayOf(today), -7 * k))) {
+          for (const id of [`travel-week-${f.id}-${w}-${p}`, `travel-remind-${f.id}-${w}-${p}`]) {
+            cache.set(id, !!(await db.get(`users/${p}/notifications/${encodeURIComponent(id)}`)));
+          }
+        }
+      }
+      for (const n of travelNotices(f.id, f.data, expenses, weekDocs, today, exists)) {
+        if (!(await db.createOnce(`users/${n.to}/notifications`, n.id, {
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          type: "family",
+          read: false,
+          route: n.route,
+          createdAt: new Date().toISOString(),
+          data: { category: "family", kind: "travel", familyId: f.id },
+        }))) continue;
+        const tokens = uniqueDevices(await db.list(`users/${n.to}/fcmTokens`));
+        for (const t of tokens) {
+          await sendPush(project, token, String(t.data.token ?? t.id), {
+            title: n.title,
+            body: n.body,
+            category: "report",
+            route: n.route,
+            image: APP_URL + "/notif/family.jpg",
+          }).catch((e) => console.error(e));
+        }
+        sent++;
+      }
+    } catch (e) {
+      console.error("travel notices failed for", f.id, e);
+    }
+  }
+  return { families: families.length, sent };
+}
+
 /** Firestore create fails if the doc exists, so only one run per day+slot proceeds. */
 async function claimSlot(project: string, token: string, id: string): Promise<boolean> {
   const res = await fetch(
@@ -655,5 +788,12 @@ export async function GET(request: Request): Promise<Response> {
       report.push({ uid: u.id, error: String(e) });
     }
   }
-  return json({ ok: true, run: runId, users: users.length, delivered: report });
+  let travel: Json = {};
+  try {
+    travel = await travelPass(db, project, token);
+  } catch (e) {
+    console.error("travel pass failed", e);
+    travel = { error: String(e) };
+  }
+  return json({ ok: true, run: runId, users: users.length, delivered: report, travel });
 }

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { playMoneyAnimation } from "@/components/MoneyAnimation";
 
-import { createFamilyExpense } from "@/lib/data";
+import { createFamilyExpense, sendFamilyPush } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
 import { todayISO } from "@/lib/expense-utils";
 import { uploadToCloudinary } from "@/lib/cloudinary";
@@ -23,7 +24,19 @@ import { Button } from "@/components/ui/button";
  * Add Family Expense — opens the app's single expense form full-screen and
  * saves the expense to the family (same data flow as before).
  */
-export function AddFamilyExpenseDialog({ familyId, customTrigger }: { familyId: string, customTrigger?: React.ReactNode }) {
+export function AddFamilyExpenseDialog({
+  familyId,
+  customTrigger,
+  onAdded,
+  travel,
+}: {
+  familyId: string;
+  customTrigger?: React.ReactNode;
+  /** Travel Tracker Mode is on: the expense counts in its week; a paid week is closed (guard). */
+  travel?: { guard: (date: string) => string | null };
+  /** Called with the new expense so the chat can jump to it (it may be on an earlier day). */
+  onAdded?: (e: { id: string; date: string; amount: number }) => void;
+}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -32,6 +45,8 @@ export function AddFamilyExpenseDialog({ familyId, customTrigger }: { familyId: 
   const createMutation = useMutation({
     mutationFn: async ({ values, file }: { values: ExpenseFormValues; file: File | null }) => {
       if (!user) throw new Error("Not authenticated");
+      const blocked = travel?.guard(values.date);
+      if (blocked) throw new Error(blocked);
 
       let imageUrl = null;
       if (file) {
@@ -54,7 +69,7 @@ export function AddFamilyExpenseDialog({ familyId, customTrigger }: { familyId: 
               : values.upiApp || "UPI")
           : values.paymentType;
 
-      await createFamilyExpense(familyId, user.uid, {
+      return createFamilyExpense(familyId, user.uid, {
         title: values.title,
         amount: values.amount,
         category: finalCategory,
@@ -63,12 +78,17 @@ export function AddFamilyExpenseDialog({ familyId, customTrigger }: { familyId: 
         imageUrl,
         paymentType: values.paymentType,
         paymentMethod: finalPaymentMethod,
+        // only set when on: Firestore rejects undefined fields
+        ...(travel ? { travel: true } : {}),
       });
     },
-    onSuccess: (_data, { values }) => {
+    onSuccess: (id, { values }) => {
       queryClient.invalidateQueries({ queryKey: ["familyExpenses", familyId] });
       playMoneyAnimation({ type: "expense", amount: Number(values.amount) || 0 });
-      toast.success("Family expense added!");
+      const when = values.date === todayISO() ? "today" : format(new Date(`${values.date}T00:00:00`), "dd MMM yyyy");
+      toast.success(`Family expense added for ${when}`);
+      onAdded?.({ id, date: values.date, amount: Number(values.amount) || 0 });
+      if (travel) void sendFamilyPush({ type: "travel-expense", familyId, expenseId: id });
       setOpen(false);
       setUploadProgress(0);
     },
@@ -93,8 +113,8 @@ export function AddFamilyExpenseDialog({ familyId, customTrigger }: { familyId: 
         {open && (
           <ExpenseForm
             titlePrefix="Add"
-            titleAccent="Family Expense"
-            subtitle="Shared with everyone in this family"
+            titleAccent={travel ? "Travel Expense" : "Family Expense"}
+            subtitle={travel ? "Travel expense · counts in the week of the date you pick" : "Shared with everyone in this family"}
             defaultValues={{
               title: "",
               amount: "" as unknown as number,
@@ -107,6 +127,9 @@ export function AddFamilyExpenseDialog({ familyId, customTrigger }: { familyId: 
               description: "",
               isBudgetExpense: false,
             }}
+            quickDates
+            noFutureDates
+            dateLabel="Expense date"
             submitLabel="Add Expense"
             pendingLabel="Adding Expense..."
             isPending={createMutation.isPending}

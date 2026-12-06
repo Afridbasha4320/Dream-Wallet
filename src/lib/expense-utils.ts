@@ -50,6 +50,8 @@ export type Family = {
   ownerId: string;
   memberIds: string[]; // For easy querying
   pendingMemberIds?: string[];
+  /** Travel Tracker Mode (optional, off when missing). */
+  travel?: import("./travel").TravelSettings;
   createdAt?: { seconds: number } | null;
   updatedAt?: { seconds: number } | null;
 };
@@ -92,6 +94,8 @@ export type FamilyExpense = {
   date: string;
   description?: string;
   imageUrl?: string | null;
+  /** Added while Travel Tracker Mode was on (counts in the weekly travel claim). */
+  travel?: boolean;
   createdAt?: { seconds: number } | null;
   updatedAt?: { seconds: number } | null;
 };

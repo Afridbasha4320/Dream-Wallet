@@ -8,8 +8,10 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -18,6 +20,7 @@ import {
 
 import { firebaseAuth, firebaseDb } from "./firebase";
 import type { Budget, Income, Expense, Family, FamilyMember, FamilyBudget, FamilyExpense, FamilyInvitation } from "./expense-utils";
+import { applyPayment, type TravelSettings, type TravelWeekDoc, type TravelPayment, type TravelExpense } from "./travel";
 
 /* ---------------------------------- users --------------------------------- */
 
@@ -96,6 +99,8 @@ export type ExpenseInput = {
   isBudgetExpense?: boolean;
   paymentType?: string;
   paymentMethod?: string;
+  /** Family expenses only: added while Travel Tracker Mode is on. */
+  travel?: boolean;
 };
 
 export async function createExpense(userId: string, input: ExpenseInput) {
@@ -285,7 +290,13 @@ export async function createFamilyInvitation(familyId: string, familyName: strin
 }
 
 /** Asks the server to push a family event to the other person's phone. Best effort. */
-export async function sendFamilyPush(body: { type: "invite"; invitationId: string } | { type: "joined"; familyId: string }) {
+export async function sendFamilyPush(
+  body:
+    | { type: "invite"; invitationId: string }
+    | { type: "joined"; familyId: string }
+    | { type: "travel-expense"; familyId: string; expenseId: string }
+    | { type: "travel-paid"; familyId: string; weekId: string },
+) {
   try {
     const token = await firebaseAuth().currentUser?.getIdToken();
     if (!token) return;
@@ -572,6 +583,76 @@ export async function createFamilyExpense(familyId: string, addedBy: string, inp
     updatedAt: serverTimestamp(),
   });
   return ref.id;
+}
+
+/**
+ * Live family page data: the family doc, members, expenses and travel weeks. Everyone sees
+ * new expenses, totals and payments at once. Returns one function that stops all listeners.
+ */
+export function subscribeFamilyLive(
+  familyId: string,
+  on: {
+    family: (f: Family) => void;
+    members: (m: FamilyMember[]) => void;
+    expenses: (e: FamilyExpense[]) => void;
+    travelWeeks: (w: Record<string, TravelWeekDoc>) => void;
+  },
+): () => void {
+  const db = firebaseDb();
+  const stops = [
+    onSnapshot(doc(db, "families", familyId), (snap) => {
+      if (snap.exists()) on.family({ id: snap.id, ...(snap.data() as Omit<Family, "id">) });
+    }),
+    onSnapshot(collection(db, `families/${familyId}/members`), (snap) => {
+      on.members(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyMember, "id">) })));
+    }),
+    onSnapshot(collection(db, `families/${familyId}/expenses`), (snap) => {
+      on.expenses(
+        snap.docs
+          .map((d) => ({ id: d.id, ...(d.data({ serverTimestamps: "estimate" }) as Omit<FamilyExpense, "id">) }))
+          .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)),
+      );
+    }),
+    // Travel weeks are only read when the mode is used; a missing/blocked collection is fine.
+    onSnapshot(
+      collection(db, `families/${familyId}/travelWeeks`),
+      (snap) => on.travelWeeks(Object.fromEntries(snap.docs.map((d) => [d.id, d.data() as TravelWeekDoc]))),
+      () => on.travelWeeks({}),
+    ),
+  ];
+  return () => stops.forEach((s) => s());
+}
+
+/** Owner only (checked by the caller): turn Travel Tracker Mode on/off and choose who pays. */
+export async function saveTravelSettings(familyId: string, uid: string, next: { enabled: boolean; payerIds: string[] }, prev?: TravelSettings) {
+  const travel: TravelSettings = {
+    enabled: next.enabled,
+    payerIds: next.payerIds,
+    enabledAt: next.enabled ? (prev?.enabled && prev.enabledAt ? prev.enabledAt : new Date().toISOString()) : (prev?.enabledAt ?? ""),
+    enabledBy: next.enabled ? uid : (prev?.enabledBy ?? uid),
+  };
+  await updateDoc(doc(firebaseDb(), "families", familyId), { travel, updatedAt: serverTimestamp() });
+}
+
+/**
+ * "Payment Done" for one week: in a transaction, marks every expense of the week that is not
+ * paid yet as paid and records who paid and when. A second confirmation pays nothing
+ * (throws "already-paid"). Never changes the expense records themselves.
+ */
+export async function markTravelWeekPaid(
+  familyId: string,
+  weekId: string,
+  items: Pick<TravelExpense, "id" | "amount" | "addedBy">[],
+  by: string,
+): Promise<TravelPayment> {
+  const ref = doc(firebaseDb(), `families/${familyId}/travelWeeks`, weekId);
+  return runTransaction(firebaseDb(), async (tx) => {
+    const snap = await tx.get(ref);
+    const next = applyPayment(snap.exists() ? (snap.data() as TravelWeekDoc) : null, items, by, new Date().toISOString());
+    if (!next) throw new Error("already-paid");
+    tx.set(ref, { weekId, paidIds: next.paidIds, payments: next.payments, updatedAt: serverTimestamp() }, { merge: true });
+    return next.payment;
+  });
 }
 
 export async function removeFamilyExpense(familyId: string, expenseId: string) {

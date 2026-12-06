@@ -112,6 +112,9 @@ export function ExpenseForm({
   onSubmit: onValidSubmit,
   onDelete,
   deletePending = false,
+  quickDates = false,
+  noFutureDates = false,
+  dateLabel = "Date",
 }: {
   titlePrefix: string;
   titleAccent: string;
@@ -126,6 +129,11 @@ export function ExpenseForm({
   onSubmit: (values: ExpenseFormValues, extras: ExpenseFormSubmitExtras) => void;
   onDelete?: () => void;
   deletePending?: boolean;
+  /** Today / Yesterday chips next to the calendar (family and travel expenses). */
+  quickDates?: boolean;
+  /** Only today and earlier can be picked. */
+  noFutureDates?: boolean;
+  dateLabel?: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -351,18 +359,19 @@ export function ExpenseForm({
             {/* Date */}
             <div className="group mt-5 flex min-w-0 items-center justify-between gap-3 border-t border-foreground/[0.08] pt-4">
               <label className="flex shrink-0 items-center gap-1 text-[13px] font-medium text-muted-foreground">
-                Date <span className="text-destructive">*</span>
+                {dateLabel} <span className="text-destructive">*</span>
               </label>
               <Popover>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
+                    aria-label={dateLabel}
                     className="inline-flex h-10 min-w-0 cursor-pointer items-center gap-2 rounded-full bg-secondary/70 px-4 text-[15px] font-medium text-foreground transition-[background-color,color,scale] duration-200 hover:bg-secondary active:scale-[0.98] data-[state=open]:bg-foreground data-[state=open]:text-background dark:bg-white/5"
                   >
                     <Calendar className="size-4 shrink-0 opacity-70" />
                     <span className="truncate">
                       {form.watch("date")
-                        ? format(new Date(form.watch("date")), "dd MMM yyyy")
+                        ? format(new Date(`${form.watch("date")}T00:00:00`), "dd MMM yyyy")
                         : "Select date"}
                     </span>
                   </button>
@@ -373,14 +382,35 @@ export function ExpenseForm({
                     captionLayout="dropdown"
                     startMonth={new Date(2000, 0)}
                     endMonth={new Date(2035, 11)}
-                    selected={form.watch("date") ? new Date(form.watch("date")) : undefined}
+                    selected={form.watch("date") ? new Date(`${form.watch("date")}T00:00:00`) : undefined}
                     onSelect={(d) => form.setValue("date", d ? format(d, "yyyy-MM-dd") : "")}
-                    disabled={(d) => d > new Date("2035-12-31") || d < new Date("1990-01-01")}
+                    disabled={(d) =>
+                      d > (noFutureDates ? new Date() : new Date("2035-12-31")) || d < new Date("1990-01-01")
+                    }
                     initialFocus
                   />
                 </PopoverContent>
               </Popover>
             </div>
+            {quickDates && (
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                {[
+                  { label: "Today", value: format(new Date(), "yyyy-MM-dd") },
+                  { label: "Yesterday", value: format(new Date(Date.now() - 86_400_000), "yyyy-MM-dd") },
+                ].map((q) => (
+                  <button
+                    key={q.label}
+                    type="button"
+                    aria-pressed={form.watch("date") === q.value}
+                    onClick={() => form.setValue("date", q.value, { shouldValidate: true })}
+                    className="inline-flex h-9 items-center rounded-full border border-foreground/10 px-3.5 text-[13.5px] font-medium text-muted-foreground transition-[background-color,color,border-color,scale] duration-200 hover:bg-secondary active:scale-[0.97] aria-pressed:border-primary/30 aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                  >
+                    {q.label}
+                  </button>
+                ))}
+                <span className="text-[12px] text-muted-foreground">or tap the date for an earlier day</span>
+              </div>
+            )}
           </div>
 
           {/* 2 + 3. Name & Category — inset-grouped list */}

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, Paperclip, ShieldCheck, UserPlus } from "lucide-react";
+import { Luggage, ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, Paperclip, ShieldCheck, UserPlus } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -16,9 +16,7 @@ import {
 
 import { AppShell, Avatar } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
-import { fetchFamilyById, fetchFamilyMembers, fetchFamilyBudgets, fetchFamilyExpenses, fetchUsersByIds } from "@/lib/data";
-import { firebaseDb } from "@/lib/firebase";
-import { onSnapshot, collection, doc } from "firebase/firestore";
+import { fetchFamilyById, fetchFamilyMembers, fetchFamilyBudgets, fetchFamilyExpenses, fetchUsersByIds, subscribeFamilyLive } from "@/lib/data";
 import { currentMonthKey, categoryMeta, formatDisplayDate, formatINR, budgetStatus, type FamilyMember } from "@/lib/expense-utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,13 +28,21 @@ import { AddFamilyMemberDialog } from "@/components/AddFamilyMemberDialog";
 import { AddFamilyExpenseDialog } from "@/components/AddFamilyExpenseDialog";
 import { FamilyExpenseDetailsDialog } from "@/components/FamilyExpenseDetailsDialog";
 import { BackButton } from "@/components/BackButton";
+import { chatOrder, runningTotals, dayTotals, addedOnAnotherDay, shortDate } from "@/lib/family-chat";
+import { todayISO } from "@/lib/expense-utils";
+import { buildWeeks, dateGuard, isPayer, isTravelOn, weekStart, type TravelWeekDoc } from "@/lib/travel";
+import { TravelSettingsSection, TravelWeeksSheet, WeekActivity, WeekSummaryCard } from "@/components/TravelTracker";
 
 export const Route = createFileRoute("/family-budget/$familyId")({
+  // ?week=<monday> (from a travel notification) opens that week's summary
+  validateSearch: (s: Record<string, unknown>): { week?: string } =>
+    typeof s.week === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.week) ? { week: s.week } : {},
   component: FamilyDetailsRoute,
 });
 
 function FamilyDetailsRoute() {
   const { familyId } = Route.useParams();
+  const { week: weekParam } = Route.useSearch();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -46,6 +52,11 @@ function FamilyDetailsRoute() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  /** The expense just added: the chat scrolls to it and flashes it once. */
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const [weekDocs, setWeekDocs] = useState<Record<string, TravelWeekDoc>>({});
+  const [weeksOpen, setWeeksOpen] = useState(false);
+  const [focusWeek, setFocusWeek] = useState<string | null>(null);
 
   // Queries
   const { data: family, isLoading: familyLoading } = useQuery({
@@ -66,23 +77,13 @@ function FamilyDetailsRoute() {
     // Wait for sign-in (Firebase ready) before listening — fixes crash on refresh / direct link
     if (!familyId || !user) return;
     
-    // Subscribe to family details (for pendingMemberIds)
-    const unsubFamily = onSnapshot(doc(firebaseDb(), "families", familyId), (snap) => {
-      if (snap.exists()) {
-        queryClient.setQueryData(["family", familyId], { id: snap.id, ...snap.data() });
-      }
+    // Live: family (pendingMemberIds, travel settings), members, expenses, travel weeks
+    return subscribeFamilyLive(familyId, {
+      family: (f) => queryClient.setQueryData(["family", familyId], f),
+      members: (m) => queryClient.setQueryData(["familyMembers", familyId], m),
+      expenses: (e) => queryClient.setQueryData(["familyExpenses", familyId], e),
+      travelWeeks: setWeekDocs,
     });
-
-    // Subscribe to family members
-    const unsubMembers = onSnapshot(collection(firebaseDb(), `families/${familyId}/members`), (snap) => {
-      const data = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<FamilyMember, "id">) }));
-      queryClient.setQueryData(["familyMembers", familyId], data);
-    });
-    
-    return () => {
-      unsubFamily();
-      unsubMembers();
-    };
   }, [familyId, queryClient, user]);
 
   const activeMembers = members.filter(m => m.status === "active");
@@ -121,6 +122,15 @@ function FamilyDetailsRoute() {
 
   const status = budgetStatus(totalFamilySpent, totalFamilyBudget);
   const isOwner = family?.ownerId === user?.uid;
+
+  // Travel Tracker Mode (optional; nothing below changes when it is off)
+  const travel = family?.travel;
+  const travelOn = isTravelOn(travel);
+  const weeks = travelOn ? buildWeeks(expenses, weekDocs, todayISO()) : [];
+  const weekById = new Map(weeks.map((w) => [w.id, w]));
+  const canPay = isPayer(travel, user?.uid);
+  const thisWeek = weekById.get(weekStart(todayISO()));
+  const travelPending = weeks.reduce((sum, w) => sum + w.unpaidTotal, 0);
   
   const statusColor = status.state === "exceeded" ? "text-destructive" : "text-emerald-600";
   const statusBg = status.state === "exceeded" ? "bg-destructive" : status.state === "near" ? "bg-amber-500" : "bg-emerald-500";
@@ -145,6 +155,13 @@ function FamilyDetailsRoute() {
     const label = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     monthsList.push({ key, label });
     d.setMonth(d.getMonth() - 1);
+  }
+
+  // A back-dated expense can open an older month than the list shows.
+  if (!monthsList.some(m => m.key === selectedMonth)) {
+    const [yy, mm] = selectedMonth.split("-").map(Number);
+    monthsList.push({ key: selectedMonth, label: new Date(yy, mm - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }) });
+    monthsList.sort((a, b) => (a.key < b.key ? 1 : -1));
   }
 
   const selectedMonthLabel = monthsList.find(m => m.key === selectedMonth)?.label || selectedMonth;
@@ -176,11 +193,33 @@ function FamilyDetailsRoute() {
     };
   }, [infoOpen]);
 
-  // Chat view: keep the newest expense in view (like a messaging app)
+  // Chat view: keep the newest expense in view (like a messaging app), or the one just added
+  const justAddedShown = !!justAdded && filteredExpenses.some(e => e.id === justAdded);
   useEffect(() => {
     const el = scrollRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [filteredExpenses.length, selectedMonth, expensesLoading, familyLoading]);
+    if (!el) return;
+    if (justAdded) {
+      const node = el.querySelector<HTMLElement>(`[data-expense-id="${justAdded}"]`);
+      if (node) {
+        node.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+    }
+    el.scrollTop = el.scrollHeight;
+  }, [filteredExpenses.length, selectedMonth, expensesLoading, familyLoading, justAdded, justAddedShown]);
+
+  // Opened from a travel notification: show that week
+  useEffect(() => {
+    if (!weekParam || !travelOn) return;
+    setFocusWeek(weekParam);
+    setWeeksOpen(true);
+  }, [weekParam, travelOn]);
+
+  useEffect(() => {
+    if (!justAdded) return;
+    const t = window.setTimeout(() => setJustAdded(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [justAdded, justAddedShown]);
 
   if (familyLoading) {
     return (
@@ -206,9 +245,16 @@ function FamilyDetailsRoute() {
     const i = activeMembers.findIndex(m => m.userId === uid);
     return NAME_COLORS[(i < 0 ? 0 : i) % NAME_COLORS.length];
   };
-  const chatMessages = [...filteredExpenses].sort((a, b) =>
-    a.date === b.date ? (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0) : a.date < b.date ? -1 : 1
-  );
+  const chatMessages = chatOrder(filteredExpenses);
+  const runningTotal = runningTotals(chatMessages);
+  const dayTotal = dayTotals(chatMessages);
+  const shownTotal = chatMessages.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+  const isFiltered = !!searchQuery.trim() || memberFilter !== "all";
+  const monthShort = selectedMonthLabel.split(" ")[0];
+  // The weekly summary card goes right after the last travel expense of each week in view.
+  const lastOfWeek = new Map<string, string>();
+  if (travelOn && !isFiltered) for (const e of chatMessages) if (e.travel) lastOfWeek.set(weekStart(e.date), e.id);
+  const payerNames = (travel?.payerIds ?? []).map((u) => (u === user?.uid ? "You" : memberName(u)));
   const dayLabel = (iso: string) => {
     const dt = new Date(`${iso}T00:00:00`);
     if (isNaN(dt.getTime())) return iso;
@@ -316,6 +362,17 @@ function FamilyDetailsRoute() {
                 ))}
               </div>
 
+              {user && (
+                <TravelSettingsSection
+                  familyId={familyId}
+                  meUid={user.uid}
+                  isAdmin={isOwner}
+                  travel={travel}
+                  members={activeMembers}
+                  nameOf={memberName}
+                />
+              )}
+
               <div className="mt-2 bg-white px-5 py-5 dark:bg-[#1c1c1e]">
                 <div className="flex items-center justify-between">
                   <p className="text-[14px] font-semibold">Expense Contributions</p>
@@ -422,6 +479,11 @@ function FamilyDetailsRoute() {
               <DropdownMenuItem onClick={() => setSearchOpen(true)}>
                 <Search className="size-4" /> Search
               </DropdownMenuItem>
+              {travelOn && (
+                <DropdownMenuItem onClick={() => { setFocusWeek(null); setWeeksOpen(true); }}>
+                  <Luggage className="size-4" /> Travel weeks
+                </DropdownMenuItem>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuLabel>Show expenses from</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={memberFilter} onValueChange={setMemberFilter}>
@@ -458,6 +520,40 @@ function FamilyDetailsRoute() {
           </div>
         )}
 
+        {/* ===== Month total (updates as expenses are added) ===== */}
+        <div className="relative z-10 shrink-0 border-b border-black/[0.06] bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#1c1c1e]/90">
+          <div className="mx-auto flex max-w-[860px] items-center justify-between gap-3 px-4 py-2 md:px-8">
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-medium text-muted-foreground">
+                {isFiltered ? "Showing" : `${monthShort} total`} · {chatMessages.length} {chatMessages.length === 1 ? "expense" : "expenses"}
+              </p>
+              {isFiltered && (
+                <p className="truncate text-[11.5px] text-muted-foreground/80">of {formatINR(totalFamilySpent)} in {monthShort}</p>
+              )}
+              {travelOn && (
+                <button
+                  type="button"
+                  onClick={() => { setFocusWeek(null); setWeeksOpen(true); }}
+                  className="mt-0.5 inline-flex max-w-full items-center gap-1.5 rounded-full text-[12px] font-medium text-[#1546a8] hover:underline dark:text-[#9db8ff]"
+                >
+                  <Luggage className="size-3.5 shrink-0" />
+                  <span className="truncate">
+                    This week <span className="num">{formatINR(thisWeek?.total ?? 0)}</span>
+                    {travelPending > 0 && <> · pending <span className="num">{formatINR(travelPending)}</span></>}
+                  </span>
+                </button>
+              )}
+            </div>
+            <p
+              key={shownTotal}
+              aria-live="polite"
+              className="value-pop num origin-right shrink-0 text-[20px] font-semibold tracking-tight text-[#1d1d1f] dark:text-white"
+            >
+              {formatINR(shownTotal)}
+            </p>
+          </div>
+        </div>
+
         {/* ===== Conversation ===== */}
         <div ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {/* faint doodle wallpaper */}
@@ -485,7 +581,7 @@ function FamilyDetailsRoute() {
             ) : chatMessages.length === 0 ? (
               <div className="flex justify-center py-8">
                 <div className="max-w-[300px] rounded-xl bg-[#fff6d6] px-4 py-3 text-center text-[12.5px] leading-snug text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
-                  <Lock className="mb-1 inline size-3.5" /> No expenses found for {selectedMonthLabel}. Tap “Add Family Expense” to share the first one with your family.
+                  <Lock className="mb-1 inline size-3.5" /> No expenses found for {selectedMonthLabel}. Tap “{travelOn ? "Add Travel Expense" : "Add Family Expense"}” to share the first one with your {travelOn ? "group" : "family"}.
                 </div>
               </div>
             ) : (
@@ -499,11 +595,12 @@ function FamilyDetailsRoute() {
                 const meta = categoryMeta(exp.category);
                 const who = memberName(exp.addedBy);
                 return (
-                  <div key={exp.id}>
+                  <div key={exp.id} data-expense-id={exp.id}>
                     {showDay && (
                       <div className="sticky top-2 z-10 my-3 flex justify-center">
                         <span className="rounded-lg bg-[#e1e4ea] px-3 py-1 text-[12px] font-medium text-[#54585f] shadow-[0_1px_1px_rgb(0_0_0/0.05)] dark:bg-[#2c2c2e] dark:text-[#c7c7cc]">
                           {dayLabel(exp.date)}
+                          <span className="num ml-1.5 font-normal opacity-80">· {formatINR(dayTotal.get(exp.date) ?? 0)}</span>
                         </span>
                       </div>
                     )}
@@ -516,14 +613,16 @@ function FamilyDetailsRoute() {
                       <div className="max-w-[88%] sm:max-w-[400px]">
                         <FamilyExpenseDetailsDialog expense={exp} username={who}>
                           <div
-                            className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale] duration-200 active:scale-[0.98] ${
+                            className={`relative overflow-hidden text-left shadow-[0_1px_2px_rgb(0_0_0/0.1)] transition-[scale,box-shadow] duration-500 active:scale-[0.98] ${
+                              justAdded === exp.id ? "ring-2 ring-[#0a8a5f] ring-offset-2 ring-offset-[#eef0f4] dark:ring-offset-[#0b0b0d]" : ""
+                            } ${
                               mine
                                 ? `bg-[#e4effd] dark:bg-[#1e3352] ${firstOfRun ? "rounded-[18px] rounded-tr-[4px]" : "rounded-[18px]"}`
                                 : `bg-white dark:bg-[#1c1c1e] ${firstOfRun ? "rounded-[18px] rounded-tl-[4px]" : "rounded-[18px]"}`
                             }`}
                           >
                             {/* stamp watermark */}
-                            <span aria-hidden className="pointer-events-none absolute bottom-4 -right-3 grid size-[78px] rotate-[-18deg] place-items-center rounded-full border-2 border-dashed border-[#1d4ed8]/15 opacity-80">
+                            <span aria-hidden className="pointer-events-none absolute top-3 -right-3 grid size-[78px] rotate-[-18deg] place-items-center rounded-full border-2 border-dashed border-[#1d4ed8]/15 opacity-80">
                               <img src="/logo.png" alt="" className="size-7 object-contain opacity-25 grayscale" />
                             </span>
                             <div className="relative min-w-[270px] px-5 pb-3 pt-5 sm:min-w-[300px]">
@@ -541,6 +640,15 @@ function FamilyDetailsRoute() {
                               <p className="mt-3 truncate text-[17px] text-[#1d1d1f] dark:text-white/90">
                                 {mine ? "Paid by you" : "Paid"} · {exp.title}
                               </p>
+                              <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+                                <CalendarDays className="size-3.5 shrink-0" />
+                                <span className="truncate">
+                                  {shortDate(exp.date)}
+                                  {addedOnAnotherDay(exp) && exp.createdAt?.seconds
+                                    ? ` · added ${shortDate(new Date(exp.createdAt.seconds * 1000).toLocaleDateString("en-CA"))}`
+                                    : ""}
+                                </span>
+                              </p>
                               <div className="mt-3 flex items-center justify-between gap-3">
                                 <span
                                   className="inline-flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium"
@@ -554,6 +662,24 @@ function FamilyDetailsRoute() {
                                   {timeLabel(exp.createdAt?.seconds)}
                                 </span>
                               </div>
+                              <div className="mt-3 flex items-center justify-between gap-3 border-t border-dashed border-black/[0.08] pt-2 text-[12px] dark:border-white/10">
+                                {travelOn && exp.travel ? (
+                                  <>
+                                    <span className="flex min-w-0 items-center gap-1 text-[#1546a8] dark:text-[#9db8ff]">
+                                      <Luggage className="size-3.5 shrink-0" />
+                                      <span className="truncate">Week total so far</span>
+                                    </span>
+                                    <span className="num font-semibold text-[#1d1d1f] dark:text-white/90">
+                                      {formatINR(weekById.get(weekStart(exp.date))?.running.get(exp.id) ?? 0)}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="text-muted-foreground">{isFiltered ? "Shown so far" : `${monthShort} total so far`}</span>
+                                    <span className="num font-semibold text-[#1d1d1f] dark:text-white/90">{formatINR(runningTotal.get(exp.id) ?? 0)}</span>
+                                  </>
+                                )}
+                              </div>
                             </div>
                             {/* Paytm-style edge */}
                             <div className="h-[5px] bg-[#00b9f5]" />
@@ -562,6 +688,19 @@ function FamilyDetailsRoute() {
                         </FamilyExpenseDetailsDialog>
                       </div>
                     </div>
+                    {user && lastOfWeek.get(weekStart(exp.date)) === exp.id && weekById.get(weekStart(exp.date)) && (
+                      <div className="mx-auto mt-4 max-w-[420px]">
+                        <WeekSummaryCard
+                          familyId={familyId}
+                          week={weekById.get(weekStart(exp.date))!}
+                          meUid={user.uid}
+                          canPay={canPay}
+                          payerNames={payerNames}
+                          nameOf={memberName}
+                        />
+                        <WeekActivity week={weekById.get(weekStart(exp.date))!} meUid={user.uid} nameOf={memberName} />
+                      </div>
+                    )}
                   </div>
                 );
               })
@@ -574,19 +713,39 @@ function FamilyDetailsRoute() {
           <div className="mx-auto max-w-[860px] md:px-5">
             <AddFamilyExpenseDialog
               familyId={familyId}
+              travel={travelOn ? { guard: (d) => dateGuard(d, weekDocs, isOwner) } : undefined}
+              onAdded={({ id, date }) => {
+                setSelectedMonth(date.slice(0, 7));
+                setSearchQuery("");
+                setMemberFilter("all");
+                setJustAdded(id);
+              }}
               customTrigger={
                 <button
                   type="button"
                   className="flex h-[56px] w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#1546a8] to-[#0b3489] text-[17px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(11_52_137/0.7)] transition-[scale,filter] duration-200 hover:brightness-110 active:scale-[0.98]"
                 >
-                  <ShieldCheck className="size-5" />
-                  Add Family Expense
+                  {travelOn ? <Luggage className="size-5" /> : <ShieldCheck className="size-5" />}
+                  {travelOn ? "Add Travel Expense" : "Add Family Expense"}
                 </button>
               }
             />
           </div>
         </div>
       </div>
+      {travelOn && user && (
+        <TravelWeeksSheet
+          open={weeksOpen}
+          onOpenChange={setWeeksOpen}
+          weeks={weeks}
+          familyId={familyId}
+          meUid={user.uid}
+          canPay={canPay}
+          payerNames={payerNames}
+          nameOf={memberName}
+          focusWeek={focusWeek}
+        />
+      )}
     </AppShell>
   );
 }
