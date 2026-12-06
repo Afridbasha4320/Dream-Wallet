@@ -10,17 +10,18 @@ import {
   primaryButtonClass,
 } from "@/components/AuthLayout";
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/login")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Log in — DreamPocket" },
+      { title: t("Log in — DreamPocket") },
       {
         name: "description",
         content: "Log in to DreamPocket to track your home expenses and monthly budgets.",
       },
-      { property: "og:title", content: "Log in — DreamPocket" },
+      { property: "og:title", content: t("Log in — DreamPocket") },
       {
         property: "og:description",
         content: "Track home expenses and monthly budgets in one clean dashboard.",
@@ -52,7 +53,7 @@ function LoginPage() {
     event.preventDefault();
     setError(null);
     if (!email.trim() || !password) {
-      setError("Please enter your email and password.");
+      setError(t("Please enter your email and password."));
       return;
     }
     setBusy(true);
@@ -98,19 +99,19 @@ function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Log in to manage your home expenses"
+      title={t("Welcome back")}
+      subtitle={t("Log in to manage your home expenses")}
       footer={
         <>
-          New here?{" "}
+          {t("New here?")}{" "}
           <Link to="/signup" className="inline-flex min-h-11 items-center px-1 font-medium text-primary underline-offset-4 transition-colors duration-200 hover:underline">
-            Create an account
+            {t("Create an account")}
           </Link>
         </>
       }
     >
       <form onSubmit={submit} className="stagger space-y-4">
-        <Field label="Email">
+        <Field label={t("Email")}>
           <input
             type="email"
             inputMode="email"
@@ -121,7 +122,7 @@ function LoginPage() {
             className={inputClass}
           />
         </Field>
-        <Field label="Password">
+        <Field label={t("Password")}>
           <input
             type="password"
             autoComplete="current-password"
@@ -134,7 +135,7 @@ function LoginPage() {
 
         <div className="flex justify-end">
           <Link to="/forgot-password" className="-my-2 -mr-1 inline-flex min-h-11 items-center px-1 text-[14px] text-primary underline-offset-4 transition-colors duration-200 hover:underline">
-            Forgot password?
+            {t("Forgot password?")}
           </Link>
         </div>
 
@@ -143,12 +144,12 @@ function LoginPage() {
         )}
 
         <button type="submit" disabled={busy} className={primaryButtonClass}>
-          {busy ? "Logging in…" : "Log in"}
+          {busy ? t("Logging in…") : t("Log in")}
         </button>
       </form>
 
       <div className="fade-in my-6 flex items-center gap-3 text-[12px] font-medium tracking-[0.08em] text-muted-foreground">
-        <span className="h-px flex-1 bg-border" /> OR <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-border" /> {t("OR")} <span className="h-px flex-1 bg-border" />
       </div>
 
       <div className="stagger space-y-3">

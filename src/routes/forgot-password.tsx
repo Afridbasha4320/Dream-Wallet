@@ -4,18 +4,19 @@ import { useState } from "react";
 
 import { AuthLayout, Field, inputClass, primaryButtonClass } from "@/components/AuthLayout";
 import { friendlyAuthError, useAuth } from "@/lib/auth";
+import { t, tRich } from "@/lib/i18n";
 
 export const Route = createFileRoute("/forgot-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Reset password — HomeSpend Expense Manager" },
+      { title: t("Reset password — Dream Pocket") },
       {
         name: "description",
-        content: "Send yourself a password reset link for your HomeSpend account.",
+        content: "Send yourself a password reset link for your Dream Pocket account.",
       },
-      { property: "og:title", content: "Reset password — HomeSpend Expense Manager" },
-      { property: "og:description", content: "Get back into your HomeSpend expense dashboard." },
+      { property: "og:title", content: t("Reset password — Dream Pocket") },
+      { property: "og:description", content: "Get back into your Dream Pocket expense dashboard." },
     ],
   }),
   component: ForgotPasswordPage,
@@ -32,7 +33,7 @@ function ForgotPasswordPage() {
     event.preventDefault();
     setError(null);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-      setError("Enter a valid email address.");
+      setError(t("Enter a valid email address."));
       return;
     }
     setBusy(true);
@@ -48,11 +49,11 @@ function ForgotPasswordPage() {
 
   return (
     <AuthLayout
-      title="Forgot password"
-      subtitle="We'll email you a reset link"
+      title={t("Forgot password")}
+      subtitle={t("We'll email you a reset link")}
       footer={
         <Link to="/login" className="inline-flex min-h-11 items-center px-1 font-medium text-primary underline-offset-4 transition-colors duration-200 hover:underline">
-          Back to login
+          {t("Back to login")}
         </Link>
       }
     >
@@ -60,13 +61,14 @@ function ForgotPasswordPage() {
         <div className="stagger flex flex-col items-center gap-4 py-4 text-center">
           <MailCheck className="pop-in box-content size-8 rounded-full bg-primary/10 p-4 text-primary" />
           <p className="max-w-xs text-[15px] leading-relaxed text-muted-foreground">
-            A reset link is on its way to <span className="font-medium text-foreground">{email}</span>. Check your
-            inbox and spam folder.
+            {tRich("A reset link is on its way to <b>{email}</b>. Check your inbox and spam folder.", {
+              b: (c) => <span className="font-medium text-foreground">{c}</span>,
+            }, { email })}
           </p>
         </div>
       ) : (
         <form onSubmit={submit} className="stagger space-y-4">
-          <Field label="Email">
+          <Field label={t("Email")}>
             <input
               type="email"
               inputMode="email"
@@ -82,7 +84,7 @@ function ForgotPasswordPage() {
             </p>
           )}
           <button type="submit" disabled={busy} className={primaryButtonClass}>
-            {busy ? "Sending…" : "Send reset link"}
+            {busy ? t("Sending…") : t("Send reset link")}
           </button>
         </form>
       )}

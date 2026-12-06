@@ -5,6 +5,7 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react
 import { DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
+import { formatDate, getLanguage, languageInfo } from "@/lib/i18n";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 function Calendar({
@@ -31,8 +32,16 @@ function Calendar({
         className,
       )}
       captionLayout={captionLayout}
+      dir={languageInfo().rtl ? "rtl" : "ltr"}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString("default", { month: "short" }),
+        formatMonthDropdown: (date) => formatDate(date, { month: "short" }),
+        // Month and weekday names in the app language (English keeps the library's own).
+        ...(getLanguage() !== "en"
+          ? {
+              formatCaption: (date: Date) => formatDate(date, { month: "long", year: "numeric" }),
+              formatWeekdayName: (date: Date) => formatDate(date, { weekday: "narrow" }),
+            }
+          : {}),
         ...formatters,
       }}
       classNames={{

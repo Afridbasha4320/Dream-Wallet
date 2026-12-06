@@ -4,6 +4,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
+import { initI18n } from "./lib/i18n";
 
 const queryClient = new QueryClient();
 
@@ -34,13 +35,16 @@ if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
 }
 
 const rootElement = document.getElementById("root")!;
-if (!rootElement.innerHTML) {
-  const root = createRoot(rootElement);
-  root.render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </StrictMode>
-  );
-}
+// Load the chosen language file first, so the first screen is already translated.
+void initI18n().finally(() => {
+  if (!rootElement.innerHTML) {
+    const root = createRoot(rootElement);
+    root.render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+        </QueryClientProvider>
+      </StrictMode>
+    );
+  }
+});

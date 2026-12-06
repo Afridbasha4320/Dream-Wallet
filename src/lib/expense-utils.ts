@@ -13,6 +13,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { dateLocale, t, tk } from "./i18n";
 
 export type Expense = {
   id: string;
@@ -102,19 +103,22 @@ export type FamilyExpense = {
   updatedAt?: { seconds: number } | null;
 };
 
+// Shown for the "Home" category in other languages (see tCategory in i18n.tsx).
+tk("Home (household category)");
+
 export const CATEGORIES = [
-  { name: "Food", icon: Apple, color: "var(--chart-1)" },
-  { name: "Groceries", icon: ShoppingCart, color: "var(--chart-2)" },
-  { name: "Travel", icon: Bus, color: "var(--chart-3)" },
-  { name: "Shopping", icon: ShoppingBag, color: "var(--chart-4)" },
-  { name: "Bills", icon: Banknote, color: "var(--chart-5)" },
-  { name: "Healthcare", icon: Stethoscope, color: "var(--chart-6)" },
-  { name: "Education", icon: BookOpen, color: "var(--chart-2)" },
-  { name: "Entertainment", icon: Clapperboard, color: "var(--chart-4)" },
-  { name: "Home", icon: Home, color: "var(--chart-1)" },
-  { name: "EMI", icon: CreditCard, color: "var(--chart-5)" },
-  { name: "Utilities", icon: Lightbulb, color: "var(--chart-3)" },
-  { name: "Other", icon: Wallet, color: "var(--chart-6)" },
+  { name: tk("Food"), icon: Apple, color: "var(--chart-1)" },
+  { name: tk("Groceries"), icon: ShoppingCart, color: "var(--chart-2)" },
+  { name: tk("Travel"), icon: Bus, color: "var(--chart-3)" },
+  { name: tk("Shopping"), icon: ShoppingBag, color: "var(--chart-4)" },
+  { name: tk("Bills"), icon: Banknote, color: "var(--chart-5)" },
+  { name: tk("Healthcare"), icon: Stethoscope, color: "var(--chart-6)" },
+  { name: tk("Education"), icon: BookOpen, color: "var(--chart-2)" },
+  { name: tk("Entertainment"), icon: Clapperboard, color: "var(--chart-4)" },
+  { name: tk("Home"), icon: Home, color: "var(--chart-1)" },
+  { name: tk("EMI"), icon: CreditCard, color: "var(--chart-5)" },
+  { name: tk("Utilities"), icon: Lightbulb, color: "var(--chart-3)" },
+  { name: tk("Other"), icon: Wallet, color: "var(--chart-6)" },
 ] as const;
 
 export const CATEGORY_NAMES = [
@@ -156,13 +160,13 @@ export function currentMonthKey() {
 export function monthLabel(monthKey: string) {
   const [y, m] = monthKey.split("-").map(Number);
   if (!y || !m) return monthKey;
-  return new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
 }
 
 export function formatDisplayDate(iso: string) {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+  return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -183,9 +187,9 @@ export function pastDaysRange(days: number) {
 
 export function greeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good Morning";
-  if (hour < 17) return "Good Afternoon";
-  return "Good Evening";
+  if (hour < 12) return t("Good Morning");
+  if (hour < 17) return t("Good Afternoon");
+  return t("Good Evening");
 }
 
 export function sumAmount(expenses: Expense[]) {

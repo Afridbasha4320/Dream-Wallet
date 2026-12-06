@@ -79,11 +79,11 @@ export function weekStart(iso: string): string {
 
 export const weekEnd = (weekId: string) => shiftISO(weekId, 6);
 
-/** "1–7 Dec", "29 Dec – 4 Jan" */
-export function weekLabel(weekId: string): string {
+/** "1–7 Dec", "29 Dec – 4 Jan". Screens pass dateLocale() for the month name (kept free of i18n imports so tests run in Node). */
+export function weekLabel(weekId: string, locale = "en-IN"): string {
   const a = new Date(`${weekId}T00:00:00Z`);
   const b = new Date(`${weekEnd(weekId)}T00:00:00Z`);
-  const mon = (d: Date) => d.toLocaleDateString("en-IN", { month: "short", timeZone: "UTC" });
+  const mon = (d: Date) => d.toLocaleDateString(locale, { month: "short", timeZone: "UTC" });
   return a.getUTCMonth() === b.getUTCMonth()
     ? `${a.getUTCDate()}–${b.getUTCDate()} ${mon(b)}`
     : `${a.getUTCDate()} ${mon(a)} – ${b.getUTCDate()} ${mon(b)}`;
@@ -200,9 +200,12 @@ export function dateGuard(
   date: string,
   docs: Record<string, TravelWeekDoc | undefined>,
   isAdmin: boolean,
+  /** Builds the shown message from the week id (screens pass a translated one). */
+  message?: (weekId: string) => string,
 ): string | null {
   const id = weekStart(date);
   if (!docs[id]?.payments?.length || isAdmin) return null;
+  if (message) return message(id);
   return `The week of ${weekLabel(id)} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.`;
 }
 

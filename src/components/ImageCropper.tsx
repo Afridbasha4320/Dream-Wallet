@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import Cropper from 'react-easy-crop';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { t } from '@/lib/i18n';
 
 export const getCroppedImg = async (
   imageSrc: string,
@@ -72,7 +73,7 @@ export function ImageCropperDialog({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md w-[90vw]">
         <DialogHeader>
-          <DialogTitle>Adjust Picture</DialogTitle>
+          <DialogTitle>{t("Adjust Picture")}</DialogTitle>
         </DialogHeader>
         <div className="relative h-[60vh] w-full bg-black/5 rounded-md overflow-hidden">
           <Cropper
@@ -88,8 +89,8 @@ export function ImageCropperDialog({
           />
         </div>
         <DialogFooter className="flex gap-2 pt-2 sm:justify-end">
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleSave}>Save</Button>
+          <Button variant="outline" onClick={onClose}>{t("Cancel")}</Button>
+          <Button onClick={handleSave}>{t("Save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

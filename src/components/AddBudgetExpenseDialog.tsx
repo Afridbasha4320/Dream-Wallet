@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { playMoneyAnimation } from "@/components/MoneyAnimation";
 
 import { useAuth } from "@/lib/auth";
+import { t, tCategory, tk } from "@/lib/i18n";
 import { createExpense } from "@/lib/data";
 import { todayISO, CATEGORY_NAMES, currentMonthKey, daysInMonth } from "@/lib/expense-utils";
 import { uploadToCloudinary } from "@/lib/cloudinary";
@@ -26,12 +27,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 
 const formSchema = z.object({
-  title: z.string().min(2, "Title must be at least 2 characters").max(50, "Title is too long"),
-  amount: z.coerce.number().positive("Amount must be greater than 0"),
-  category: z.string().min(1, "Please select a category"),
-  customCategory: z.string().max(30, "Custom category name is too long").optional(),
-  date: z.string().min(1, "Please select a date"),
-  description: z.string().max(200, "Description is too long").optional(),
+  title: z.string().min(2, tk("Title must be at least 2 characters")).max(50, tk("Title is too long")),
+  amount: z.coerce.number().positive(tk("Amount must be greater than 0")),
+  category: z.string().min(1, tk("Please select a category")),
+  customCategory: z.string().max(30, tk("Custom category name is too long")).optional(),
+  date: z.string().min(1, tk("Please select a date")),
+  description: z.string().max(200, tk("Description is too long")).optional(),
 });
 
 interface Props {
@@ -95,7 +96,7 @@ export function AddBudgetExpenseDialog({
     const selected = e.target.files?.[0];
     if (selected) {
       if (selected.size > 5 * 1024 * 1024) {
-        toast.error("Image must be less than 5MB");
+        toast.error(t("Image must be less than 5MB"));
         return;
       }
       setImageFile(selected);
@@ -112,7 +113,7 @@ export function AddBudgetExpenseDialog({
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
-      if (!user) throw new Error("Not logged in");
+      if (!user) throw new Error(t("Not logged in"));
 
       let imageUrl = null;
       if (imageFile) {
@@ -120,7 +121,7 @@ export function AddBudgetExpenseDialog({
           const res = await uploadToCloudinary(imageFile);
           imageUrl = res.url;
         } catch (error) {
-          throw new Error("Failed to upload image. Please try again.");
+          throw new Error(t("Failed to upload image. Please try again."));
         }
       }
 
@@ -141,19 +142,19 @@ export function AddBudgetExpenseDialog({
     onSuccess: (_data, values) => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       playMoneyAnimation({ type: "expense", amount: Number(values.amount) || 0 });
-      toast.success("Budget expense added!");
+      toast.success(t("Budget expense added!"));
       setOpen(false);
       form.reset();
       clearImage();
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to add expense");
+      toast.error(error.message || t("Failed to add expense"));
     },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
     if (values.category === "Other" && !values.customCategory?.trim()) {
-      form.setError("customCategory", { type: "manual", message: "Please specify a category" });
+      form.setError("customCategory", { type: "manual", message: t("Please specify a category") });
       return;
     }
     createMutation.mutate(values);
@@ -166,14 +167,14 @@ export function AddBudgetExpenseDialog({
       ) : (
         <DialogTrigger asChild>
           <Button className="btn-pill btn-primary h-10 gap-2 rounded-full px-4 text-[15px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100">
-            <Plus className="size-4" /> Add Expense
+            <Plus className="size-4" /> {t("Add Expense")}
           </Button>
         </DialogTrigger>
       )}
       <DialogContent className="max-h-[92vh] gap-5 overflow-y-auto rounded-[1.75rem] border-0 p-5 sm:max-w-[500px] sm:p-6 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[1.75rem] max-sm:pb-[max(env(safe-area-inset-bottom),1.5rem)] md:max-w-[560px] md:gap-7 md:rounded-[28px] md:p-10">
         <div aria-hidden className="mx-auto -mt-1 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
         <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">Add Budget Expense</DialogTitle>
+          <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">{t("Add Budget Expense")}</DialogTitle>
         </DialogHeader>
 
         <Form {...form}>
@@ -184,7 +185,7 @@ export function AddBudgetExpenseDialog({
                 name="amount"
                 render={({ field }) => (
                   <FormItem className="sm:col-span-2">
-                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Amount</FormLabel>
+                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Amount")}</FormLabel>
                     <FormControl>
                       <div className="relative">
                         <span className="absolute top-1/2 left-4 -translate-y-1/2 text-2xl font-medium text-muted-foreground">₹</span>
@@ -208,9 +209,9 @@ export function AddBudgetExpenseDialog({
                 name="title"
                 render={({ field }) => (
                   <FormItem className="sm:col-span-2">
-                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Expense Name</FormLabel>
+                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Expense Name")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. Grocery Shopping" className="h-12 rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15" {...field} />
+                      <Input placeholder={t("e.g. Grocery Shopping")} className="h-12 rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -222,17 +223,17 @@ export function AddBudgetExpenseDialog({
                 name="category"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Category</FormLabel>
+                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Category")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger className="h-12 w-full rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus:border-primary">
-                          <SelectValue placeholder="Select a category" />
+                          <SelectValue placeholder={t("Select a category")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent className="rounded-2xl p-1">
                         {CATEGORY_NAMES.map((cat) => (
                           <SelectItem key={cat} value={cat} className="min-h-10 rounded-xl text-[15px]">
-                            {cat}
+                            {tCategory(cat)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -247,7 +248,7 @@ export function AddBudgetExpenseDialog({
                 name="date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Date</FormLabel>
+                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Date")}</FormLabel>
                     <FormControl>
                       <Input
                         type="date"
@@ -268,9 +269,9 @@ export function AddBudgetExpenseDialog({
                   name="customCategory"
                   render={({ field }) => (
                     <FormItem className="sm:col-span-2">
-                      <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Custom Category Name</FormLabel>
+                      <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Custom Category Name")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g. Subscriptions, Pet Care" className="h-12 rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15" {...field} />
+                        <Input placeholder={t("e.g. Subscriptions, Pet Care")} className="h-12 rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -280,13 +281,13 @@ export function AddBudgetExpenseDialog({
 
               <div className="space-y-2 sm:col-span-2">
                 <label className="block px-1 text-[13px] text-muted-foreground peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                  Receipt Image (Optional)
+                  {t("Receipt Image (Optional)")}
                 </label>
                 {preview ? (
                   <div className="pop-in relative aspect-[3/4] w-full max-w-[140px] overflow-hidden rounded-xl bg-card p-1 shadow-[var(--shadow-card)]">
                     <img
                       src={preview}
-                      alt="Receipt preview"
+                      alt={t("Receipt preview")}
                       className="h-full w-full rounded-lg object-cover"
                     />
                     <button
@@ -309,7 +310,7 @@ export function AddBudgetExpenseDialog({
                       <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                         <ImagePlus className="size-5" />
                       </div>
-                      <p className="text-[15px] text-muted-foreground">Tap to upload a receipt</p>
+                      <p className="text-[15px] text-muted-foreground">{t("Tap to upload a receipt")}</p>
                     </div>
                   </div>
                 )}
@@ -320,10 +321,10 @@ export function AddBudgetExpenseDialog({
                 name="description"
                 render={({ field }) => (
                   <FormItem className="sm:col-span-2">
-                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Description (Optional)</FormLabel>
+                    <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Description (Optional)")}</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Add any additional details here..."
+                        placeholder={t("Add any additional details here...")}
                         className="h-20 resize-none rounded-xl border border-input bg-card px-4 py-3 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15"
                         {...field}
                       />
@@ -340,7 +341,7 @@ export function AddBudgetExpenseDialog({
               disabled={createMutation.isPending}
             >
               {createMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-              Save Expense
+              {t("Save Expense")}
             </Button>
           </form>
         </Form>

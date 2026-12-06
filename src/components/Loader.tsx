@@ -2,6 +2,7 @@ import { Loader2 } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { DotRing } from "./DotRing";
 import { boot } from "@/lib/boot";
+import { t } from "@/lib/i18n";
 
 // Track session boot state so the logo splash animation happens strictly ONCE on app opening
 let initialSplashCompleted = false;
@@ -14,7 +15,7 @@ export function hasInitialSplashCompleted() {
   return initialSplashCompleted;
 }
 
-export function FullPageLoader({ label = "Loading…" }: { label?: string }) {
+export function FullPageLoader({ label = t("Loading…") }: { label?: string }) {
   const [isInitialBoot] = useState(!initialSplashCompleted);
   const introVisible = useSyncExternalStore(boot.subscribe, boot.introVisible, () => false);
 
@@ -59,20 +60,20 @@ export function FullPageLoader({ label = "Loading…" }: { label?: string }) {
             <div className="float relative w-24 h-24 sm:w-28 sm:h-28 p-4 bg-card rounded-3xl shadow-[var(--shadow-float)] flex items-center justify-center border border-white/60 dark:border-white/10">
               <img
                 src="/logo.png"
-                alt="Dream Pocket Logo"
+                alt={t("Dream Pocket Logo")}
                 className="w-full h-full object-contain drop-shadow-md"
               />
             </div>
           </div>
           <h1 className="text-3xl font-semibold tracking-tight mb-1 font-display hidden">Dream<span className="text-primary">Pocket</span></h1>
-          <p className="text-[13px] font-medium text-muted-foreground hidden">Track · Manage · Save · Grow</p>
+          <p className="text-[13px] font-medium text-muted-foreground hidden">{t("Track · Manage · Save · Grow")}</p>
           <div className="hidden items-center gap-2 text-muted-foreground mt-6">
             <div className="flex gap-1" aria-hidden>
               <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.3s]" />
               <span className="size-1.5 rounded-full bg-primary animate-bounce [animation-delay:-0.15s]" />
               <span className="size-1.5 rounded-full bg-primary animate-bounce" />
             </div>
-            <p className="text-xs sm:text-sm font-medium">Getting things ready…</p>
+            <p className="text-xs sm:text-sm font-medium">{t("Getting things ready…")}</p>
           </div>
         </div>
       </div>

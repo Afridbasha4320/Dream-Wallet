@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { DotRing } from "./DotRing";
 import { boot } from "@/lib/boot";
+import { t } from "@/lib/i18n";
 
 /**
  * Cinematic opening sequence, played once per app session.
@@ -97,8 +98,8 @@ export function LaunchIntro() {
             </span>
           ))}
         </div>
-        <p className="dp-intro-tag !hidden">Track · Manage · Save · Grow</p>
-        <p className="dp-intro-skip !hidden">Tap to skip</p>
+        <p className="dp-intro-tag !hidden">{t("Track · Manage · Save · Grow")}</p>
+        <p className="dp-intro-skip !hidden">{t("Tap to skip")}</p>
         <div className="dp-intro-bar !hidden">
           <span />
         </div>

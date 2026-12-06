@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useAuth, isUserEmailVerificationRequired } from "@/lib/auth";
 import { fetchInviteLink, fetchFamilyById, joinFamilyByLink } from "@/lib/data";
 import { usePWAInstall } from "@/hooks/usePWAInstall";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/join/$code")({
   component: JoinRoute,
@@ -59,10 +60,10 @@ function JoinRoute() {
       const familyId = await joinFamilyByLink(code, user.uid);
       localStorage.removeItem(PENDING_JOIN_KEY);
       await queryClient.invalidateQueries({ queryKey: ["families", user.uid] });
-      toast.success(`You joined ${link?.familyName ?? "the family"}`);
+      toast.success(link?.familyName ? t("You joined {family}", { family: link.familyName }) : t("You joined the family"));
       navigate({ to: "/family-budget/$familyId", params: { familyId }, replace: true });
     } catch (e: any) {
-      toast.error(e?.message || "Could not join. Try again.");
+      toast.error(e?.message || t("Could not join. Try again."));
       setJoining(false);
     }
   }
@@ -87,18 +88,18 @@ function JoinRoute() {
 
         <div className="mt-8 rounded-[28px] bg-card p-6 text-center shadow-[0_20px_50px_-24px_rgb(0_0_0/0.35)] ring-1 ring-black/[0.05] dark:ring-white/10">
           {isLoading || loading ? (
-            <div className="py-10 text-[15px] text-muted-foreground">Opening invite…</div>
+            <div className="py-10 text-[15px] text-muted-foreground">{t("Opening invite…")}</div>
           ) : invalid ? (
             <div className="py-4">
               <span className="mx-auto grid size-16 place-items-center rounded-full bg-secondary text-muted-foreground">
                 <Users className="size-7" />
               </span>
-              <h1 className="mt-4 text-[21px] font-semibold tracking-tight">This invite link doesn't work</h1>
+              <h1 className="mt-4 text-[21px] font-semibold tracking-tight">{t("This invite link doesn't work")}</h1>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">
-                It may have been reset by the family owner. Ask them to send you a new link.
+                {t("It may have been reset by the family owner. Ask them to send you a new link.")}
               </p>
               <Link to="/" className="btn-pill btn-primary mt-6 inline-flex h-12 items-center justify-center rounded-full px-6 text-[15px] font-semibold">
-                Open DreamPocket
+                {t("Open DreamPocket")}
               </Link>
             </div>
           ) : (
@@ -107,10 +108,10 @@ function JoinRoute() {
                 {initial}
               </span>
               <p className="mt-4 text-[14px] text-muted-foreground">
-                {link!.createdByName ? `${link!.createdByName} invited you to join` : "You're invited to join"}
+                {link!.createdByName ? t("{name} invited you to join", { name: link!.createdByName }) : t("You're invited to join")}
               </p>
               <h1 className="mt-0.5 text-[26px] font-semibold tracking-tight">{link!.familyName}</h1>
-              <p className="mt-1 text-[14px] text-muted-foreground">Family budget on DreamPocket</p>
+              <p className="mt-1 text-[14px] text-muted-foreground">{t("Family budget on DreamPocket")}</p>
 
               {showInstall ? (
                 <InstallSteps
@@ -121,17 +122,17 @@ function JoinRoute() {
                 />
               ) : !signedIn ? (
                 <div className="mt-6 flex flex-col gap-2.5">
-                  <p className="text-[14px] leading-relaxed text-muted-foreground">Create a free account or log in. You'll come back here to join.</p>
+                  <p className="text-[14px] leading-relaxed text-muted-foreground">{t("Create a free account or log in. You'll come back here to join.")}</p>
                   <Link to="/signup" className="btn-pill btn-primary flex h-12 items-center justify-center rounded-full text-[15.5px] font-semibold">
-                    Create account
+                    {t("Create account")}
                   </Link>
                   <Link to="/login" className="flex h-12 items-center justify-center rounded-full bg-secondary text-[15.5px] font-medium">
-                    I already have an account
+                    {t("I already have an account")}
                   </Link>
                 </div>
               ) : already ? (
                 <button type="button" onClick={openGroup} className="btn-pill btn-primary mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15.5px] font-semibold">
-                  <Check className="size-5" /> You're a member · Open family
+                  <Check className="size-5" /> {t("You're a member · Open family")}
                 </button>
               ) : (
                 <button
@@ -140,7 +141,7 @@ function JoinRoute() {
                   disabled={joining}
                   className="btn-pill btn-primary mt-6 flex h-12 w-full items-center justify-center rounded-full text-[15.5px] font-semibold disabled:opacity-70"
                 >
-                  {joining ? "Joining…" : `Join ${link!.familyName}`}
+                  {joining ? t("Joining…") : t("Join {family}", { family: link!.familyName })}
                 </button>
               )}
             </>
@@ -164,18 +165,18 @@ function InstallSteps({
 }) {
   const steps = isIOS
     ? [
-        { icon: Share, text: "Tap the Share button at the bottom of Safari" },
-        { icon: PlusSquare, text: 'Choose "Add to Home Screen", then tap Add' },
-        { icon: Users, text: "Open DreamPocket from your Home Screen and open this link again" },
+        { icon: Share, text: t("Tap the Share button at the bottom of Safari") },
+        { icon: PlusSquare, text: t("Choose \"Add to Home Screen\", then tap Add") },
+        { icon: Users, text: t("Open DreamPocket from your Home Screen and open this link again") },
       ]
     : [
-        { icon: MoreVertical, text: "Tap the ⋮ menu at the top right of Chrome" },
-        { icon: Download, text: 'Choose "Install app" (or "Add to Home screen")' },
-        { icon: Users, text: "Open DreamPocket and tap this link again to join" },
+        { icon: MoreVertical, text: t("Tap the ⋮ menu at the top right of Chrome") },
+        { icon: Download, text: t("Choose \"Install app\" (or \"Add to Home screen\")") },
+        { icon: Users, text: t("Open DreamPocket and tap this link again to join") },
       ];
   return (
     <div className="mt-6 text-left">
-      <p className="text-center text-[15px] font-semibold">First, install the DreamPocket app</p>
+      <p className="text-center text-[15px] font-semibold">{t("First, install the DreamPocket app")}</p>
       <ol className="mt-3.5 flex flex-col gap-2.5">
         {steps.map((s, i) => (
           <li key={i} className="flex items-center gap-3 rounded-2xl bg-secondary/70 px-3.5 py-3 dark:bg-white/[0.05]">
@@ -187,11 +188,11 @@ function InstallSteps({
       </ol>
       {canPrompt && (
         <button type="button" onClick={onInstall} className="btn-pill btn-primary mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full text-[15.5px] font-semibold">
-          <Download className="size-5" /> Install DreamPocket
+          <Download className="size-5" /> {t("Install DreamPocket")}
         </button>
       )}
       <button type="button" onClick={onSkip} className="mt-2 flex h-11 w-full items-center justify-center rounded-full text-[14.5px] font-medium text-primary">
-        Continue in the browser
+        {t("Continue in the browser")}
       </button>
     </div>
   );

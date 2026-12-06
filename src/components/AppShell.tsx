@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { type ReactNode, useState, useEffect } from "react";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
+import { t, tk } from "@/lib/i18n";
 
 import { FullPageLoader } from "./Loader";
 import { useAuth, useRequireAuth } from "@/lib/auth";
@@ -15,11 +16,11 @@ import { setupForegroundMessageListener, refreshPushToken, kickNotificationSlot 
 import { useUnreadCount } from "@/lib/notificationHistory";
 
 const NAV = [
-  { to: "/", label: "Home", icon: LayoutDashboard },
-  { to: "/expenses", label: "Expenses", icon: ListOrdered },
-  { to: "/add-expense", label: "Add Expense", icon: Plus, mobileOnly: true },
-  { to: "/budget", label: "Budget", icon: Banknote },
-  { to: "/family-budget", label: "Family", icon: Users },
+  { to: "/", label: tk("Home"), icon: LayoutDashboard },
+  { to: "/expenses", label: tk("Expenses"), icon: ListOrdered },
+  { to: "/add-expense", label: tk("Add Expense"), icon: Plus, mobileOnly: true },
+  { to: "/budget", label: tk("Budget"), icon: Banknote },
+  { to: "/family-budget", label: tk("Family"), icon: Users },
 ] as const;
 
 export function StyledHamburgerIcon({ className }: { className?: string }) {
@@ -117,7 +118,7 @@ export function AppShell({
   const showFAB = location.pathname === "/" || location.pathname === "/expenses";
   const hideBottomNav = isEditProfilePage || isReportsPage || isFamilyChat;
 
-  if (loading || !user) return <FullPageLoader label="Getting things ready…" />;
+  if (loading || !user) return <FullPageLoader label={t("Getting things ready…")} />;
 
   const name = profile?.username?.split(" ")[0] || "there";
 
@@ -129,12 +130,12 @@ export function AppShell({
   }
 
   const desktopNav = [
-    { to: "/", label: "Home", icon: LayoutDashboard },
-    { to: "/expenses", label: "Expenses", icon: ListOrdered },
-    { to: "/add-expense", label: "Add Expense", icon: Plus },
-    { to: "/budget", label: "Budget", icon: Banknote },
-    { to: "/family-budget", label: "Family Budget", icon: Users },
-    { to: "/profile", label: "Profile", icon: User },
+    { to: "/", label: t("Home"), icon: LayoutDashboard },
+    { to: "/expenses", label: t("Expenses"), icon: ListOrdered },
+    { to: "/add-expense", label: t("Add Expense"), icon: Plus },
+    { to: "/budget", label: t("Budget"), icon: Banknote },
+    { to: "/family-budget", label: t("Family Budget"), icon: Users },
+    { to: "/profile", label: t("Profile"), icon: User },
   ];
 
   return (
@@ -163,11 +164,11 @@ export function AppShell({
                   )}
                 >
                   <StyledHamburgerIcon className="size-6" />
-                  <span className="sr-only">Toggle Menu</span>
+                  <span className="sr-only">{t("Toggle Menu")}</span>
                 </button>
               </SheetTrigger>
               <SheetContent side="left" className="w-[260px] p-0">
-                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
                 <SidebarBody nav={desktopNav} unreadCount={unreadCount} />
               </SheetContent>
             </Sheet>
@@ -199,7 +200,7 @@ export function AppShell({
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className="flex size-10 items-center justify-center rounded-full text-foreground/80 hover:bg-secondary transition-colors active:scale-95"
-              aria-label="Toggle dark/light mode"
+              aria-label={t("Toggle dark/light mode")}
             >
               {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
             </button>
@@ -214,7 +215,7 @@ export function AppShell({
                     ? "text-white hover:bg-white/15"
                     : "text-foreground/80 hover:bg-secondary/60"
                 )}
-                aria-label="Notifications"
+                aria-label={t("Notifications")}
               >
                 <Bell className="size-5 stroke-[2]" />
                 {unreadCount > 0 && (
@@ -231,9 +232,9 @@ export function AppShell({
                     ? "ring-white/40 hover:ring-white/70"
                     : "ring-primary/20 hover:ring-primary/40"
                 )}
-                aria-label="Profile"
+                aria-label={t("Profile")}
               >
-                <Avatar photoURL={profile?.photoURL} name={profile?.username || "User"} size={36} />
+                <Avatar photoURL={profile?.photoURL} name={profile?.username || t("User")} size={36} />
               </Link>
             </div>
           )}
@@ -247,11 +248,11 @@ export function AppShell({
               <SheetTrigger asChild>
                 <button className="grid size-10 place-items-center rounded-full text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-90">
                   <StyledHamburgerIcon className="size-5" />
-                  <span className="sr-only">Toggle Menu</span>
+                  <span className="sr-only">{t("Toggle Menu")}</span>
                 </button>
               </SheetTrigger>
               <SheetContent side="left" className="w-[280px] border-0 bg-card p-0 text-foreground">
-                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
                 <SidebarBody nav={desktopNav} unreadCount={unreadCount} />
               </SheetContent>
             </Sheet>
@@ -271,7 +272,7 @@ export function AppShell({
               type="button"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               className="grid size-10 place-items-center rounded-full text-foreground transition-[background-color,scale] duration-300 hover:bg-secondary active:scale-90 [&>svg]:transition-transform [&>svg]:duration-500 hover:[&>svg]:rotate-[30deg]"
-              aria-label="Toggle dark/light mode"
+              aria-label={t("Toggle dark/light mode")}
             >
               {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
             </button>
@@ -280,7 +281,7 @@ export function AppShell({
               <Link
                 to="/notifications"
                 className="group relative grid size-10 place-items-center rounded-full text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-90"
-                aria-label="Notifications"
+                aria-label={t("Notifications")}
               >
                 <Bell className="size-5 origin-top transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[14deg]" />
                 {unreadCount > 0 && (
@@ -292,9 +293,9 @@ export function AppShell({
               <Link
                 to="/profile"
                 className="rounded-full transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-95"
-                aria-label="Profile"
+                aria-label={t("Profile")}
               >
-                <Avatar photoURL={profile?.photoURL} name={profile?.username || "User"} size={34} />
+                <Avatar photoURL={profile?.photoURL} name={profile?.username || t("User")} size={34} />
               </Link>
             </div>
           )}
@@ -305,19 +306,19 @@ export function AppShell({
       <aside style={{ scrollbarWidth: "none" }} className="fixed inset-y-0 left-0 z-50 hidden w-[248px] flex-col overflow-y-auto no-scrollbar [&::-webkit-scrollbar]:hidden border-r border-black/[0.05] bg-white/85 px-4 pb-5 pt-7 font-[Poppins,ui-sans-serif,system-ui,sans-serif] backdrop-blur-xl dark:border-white/[0.08] dark:bg-card/85 md:flex">
         <Link to="/" className="mb-9 flex items-center gap-3 px-3">
           <span className="grid size-10 place-items-center rounded-xl bg-white p-1.5 shadow-[0_4px_14px_-4px_rgb(60_60_140/0.35)] ring-1 ring-black/5">
-            <img src="/logo.png" alt="DreamPocket Logo" className="size-full object-contain" />
+            <img src="/logo.png" alt={t("DreamPocket Logo")} className="size-full object-contain" />
           </span>
           <span className="text-[17px] font-semibold tracking-tight">Dream Pocket</span>
         </Link>
 
         <nav className="flex flex-col gap-1.5">
           {[
-            { to: "/", label: "Overview", icon: LayoutDashboard },
-            { to: "/expenses", label: "Transactions", icon: ArrowLeftRight },
-            { to: "/budget", label: "Budgets", icon: Layers },
-            { to: "/reports", label: "Reports", icon: BarChart3 },
-            { to: "/family-budget", label: "Family", icon: Users },
-            { to: "/settings", label: "Settings", icon: SettingsIcon },
+            { to: "/", label: t("Overview"), icon: LayoutDashboard },
+            { to: "/expenses", label: t("Transactions"), icon: ArrowLeftRight },
+            { to: "/budget", label: t("Budgets"), icon: Layers },
+            { to: "/reports", label: t("Reports"), icon: BarChart3 },
+            { to: "/family-budget", label: t("Family"), icon: Users },
+            { to: "/settings", label: t("Settings"), icon: SettingsIcon },
           ].map((item) => (
             <Link
               key={item.to}
@@ -352,12 +353,8 @@ export function AppShell({
               className="absolute inset-x-0 bottom-0 h-[52%] w-full object-cover object-[78%_72%] [mask-image:linear-gradient(to_top,black_50%,transparent)] transition-transform duration-700 group-hover:scale-105"
             />
           </div>
-          <p className="absolute left-5 top-[34%] z-10 text-[19px] font-semibold leading-[1.22] tracking-tight text-[#1d1d1f] dark:text-white">
-            Plan Today
-            <br />
-            For a Better
-            <br />
-            Tomorrow.
+          <p className="absolute left-5 right-5 top-[34%] z-10 whitespace-pre-line break-words text-[19px] font-semibold leading-[1.22] tracking-tight text-[#1d1d1f] dark:text-white">
+            {t("Plan Today\nFor a Better\nTomorrow.")}
           </p>
           <span className="absolute bottom-4 right-4 z-10 grid size-10 place-items-center rounded-full bg-white text-[#1d1d1f] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)] transition-transform duration-300 group-hover:translate-x-0.5">
             <ChevronRight className="size-5" />
@@ -368,7 +365,7 @@ export function AppShell({
       {/* Desktop: utilities on pages other than Overview (Overview has them in its hero) */}
       {!isHomePage && !isFamilyChat && !isNotificationsPage && (
         <div className="fixed right-8 top-5 z-50 hidden items-center gap-2 rounded-full bg-white/80 p-1.5 shadow-[0_8px_24px_-12px_rgb(0_0_0/0.3)] ring-1 ring-black/5 backdrop-blur-xl dark:bg-card/80 dark:ring-white/10 md:flex">
-          <Link to="/notifications" className="relative grid size-9 place-items-center rounded-full text-foreground/80 transition-colors hover:bg-black/[0.05]" aria-label="Notifications">
+          <Link to="/notifications" className="relative grid size-9 place-items-center rounded-full text-foreground/80 transition-colors hover:bg-black/[0.05]" aria-label={t("Notifications")}>
             <Bell className="size-[18px]" />
             {unreadCount > 0 && (
               <span key={unreadCount} className="pop-in absolute right-0.5 top-0.5 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-[#ff3b30] px-0.5 text-[9px] font-semibold text-white">
@@ -380,12 +377,12 @@ export function AppShell({
             type="button"
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="grid size-9 place-items-center rounded-full text-foreground/80 transition-colors hover:bg-black/[0.05]"
-            aria-label="Toggle dark/light mode"
+            aria-label={t("Toggle dark/light mode")}
           >
             {theme === "dark" ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
           </button>
-          <Link to="/profile" className="rounded-full transition-opacity hover:opacity-80" aria-label="Profile">
-            <Avatar photoURL={profile?.photoURL} name={profile?.username || "User"} size={34} />
+          <Link to="/profile" className="rounded-full transition-opacity hover:opacity-80" aria-label={t("Profile")}>
+            <Avatar photoURL={profile?.photoURL} name={profile?.username || t("User")} size={34} />
           </Link>
         </div>
       )}
@@ -422,18 +419,18 @@ export function AppShell({
           <div className="slide-up-nav mx-auto flex max-w-md items-center gap-3">
           <nav className="frosted pointer-events-auto relative flex h-[62px] flex-1 items-center justify-around rounded-full px-1.5 shadow-[0_8px_30px_-6px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.06] dark:ring-white/[0.1]">
             {NAV.filter((n) => !("mobileOnly" in n && n.mobileOnly)).slice(0, 2).map((item) => (
-              <DockLink key={item.to} to={item.to} label={item.label} icon={item.icon} />
+              <DockLink key={item.to} to={item.to} label={t(item.label)} icon={item.icon} />
             ))}
 
             {NAV.filter((n) => !("mobileOnly" in n && n.mobileOnly)).slice(2).map((item) => (
-              <DockLink key={item.to} to={item.to} label={item.label} icon={item.icon} />
+              <DockLink key={item.to} to={item.to} label={t(item.label)} icon={item.icon} />
             ))}
           </nav>
 
             <Link
               to="/add-expense"
               data-tour="add"
-              aria-label="Add expense"
+              aria-label={t("Add expense")}
               className="group pointer-events-auto grid size-[62px] shrink-0 place-items-center rounded-full bg-primary text-white shadow-[0_8px_24px_-6px_rgb(10_138_95/0.55)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90"
             >
               <Plus className="size-7 stroke-[2.4] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-90 group-active:rotate-90" />
@@ -456,7 +453,7 @@ function DockLink({ to, label, icon: Icon }: { to: string; label: string; icon: 
       <span className="dock-icon grid h-7 w-12 place-items-center rounded-full transition-[background-color,scale] duration-300 group-active:scale-90">
         <Icon className="size-[22px]" />
       </span>
-      <span className="whitespace-nowrap">{label}</span>
+      <span className="max-w-full truncate" title={label}>{label}</span>
     </Link>
   );
 }
@@ -473,7 +470,7 @@ function SidebarBody({
 
       <Link to="/" className="group mb-8 flex items-center gap-3 px-1">
         <span className="grid size-10 place-items-center rounded-xl bg-white p-1.5 shadow-[var(--shadow-card)] ring-1 ring-black/5 transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg] group-hover:scale-110">
-          <img src="/logo.png" alt="DreamPocket Logo" className="size-full object-contain" />
+          <img src="/logo.png" alt={t("DreamPocket Logo")} className="size-full object-contain" />
         </span>
         <span className="font-display text-xl font-semibold tracking-tight">
           Dream<span className="text-primary">Pocket</span>
@@ -481,8 +478,8 @@ function SidebarBody({
       </Link>
 
       <div className="mb-6 rounded-2xl bg-secondary/70 px-4 py-3.5">
-        <p className="text-sm font-semibold">Track Today</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">Build a Better Tomorrow</p>
+        <p className="text-sm font-semibold">{t("Track Today")}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{t("Build a Better Tomorrow")}</p>
       </div>
 
       <nav className="stagger flex flex-1 flex-col gap-1">
@@ -510,7 +507,7 @@ function SidebarBody({
               </span>
             )}
           </div>
-          Notifications
+          {t("Notifications")}
         </Link>
       </nav>
     </div>

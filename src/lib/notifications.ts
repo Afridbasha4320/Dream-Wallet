@@ -3,6 +3,7 @@ import { doc, setDoc, deleteDoc, collection, getDocs } from "firebase/firestore"
 import { firebaseMessaging, firebaseDb } from "./firebase";
 import { toast } from "sonner";
 import { router } from "@/main";
+import { t } from "./i18n";
 
 // Define the preferences interface
 export interface NotificationPreferences {
@@ -87,13 +88,13 @@ export async function requestNotificationPermissionAndSaveToken(uid: string, pre
     }
 
     if (permission !== "granted") {
-      toast.error("Notification permission denied by browser");
+      toast.error(t("Notification permission denied by browser"));
       return false;
     }
 
     const messaging = await firebaseMessaging();
     if (!messaging) {
-      toast.error("Firebase Messaging is not supported on this browser.");
+      toast.error(t("Firebase Messaging is not supported on this browser."));
       return false;
     }
 
@@ -106,14 +107,14 @@ export async function requestNotificationPermissionAndSaveToken(uid: string, pre
     }
 
     if (!registration) {
-      toast.error("Service worker not found. Please refresh the page and try again.");
+      toast.error(t("Service worker not found. Please refresh the page and try again."));
       return false;
     }
 
     const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
     if (!vapidKey) {
       console.error("Missing VITE_FIREBASE_VAPID_KEY in .env");
-      toast.error("Missing VAPID key configuration.");
+      toast.error(t("Missing VAPID key configuration."));
       return false;
     }
 
@@ -127,14 +128,14 @@ export async function requestNotificationPermissionAndSaveToken(uid: string, pre
       await saveDeviceToken(uid, token, { createdAt: new Date().toISOString(), preferences });
       return true;
     } else {
-      toast.error("Failed to generate notification token.");
+      toast.error(t("Failed to generate notification token."));
       return false;
     }
   } catch (error: any) {
     console.error("Error getting notification permission or token", error);
     // Extract a more helpful error message from Firebase if available
-    const errorMessage = error?.message || "Unknown error";
-    toast.error(`Failed to enable notifications: ${errorMessage}`);
+    const errorMessage = error?.message || t("Unknown error");
+    toast.error(t("Failed to enable notifications: {error}", { error: errorMessage }));
     return false;
   }
 }
@@ -172,10 +173,11 @@ export async function setupForegroundMessageListener(uid?: string) {
     // The server already saved its own notifications to the inbox (data.stored = "1").
     const alreadyStored = payload.data?.stored === "1";
     
-    toast(title, {
+    // The stored copy keeps the English fallback title; only the toast is translated.
+    toast(payload.notification?.title || t("New Notification"), {
       description: body,
       action: url ? {
-        label: "View",
+        label: t("View"),
         onClick: () => {
           router.navigate({ to: url });
         }

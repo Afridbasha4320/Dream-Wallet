@@ -31,7 +31,7 @@ export const SettingsRow = ({
 }) => (
   <div
     onClick={onClick}
-    className={`group relative flex min-h-[52px] items-center justify-between gap-3 bg-card px-4 py-2.5 shadow-none transition-[background-color] duration-150 after:pointer-events-none after:absolute after:bottom-0 after:left-[60px] after:right-0 after:h-px after:bg-border last:after:hidden ${onClick ? 'cursor-pointer hover:bg-muted/70 active:bg-secondary/80' : ''}`}
+    className={`group relative flex min-h-[52px] items-center justify-between gap-3 bg-card px-4 py-2.5 shadow-none transition-[background-color] duration-150 after:pointer-events-none after:absolute after:bottom-0 after:start-[60px] after:end-0 after:h-px after:bg-border last:after:hidden ${onClick ? 'cursor-pointer hover:bg-muted/70 active:bg-secondary/80' : ''}`}
   >
     <div className="flex min-w-0 items-center gap-3.5">
       <div

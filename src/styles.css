@@ -79,8 +79,10 @@
 :root {
   --radius: 1.125rem;
   /* Apple-style type: SF Pro on Apple devices, Inter elsewhere */
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, sans-serif;
-  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, sans-serif;
+  /* Set by src/lib/i18n.tsx to a Noto font for Indian / other scripts */
+  --font-script: Arial;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Helvetica Neue", Arial, var(--font-script), sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", Arial, var(--font-script), sans-serif;
 
   /* Pocket Light palette — Apple neutrals + Dream Pocket deep emerald */
   --ink: #1d1d1f;
@@ -1417,4 +1419,17 @@ body { letter-spacing: -0.011em; }
 @keyframes dream-ai-dot { 0%, 100% { translate: 0 0; opacity: 0.5; } 50% { translate: 0 -4px; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .dream-ai-fab, .dream-ai-ring, .dream-ai-panel, .dream-ai-overlay, .dream-ai-dots i { animation: none !important; }
+}
+
+/* Right-to-left languages (Urdu, Arabic): direction arrows point the other way; charts keep
+   their left-to-right time axis. Set by src/lib/i18n.tsx on <html dir>. */
+/* (the calendar turns its own arrows already) */
+[dir="rtl"] .lucide-chevron-right:not(.rdp-root *),
+[dir="rtl"] .lucide-chevron-left:not(.rdp-root *),
+[dir="rtl"] .lucide-arrow-left,
+[dir="rtl"] .lucide-arrow-right {
+  transform: scaleX(-1);
+}
+[dir="rtl"] .recharts-wrapper {
+  direction: ltr;
 }

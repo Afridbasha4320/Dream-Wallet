@@ -91,6 +91,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { dateLocale, formatDate, t, tCategory, tRich, tk } from "@/lib/i18n";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -102,12 +103,12 @@ function formatExpenseTime(expense: Expense): string {
 
   if (expense.createdAt?.seconds) {
     const d = new Date(expense.createdAt.seconds * 1000);
-    const timeStr = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
-    if (isToday) return `Today, ${timeStr}`;
+    const timeStr = d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: true });
+    if (isToday) return t("Today, {time}", { time: timeStr });
     return `${formatDisplayDate(expense.date)}, ${timeStr}`;
   }
 
-  if (isToday) return "Today";
+  if (isToday) return t("Today");
   return formatDisplayDate(expense.date);
 }
 
@@ -119,11 +120,11 @@ function getMonthYearLabel(dateStr?: string): string {
       const year = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10) - 1;
       const d = new Date(year, month, 1);
-      return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      return d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     }
     const d = new Date(dateStr);
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      return d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     }
   } catch {}
   return "October 2026";
@@ -212,10 +213,10 @@ function Index() {
   const unreadCount = useUnreadCount(user?.uid);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const name = profile?.username?.split(" ")[0] || "User";
+  const name = profile?.username?.split(" ")[0] || t("User");
   const hour = new Date().getHours();
-  const timeGreeting = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
-  const userGreetingName = profile?.username?.split(" ")[0] || user?.displayName?.split(" ")[0] || "User";
+  const timeGreeting = hour < 12 ? t("Good Morning") : hour < 17 ? t("Good Afternoon") : t("Good Evening");
+  const userGreetingName = profile?.username?.split(" ")[0] || user?.displayName?.split(" ")[0] || t("User");
   const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [showBalance, setShowBalance] = useState(true);
@@ -247,11 +248,11 @@ function Index() {
     onSuccess: (_data, amount) => {
       queryClient.invalidateQueries({ queryKey: ["incomes"] });
       setIsIncomeModalOpen(false);
-      toast.success("Income updated successfully");
+      toast.success(t("Income updated successfully"));
       playMoneyAnimation({ type: "income", amount });
     },
     onError: () => {
-      toast.error("Failed to update income");
+      toast.error(t("Failed to update income"));
     },
   });
 
@@ -264,10 +265,10 @@ function Index() {
       setIsDeleteIncomeOpen(false);
       setIsIncomeModalOpen(false);
       setIncomeInput("");
-      toast.success("Income deleted");
+      toast.success(t("Income deleted"));
     },
     onError: () => {
-      toast.error("Failed to delete income");
+      toast.error(t("Failed to delete income"));
     },
   });
 
@@ -276,16 +277,17 @@ function Index() {
     if (!isNaN(amount) && amount >= 0) {
       incomeMutation.mutate(amount);
     } else {
-      toast.error("Please enter a valid amount");
+      toast.error(t("Please enter a valid amount"));
     }
   };
 
   const monthKey = selectedMonth; // e.g. "2026-10"
   const monthName = monthLabel(monthKey);
-  const shortMonthName = monthName.replace(
-    /January|February|March|April|May|June|July|August|September|October|November|December/,
-    (m) => m.slice(0, 3)
-  );
+  const [selY, selM] = monthKey.split("-").map(Number);
+  const selMonthDate = new Date(selY || 2000, (selM || 1) - 1, 1);
+  const shortMonthName = formatDate(selMonthDate, { month: "short", year: "numeric" });
+  const shortMonthOnly = formatDate(selMonthDate, { month: "short" });
+  const longMonthOnly = formatDate(selMonthDate, { month: "long" });
 
   const monthExpenses = expenses.filter((e) => inMonth(e, monthKey));
   const mainMonthExpenses = monthExpenses.filter((e) => !e.isBudgetExpense);
@@ -336,7 +338,7 @@ function Index() {
   if (mainSpent > 0 && sortedCategories.length > 4) {
     const top4Percent = overviewCategories.reduce((sum, c) => sum + c.percent, 0);
     overviewCategories.push({
-      name: "Others",
+      name: tk("Others"),
       percent: Math.max(0, 100 - top4Percent),
       color: "#94a3b8",
       icon: MoreHorizontal,
@@ -350,14 +352,14 @@ function Index() {
           value: c.percent > 0 ? c.percent : 1,
           color: c.color,
         }))
-      : [{ name: "No expenses", value: 1, color: "#cbd5e1" }];
+      : [{ name: tk("No expenses"), value: 1, color: "#cbd5e1" }];
 
   // Display transactions: purely user's real transactions
   const displayRecentExpenses = recentExpenses.map((e) => {
     const isIncome = (e.category || "").toLowerCase() === "income" || e.amount < 0;
     const displayTitle = e.title.startsWith("Paid to") || e.title.startsWith("Received from") || e.title.startsWith("Cashback from")
       ? e.title
-      : isIncome ? `Received from ${e.title}` : `Paid to ${e.title}`;
+      : isIncome ? t("Received from {name}", { name: e.title }) : t("Paid to {name}", { name: e.title });
     return {
       id: e.id,
       title: displayTitle,
@@ -393,12 +395,12 @@ function Index() {
               {timeGreeting}, {userGreetingName} <span className="wave inline-block">👋</span>
             </p>
             <h1 className="mt-4 text-[42px] font-medium leading-[1.05] tracking-[-0.015em] text-white drop-shadow-[0_2px_12px_rgb(0_0_0/0.25)] xs:text-[46px]">
-              Understand.
+              {t("Understand.")}
               <br />
-              Plan. Grow.
+              {t("Plan. Grow.")}
             </h1>
             <p className="mt-3 max-w-[270px] text-[14px] leading-snug text-white/90 drop-shadow-sm">
-              Take control of your money and build a more secure tomorrow.
+              {t("Take control of your money and build a more secure tomorrow.")}
             </p>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -439,12 +441,12 @@ function Index() {
             <div data-tour="summary" className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="text-[13.5px] font-medium text-foreground/80">This Month</p>
+                  <p className="text-[13.5px] font-medium text-foreground/80">{t("This Month")}</p>
                   <button
                     type="button"
                     onClick={() => setShowBalance(!showBalance)}
                     className="rounded-full p-0.5 text-muted-foreground transition-colors hover:text-foreground active:scale-90"
-                    aria-label="Toggle balance visibility"
+                    aria-label={t("Toggle balance visibility")}
                   >
                     {showBalance ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
                   </button>
@@ -454,11 +456,18 @@ function Index() {
                 </p>
                 {hasComparison ? (
                   <p className="mt-2 flex flex-wrap items-center gap-1 text-[12.5px] text-muted-foreground">
-                    <span className={cn("inline-flex items-center gap-0.5 font-semibold", spentChangePercent <= 0 ? "text-[#16a34a]" : "text-[#e5484d]")}>
-                      {spentChangePercent <= 0 ? <ArrowDown className="size-3.5" /> : <ArrowUp className="size-3.5" />}
-                      {Math.abs(spentChangePercent)}%
-                    </span>
-                    {spentChangePercent <= 0 ? "less spending than last month" : "more spending than last month"}
+                    {tRich(
+                      spentChangePercent <= 0 ? "<pct>{percent}%</pct> less spending than last month" : "<pct>{percent}%</pct> more spending than last month",
+                      {
+                        pct: (c) => (
+                          <span className={cn("inline-flex items-center gap-0.5 font-semibold", spentChangePercent <= 0 ? "text-[#16a34a]" : "text-[#e5484d]")}>
+                            {spentChangePercent <= 0 ? <ArrowDown className="size-3.5" /> : <ArrowUp className="size-3.5" />}
+                            {c}
+                          </span>
+                        ),
+                      },
+                      { percent: Math.abs(spentChangePercent) },
+                    )}
                   </p>
                 ) : (
                   <p className="mt-2 text-[12.5px] text-muted-foreground">{monthName}</p>
@@ -468,13 +477,13 @@ function Index() {
 
             {/* Cumulative spend chart */}
             <div className="mt-4 flex items-baseline justify-between gap-3">
-              <p className="text-[12.5px] font-medium text-muted-foreground">Spending this month</p>
+              <p className="text-[12.5px] font-medium text-muted-foreground">{t("Spending this month")}</p>
               <p className="num text-[13px] font-semibold">{showBalance ? formatINR(mainSpent) : "••••"}</p>
             </div>
             <div className="relative mt-1 h-[96px] rounded-2xl bg-gradient-to-b from-[#f4f2ff] to-transparent dark:from-white/[0.04]">
               {mainSpent === 0 && (
                 <p className="pointer-events-none absolute inset-x-0 top-[34%] text-center text-[12px] text-muted-foreground">
-                  No spending yet in {shortMonthName}
+                  {t("No spending yet in {month}", { month: shortMonthName })}
                 </p>
               )}
               <ResponsiveContainer width="100%" height="100%">
@@ -495,18 +504,19 @@ function Index() {
                     </linearGradient>
                   </defs>
                   <RechartsTooltip
-                    formatter={(value: number) => [formatINR(value), "Spent so far"]}
-                    labelFormatter={(label) => `Day ${label}`}
+                    formatter={(value: number) => [formatINR(value), t("Spent so far")]}
+                    labelFormatter={(label) => t("Day {day}", { day: label })}
                     contentStyle={{ borderRadius: "14px", border: "none", boxShadow: "var(--shadow-float)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)", fontSize: "12px" }}
                   />
                   <Area type="monotone" dataKey="total" stroke={mainSpent > 0 ? "url(#dpLineM)" : "#c4b5fd"} strokeWidth={2.5} isAnimationActive={mainSpent > 0} fill="url(#dpAreaM)" dot={false} activeDot={{ r: 4, fill: "#7c3aed", stroke: "#fff", strokeWidth: 2 }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-1 flex justify-between px-1.5 text-[10.5px] text-muted-foreground">
-              <span>1 {shortMonthName.split(" ")[0]}</span>
-              <span>{Math.ceil((dTotals.length || 30) / 2)} {shortMonthName.split(" ")[0]}</span>
-              <span>{dTotals.length || 30} {shortMonthName.split(" ")[0]}</span>
+            {/* Day labels under the chart: the chart itself runs left to right in every language. */}
+            <div dir="ltr" className="mt-1 flex justify-between px-1.5 text-[10.5px] text-muted-foreground">
+              <span>1 {shortMonthOnly}</span>
+              <span>{Math.ceil((dTotals.length || 30) / 2)} {shortMonthOnly}</span>
+              <span>{dTotals.length || 30} {shortMonthOnly}</span>
             </div>
 
             {/* Gauge + breakdown */}
@@ -544,15 +554,15 @@ function Index() {
 
               <div className="space-y-3 text-[13.5px]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-foreground/80"><span className="size-2 rounded-full bg-[#16a34a]" />Income</span>
+                  <span className="flex items-center gap-2 text-foreground/80"><span className="size-2 rounded-full bg-[#16a34a]" />{t("Income")}</span>
                   <span key={`mi-${incomeAmount}`} className="value-pop num truncate font-bold">{showBalance ? formatINR(incomeAmount) : "••••••"}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-foreground/80"><span className="size-2 rounded-full bg-[#f05252]" />Expenses</span>
+                  <span className="flex items-center gap-2 text-foreground/80"><span className="size-2 rounded-full bg-[#f05252]" />{t("Expenses")}</span>
                   <span key={`me-${expenseAmount}`} className="value-pop num truncate font-bold">{showBalance ? formatINR(expenseAmount) : "••••••"}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 text-foreground/80"><span className="size-2 rounded-full bg-[#8b5cf6]" />Income Used</span>
+                  <span className="flex items-center gap-2 text-foreground/80"><span className="size-2 rounded-full bg-[#8b5cf6]" />{t("Income Used")}</span>
                   <span className="num font-bold">{currentIncome > 0 ? `${Math.round(status.percent)}%` : "—"}</span>
                 </div>
               </div>
@@ -564,7 +574,7 @@ function Index() {
                 <span className="grid size-12 place-items-center rounded-full bg-[#fde8e8] text-[#ef4444] dark:bg-[#ef4444]/15">
                   <Plus className="size-5" />
                 </span>
-                <span className="text-center text-[11.5px] font-medium leading-tight">Add Expense</span>
+                <span className="text-center text-[11.5px] font-medium leading-tight">{t("Add Expense")}</span>
               </Link>
               <button
                 type="button"
@@ -577,19 +587,19 @@ function Index() {
                 <span className="grid size-12 place-items-center rounded-full bg-[#dcfce7] text-[#16a34a] dark:bg-[#16a34a]/15">
                   <ArrowUpRight className="size-5" />
                 </span>
-                <span className="text-center text-[11.5px] font-medium leading-tight">Add Income</span>
+                <span className="text-center text-[11.5px] font-medium leading-tight">{t("Add Income")}</span>
               </button>
               <Link to="/budget" className="group flex flex-col items-center gap-2 active:scale-95">
                 <span className="grid size-12 place-items-center rounded-full bg-[#ffedd5] text-[#ea580c] dark:bg-[#ea580c]/15">
                   <Target className="size-5" />
                 </span>
-                <span className="text-center text-[11.5px] font-medium leading-tight">Set Budget</span>
+                <span className="text-center text-[11.5px] font-medium leading-tight">{t("Set Budget")}</span>
               </Link>
               <Link to="/reports" className="group flex flex-col items-center gap-2 active:scale-95">
                 <span className="grid size-12 place-items-center rounded-full bg-[#ede9fe] text-[#7c3aed] dark:bg-[#7c3aed]/15">
                   <BarChart3 className="size-5" />
                 </span>
-                <span className="text-center text-[11.5px] font-medium leading-tight">View Reports</span>
+                <span className="text-center text-[11.5px] font-medium leading-tight">{t("View Reports")}</span>
               </Link>
             </div>
 
@@ -597,12 +607,12 @@ function Index() {
             <div className="mt-5 flex items-center gap-3 rounded-[20px] bg-card px-4 py-3 shadow-[0_10px_30px_-14px_rgb(60_70_120/0.35)] ring-1 ring-black/[0.05] dark:ring-white/10">
               <Sparkles className="size-4.5 shrink-0 text-[#8b5cf6]" />
               <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-foreground/80">
-                <span className="font-semibold text-foreground">Insight </span>
+                <span className="font-semibold text-foreground">{t("Insight")} </span>
                 {currentIncome > 0
                   ? mainSpent <= currentIncome
-                    ? `You saved ${(((currentIncome - mainSpent) / currentIncome) * 100).toFixed(1)}% of your income this month.`
-                    : `You spent ${(((mainSpent - currentIncome) / currentIncome) * 100).toFixed(1)}% more than your income this month.`
-                  : "Add your monthly income to see how much you save."}
+                    ? t("You saved {percent}% of your income this month.", { percent: (((currentIncome - mainSpent) / currentIncome) * 100).toFixed(1) })
+                    : t("You spent {percent}% more than your income this month.", { percent: (((mainSpent - currentIncome) / currentIncome) * 100).toFixed(1) })
+                  : t("Add your monthly income to see how much you save.")}
               </p>
               <div className="flex h-5 shrink-0 items-end gap-[3px]" aria-hidden>
                 {dTotals.slice(-8).map((d, i, arr) => {
@@ -626,14 +636,14 @@ function Index() {
           <section className="surface p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="section-title">This Month Overview</h3>
+                <h3 className="section-title">{t("This Month Overview")}</h3>
                 <p className="eyebrow mt-0.5">{monthName}</p>
               </div>
               <div className="text-right">
                 <p key={`sp-${expenseAmount}`} className="value-pop num origin-right text-[22px] font-semibold leading-none">
                   {formatINR(expenseAmount, true)}
                 </p>
-                <p className="eyebrow mt-1">Spent</p>
+                <p className="eyebrow mt-1">{t("Spent")}</p>
               </div>
             </div>
 
@@ -663,7 +673,7 @@ function Index() {
                         >
                           <Icon className="size-4" />
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">{cat.name}</span>
+                        <span className="min-w-0 flex-1 truncate text-[14px] font-semibold" title={tCategory(cat.name)}>{tCategory(cat.name)}</span>
                         <div className="h-1.5 w-16 xs:w-20 overflow-hidden rounded-full bg-muted">
                           <div className="h-full rounded-full" style={{ width: `${cat.percent}%`, backgroundColor: cat.color }} />
                         </div>
@@ -678,9 +688,9 @@ function Index() {
                 <div className="mb-2.5 grid size-11 place-items-center rounded-full bg-card text-primary shadow-[var(--shadow-card)]">
                   <TrendingUp className="size-5 stroke-[1.9]" />
                 </div>
-                <p className="text-[13px] font-semibold">No expenses recorded for {shortMonthName}</p>
+                <p className="text-[13px] font-semibold">{t("No expenses recorded for {month}", { month: shortMonthName })}</p>
                 <p className="mt-0.5 max-w-[250px] text-[12px] text-muted-foreground">
-                  Your category breakdown will appear here once you add expenses.
+                  {t("Your category breakdown will appear here once you add expenses.")}
                 </p>
               </div>
             )}
@@ -706,8 +716,8 @@ function Index() {
                     <BarChart3 className="size-5" />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-[17px] font-semibold tracking-tight">Spending by Category</h3>
-                    <p className="mt-0.5 text-[12.5px] text-muted-foreground">Where your money went this month.</p>
+                    <h3 className="text-[17px] font-semibold tracking-tight">{t("Spending by Category")}</h3>
+                    <p className="mt-0.5 text-[12.5px] text-muted-foreground">{t("Where your money went this month.")}</p>
                   </div>
                 </div>
               </div>
@@ -725,7 +735,7 @@ function Index() {
                 const rest = sortedCategories.slice(5).reduce((s, c) => s + c.value, 0);
                 const rows = [
                   ...top.map((c, i) => ({ name: c.name, value: c.value, p: PALETTE[i]!, Icon: categoryMeta(c.name).icon })),
-                  ...(rest > 0 ? [{ name: "Others", value: rest, p: PALETTE[5]!, Icon: MoreHorizontal }] : []),
+                  ...(rest > 0 ? [{ name: tk("Others"), value: rest, p: PALETTE[5]!, Icon: MoreHorizontal }] : []),
                 ];
                 const maxVal = Math.max(...rows.map((r) => r.value), 1);
                 return (
@@ -736,7 +746,7 @@ function Index() {
                       <p key={`mtot-${mainSpent}`} className="value-pop num text-[34px] font-bold leading-none tracking-[-0.02em]">
                         {formatINR(mainSpent)}
                       </p>
-                      <p className="mt-2 text-[13.5px] text-muted-foreground">Total Spending in {monthName.split(" ")[0]}</p>
+                      <p className="mt-2 text-[13.5px] text-muted-foreground">{t("Total Spending in {month}", { month: longMonthOnly })}</p>
                       {hasComparison && (
                         <span
                           className={cn(
@@ -746,14 +756,14 @@ function Index() {
                         >
                           {spentChangePercent > 0 ? <ArrowUp className="size-3.5" /> : <ArrowDown className="size-3.5" />}
                           {spentChangePercent > 0 ? `+${spentChangePercent}%` : `${spentChangePercent}%`}
-                          <span className="font-normal text-foreground/70">vs last month</span>
+                          <span className="font-normal text-foreground/70">{t("vs last month")}</span>
                         </span>
                       )}
                     </div>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <button className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-medium shadow-[0_6px_16px_-8px_rgb(60_70_120/0.4)] ring-1 ring-black/[0.04] dark:bg-[#2c2c2e] [&>svg]:transition-transform data-[state=open]:[&>svg]:rotate-180">
-                        {selectedMonth === currentMonthKey() ? "This Month" : shortMonthName}
+                        {selectedMonth === currentMonthKey() ? t("This Month") : shortMonthName}
                         <ChevronDown className="size-3.5 opacity-70" />
                       </button>
                     </DropdownMenuTrigger>
@@ -780,7 +790,7 @@ function Index() {
                             ))}
                           </defs>
                           <Pie
-                            data={rows.length > 0 ? rows : [{ name: "None", value: 1 }]}
+                            data={rows.length > 0 ? rows : [{ name: tk("None"), value: 1 }]}
                             dataKey="value"
                             nameKey="name"
                             cx="50%"
@@ -794,7 +804,7 @@ function Index() {
                             startAngle={90}
                             endAngle={-270}
                           >
-                            {(rows.length > 0 ? rows : [{ name: "None", value: 1 }]).map((_, i) => (
+                            {(rows.length > 0 ? rows : [{ name: tk("None"), value: 1 }]).map((_, i) => (
                               <Cell key={i} fill={rows.length > 0 ? `url(#dpSegM${Math.min(i, 5)})` : "#e5e7f0"} />
                             ))}
                           </Pie>
@@ -803,7 +813,7 @@ function Index() {
                       <div className="pointer-events-none absolute inset-[57px] grid place-items-center rounded-full bg-white shadow-[0_10px_24px_-10px_rgb(60_70_140/0.35),inset_0_1px_0_#fff] dark:bg-[#1c1c1e]">
                         <div className="text-center">
                           <p className="num text-[19px] font-bold leading-none">{formatINR(mainSpent)}</p>
-                          <p className="mt-1.5 text-[12px] text-muted-foreground">Total Spent</p>
+                          <p className="mt-1.5 text-[12px] text-muted-foreground">{t("Total Spent")}</p>
                         </div>
                       </div>
                     </div>
@@ -820,7 +830,7 @@ function Index() {
                             </span>
                             <div className="min-w-0">
                               <div className="flex items-baseline justify-between gap-2">
-                                <span className="truncate text-[14px] font-semibold">{r.name}</span>
+                                <span className="truncate text-[14px] font-semibold" title={tCategory(r.name)}>{tCategory(r.name)}</span>
                                 <span className="num shrink-0 text-[14px] font-semibold">{formatINR(r.value)}</span>
                               </div>
                               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#e8e9f1] dark:bg-white/10">
@@ -838,7 +848,7 @@ function Index() {
                       ) : (
                         <div className="flex flex-col items-center justify-center py-6 text-center">
                           <Wallet className="mb-2 size-7 text-muted-foreground/40" />
-                          <p className="text-[13px] text-muted-foreground">No spending data this month</p>
+                          <p className="text-[13px] text-muted-foreground">{t("No spending data this month")}</p>
                         </div>
                       )}
                     </div>
@@ -867,10 +877,10 @@ function Index() {
               {timeGreeting}, {userGreetingName} <span className="wave inline-block">👋</span>
             </p>
             <div className="flex items-center gap-2">
-              <Link to="/expenses" aria-label="Search transactions" className="grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
+              <Link to="/expenses" aria-label={t("Search transactions")} className="grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
                 <Search className="size-[21px]" />
               </Link>
-              <Link to="/notifications" data-tour="bell" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications"} className="relative grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
+              <Link to="/notifications" data-tour="bell" aria-label={unreadCount ? t("Notifications, {count} unread", { count: unreadCount }) : t("Notifications")} className="relative grid size-11 place-items-center rounded-full text-white/90 transition-colors hover:bg-white/15">
                 <Bell className="size-[21px]" />
                 {unreadCount > 0 && (
                   <span key={unreadCount} className="pop-in absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#ff3b30] px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white/80">
@@ -878,8 +888,8 @@ function Index() {
                   </span>
                 )}
               </Link>
-              <Link to="/profile" aria-label="Profile" className="ml-2 rounded-full ring-2 ring-white/70 transition-transform hover:scale-105">
-                <Avatar photoURL={profile?.photoURL} name={profile?.username || "User"} size={46} />
+              <Link to="/profile" aria-label={t("Profile")} className="ml-2 rounded-full ring-2 ring-white/70 transition-transform hover:scale-105">
+                <Avatar photoURL={profile?.photoURL} name={profile?.username || t("User")} size={46} />
               </Link>
             </div>
           </div>
@@ -887,12 +897,12 @@ function Index() {
           {/* Headline */}
           <div className="relative z-10 h-[360px] px-10 pt-9">
             <h1 className="text-[66px] font-medium leading-[1.04] tracking-[-0.015em] text-white drop-shadow-[0_2px_12px_rgb(0_0_0/0.25)] lg:text-[76px]">
-              Understand.
+              {t("Understand.")}
               <br />
-              Plan. Grow.
+              {t("Plan. Grow.")}
             </h1>
             <p className="mt-4 max-w-[400px] text-[18px] leading-snug text-white/90">
-              Take control of your money and build a more secure tomorrow.
+              {t("Take control of your money and build a more secure tomorrow.")}
             </p>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -933,17 +943,24 @@ function Index() {
             <div className="grid grid-cols-[minmax(0,1fr)_1px_300px] items-center gap-10">
               <div className="flex items-end gap-8">
                 <div className="shrink-0">
-                  <p className="text-[15px] font-medium text-foreground/80">This Month</p>
+                  <p className="text-[15px] font-medium text-foreground/80">{t("This Month")}</p>
                   <p key={`bal-${balanceAmount}`} className="value-pop num mt-1 text-[44px] font-bold leading-none tracking-[-0.02em]">
                     {formatINR(balanceAmount)}
                   </p>
                   {hasComparison ? (
                     <p className="mt-3 flex items-center gap-1 text-[14px] text-muted-foreground">
-                      <span className={cn("inline-flex items-center gap-0.5 font-semibold", spentChangePercent <= 0 ? "text-[#16a34a]" : "text-[#e5484d]")}>
-                        {spentChangePercent <= 0 ? <ArrowDown className="size-4" /> : <ArrowUp className="size-4" />}
-                        {Math.abs(spentChangePercent)}%
-                      </span>
-                      {spentChangePercent <= 0 ? "less spending than last month" : "more spending than last month"}
+                      {tRich(
+                        spentChangePercent <= 0 ? "<pct>{percent}%</pct> less spending than last month" : "<pct>{percent}%</pct> more spending than last month",
+                        {
+                          pct: (c) => (
+                            <span className={cn("inline-flex items-center gap-0.5 font-semibold", spentChangePercent <= 0 ? "text-[#16a34a]" : "text-[#e5484d]")}>
+                              {spentChangePercent <= 0 ? <ArrowDown className="size-4" /> : <ArrowUp className="size-4" />}
+                              {c}
+                            </span>
+                          ),
+                        },
+                        { percent: Math.abs(spentChangePercent) },
+                      )}
                     </p>
                   ) : (
                     <p className="mt-3 text-[14px] text-muted-foreground">{monthName}</p>
@@ -968,8 +985,8 @@ function Index() {
                         </linearGradient>
                       </defs>
                       <RechartsTooltip
-                        formatter={(value: number) => [formatINR(value), "Spent so far"]}
-                        labelFormatter={(label) => `Day ${label}`}
+                        formatter={(value: number) => [formatINR(value), t("Spent so far")]}
+                        labelFormatter={(label) => t("Day {day}", { day: label })}
                         contentStyle={{ borderRadius: "14px", border: "none", boxShadow: "var(--shadow-float)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)", fontSize: "12px" }}
                       />
                       <Area type="monotone" dataKey="total" stroke={mainSpent > 0 ? "url(#dpLine)" : "#c4b5fd"} strokeWidth={3} isAnimationActive={mainSpent > 0} fill="url(#dpArea)" dot={false} activeDot={{ r: 5, fill: "#7c3aed", stroke: "#fff", strokeWidth: 2 }} />
@@ -982,15 +999,15 @@ function Index() {
 
               <div className="space-y-4 text-[15px]">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="flex items-center gap-3 text-foreground/80"><span className="size-2.5 rounded-full bg-[#16a34a]" />Income</span>
+                  <span className="flex items-center gap-3 text-foreground/80"><span className="size-2.5 rounded-full bg-[#16a34a]" />{t("Income")}</span>
                   <span key={`i-${incomeAmount}`} className="value-pop num font-bold">{formatINR(incomeAmount)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="flex items-center gap-3 text-foreground/80"><span className="size-2.5 rounded-full bg-[#f05252]" />Expenses</span>
+                  <span className="flex items-center gap-3 text-foreground/80"><span className="size-2.5 rounded-full bg-[#f05252]" />{t("Expenses")}</span>
                   <span key={`e-${expenseAmount}`} className="value-pop num font-bold">{formatINR(expenseAmount)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <span className="flex items-center gap-3 text-foreground/80"><span className="size-2.5 rounded-full bg-[#8b5cf6]" />Income Used</span>
+                  <span className="flex items-center gap-3 text-foreground/80"><span className="size-2.5 rounded-full bg-[#8b5cf6]" />{t("Income Used")}</span>
                   <span className="num font-bold">{currentIncome > 0 ? `${Math.round(status.percent)}%` : "—"}</span>
                 </div>
               </div>
@@ -1037,7 +1054,7 @@ function Index() {
                     <span className="grid size-14 place-items-center rounded-full bg-[#fde8e8] text-[#ef4444] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:scale-105 dark:bg-[#ef4444]/15">
                       <Plus className="size-6" />
                     </span>
-                    <span className="text-[15px] font-medium">Add Expense</span>
+                    <span className="text-[15px] font-medium">{t("Add Expense")}</span>
                   </Link>
                   <button
                     type="button"
@@ -1050,31 +1067,31 @@ function Index() {
                     <span className="grid size-14 place-items-center rounded-full bg-[#dcfce7] text-[#16a34a] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:scale-105 dark:bg-[#16a34a]/15">
                       <ArrowUpRight className="size-6" />
                     </span>
-                    <span className="text-[15px] font-medium">Add Income</span>
+                    <span className="text-[15px] font-medium">{t("Add Income")}</span>
                   </button>
                   <Link to="/budget" className="group flex flex-col items-center gap-3">
                     <span className="grid size-14 place-items-center rounded-full bg-[#ffedd5] text-[#ea580c] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:scale-105 dark:bg-[#ea580c]/15">
                       <Target className="size-6" />
                     </span>
-                    <span className="text-[15px] font-medium">Set Budget</span>
+                    <span className="text-[15px] font-medium">{t("Set Budget")}</span>
                   </Link>
                   <Link to="/reports" className="group flex flex-col items-center gap-3">
                     <span className="grid size-14 place-items-center rounded-full bg-[#ede9fe] text-[#7c3aed] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-1 group-hover:scale-105 dark:bg-[#7c3aed]/15">
                       <BarChart3 className="size-6" />
                     </span>
-                    <span className="text-[15px] font-medium">View Reports</span>
+                    <span className="text-[15px] font-medium">{t("View Reports")}</span>
                   </Link>
                 </div>
 
                 <div className="mt-7 flex items-center gap-4 rounded-full bg-card px-6 py-3.5 shadow-[0_10px_30px_-14px_rgb(60_70_120/0.35)] ring-1 ring-black/[0.05] dark:ring-white/10">
                   <Sparkles className="size-5 shrink-0 text-[#8b5cf6]" />
-                  <span className="text-[15px] font-semibold">Insight</span>
+                  <span className="text-[15px] font-semibold">{t("Insight")}</span>
                   <span className="min-w-0 flex-1 truncate text-[15px] text-foreground/80">
                     {currentIncome > 0
                       ? mainSpent <= currentIncome
-                        ? `You saved ${(((currentIncome - mainSpent) / currentIncome) * 100).toFixed(1)}% of your income this month.`
-                        : `You spent ${(((mainSpent - currentIncome) / currentIncome) * 100).toFixed(1)}% more than your income this month.`
-                      : "Add your monthly income to see how much you save."}
+                        ? t("You saved {percent}% of your income this month.", { percent: (((currentIncome - mainSpent) / currentIncome) * 100).toFixed(1) })
+                        : t("You spent {percent}% more than your income this month.", { percent: (((mainSpent - currentIncome) / currentIncome) * 100).toFixed(1) })
+                      : t("Add your monthly income to see how much you save.")}
                   </span>
                   <div className="flex h-6 shrink-0 items-end gap-[3px]" aria-hidden>
                     {dTotals.slice(-10).map((d, i, arr) => {
@@ -1114,14 +1131,14 @@ function Index() {
                   <BarChart3 className="size-7" />
                 </span>
                 <div>
-                  <h2 className="text-[28px] font-semibold tracking-tight">Spending by Category</h2>
-                  <p className="mt-1 text-[16px] text-muted-foreground">Where your money went this month.</p>
+                  <h2 className="text-[28px] font-semibold tracking-tight">{t("Spending by Category")}</h2>
+                  <p className="mt-1 text-[16px] text-muted-foreground">{t("Where your money went this month.")}</p>
                 </div>
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[15px] font-medium shadow-[0_8px_20px_-10px_rgb(60_70_120/0.4)] ring-1 ring-black/[0.04] transition-colors hover:bg-[#f7f7fb] dark:bg-[#2c2c2e] [&>svg]:transition-transform data-[state=open]:[&>svg]:rotate-180">
-                    {selectedMonth === currentMonthKey() ? "This Month" : shortMonthName}
+                    {selectedMonth === currentMonthKey() ? t("This Month") : shortMonthName}
                     <ChevronDown className="size-4 opacity-70" />
                   </button>
                 </DropdownMenuTrigger>
@@ -1148,7 +1165,7 @@ function Index() {
               const rest = sortedCategories.slice(5).reduce((s, c) => s + c.value, 0);
               const rows = [
                 ...top.map((c, i) => ({ name: c.name, value: c.value, p: PALETTE[i]!, Icon: categoryMeta(c.name).icon })),
-                ...(rest > 0 ? [{ name: "Others", value: rest, p: PALETTE[5]!, Icon: MoreHorizontal }] : []),
+                ...(rest > 0 ? [{ name: tk("Others"), value: rest, p: PALETTE[5]!, Icon: MoreHorizontal }] : []),
               ];
               const maxVal = Math.max(...rows.map((r) => r.value), 1);
               return (
@@ -1158,7 +1175,7 @@ function Index() {
                     <p key={`tot-${mainSpent}`} className="value-pop num text-[56px] font-bold leading-none tracking-[-0.02em]">
                       {formatINR(mainSpent)}
                     </p>
-                    <p className="mt-3 text-[17px] text-muted-foreground">Total Spending in {monthName.split(" ")[0]}</p>
+                    <p className="mt-3 text-[17px] text-muted-foreground">{t("Total Spending in {month}", { month: longMonthOnly })}</p>
                     {hasComparison && (
                       <span
                         className={cn(
@@ -1168,7 +1185,7 @@ function Index() {
                       >
                         {spentChangePercent > 0 ? <ArrowUp className="size-4" /> : <ArrowDown className="size-4" />}
                         {spentChangePercent > 0 ? `+${spentChangePercent}%` : `${spentChangePercent}%`}
-                        <span className="font-normal text-foreground/70">vs last month</span>
+                        <span className="font-normal text-foreground/70">{t("vs last month")}</span>
                       </span>
                     )}
                   </div>
@@ -1186,7 +1203,7 @@ function Index() {
                           ))}
                         </defs>
                         <Pie
-                          data={rows.length > 0 ? rows : [{ name: "None", value: 1 }]}
+                          data={rows.length > 0 ? rows : [{ name: tk("None"), value: 1 }]}
                           dataKey="value"
                           nameKey="name"
                           cx="50%"
@@ -1200,12 +1217,12 @@ function Index() {
                           startAngle={90}
                           endAngle={-270}
                         >
-                          {(rows.length > 0 ? rows : [{ name: "None", value: 1 }]).map((_, i) => (
+                          {(rows.length > 0 ? rows : [{ name: tk("None"), value: 1 }]).map((_, i) => (
                             <Cell key={i} fill={rows.length > 0 ? `url(#dpSeg${Math.min(i, 5)})` : "#e5e7f0"} />
                           ))}
                         </Pie>
                         <RechartsTooltip
-                          formatter={(value: number) => formatINR(value)}
+                          formatter={(value: number, name) => [formatINR(value), tCategory(String(name))]}
                           contentStyle={{ borderRadius: "14px", border: "none", boxShadow: "var(--shadow-float)", backgroundColor: "var(--color-card)", color: "var(--color-foreground)" }}
                         />
                       </PieChart>
@@ -1213,7 +1230,7 @@ function Index() {
                     <div className="pointer-events-none absolute inset-[72px] grid place-items-center rounded-full bg-white shadow-[0_12px_30px_-10px_rgb(60_70_140/0.35),inset_0_1px_0_#fff] dark:bg-[#1c1c1e]">
                       <div className="text-center">
                         <p className="num text-[26px] font-bold leading-none">{formatINR(mainSpent)}</p>
-                        <p className="mt-2 text-[15px] text-muted-foreground">Total Spent</p>
+                        <p className="mt-2 text-[15px] text-muted-foreground">{t("Total Spent")}</p>
                       </div>
                     </div>
                   </div>
@@ -1230,7 +1247,7 @@ function Index() {
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-baseline justify-between gap-3">
-                              <span className="truncate text-[16px] font-semibold">{r.name}</span>
+                              <span className="truncate text-[16px] font-semibold" title={tCategory(r.name)}>{tCategory(r.name)}</span>
                               <span className="num shrink-0 text-[16px] font-semibold">{formatINR(r.value)}</span>
                             </div>
                             <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e8e9f1] dark:bg-white/10">
@@ -1248,7 +1265,7 @@ function Index() {
                     ) : (
                       <div className="flex h-[260px] flex-col items-center justify-center text-center">
                         <Wallet className="mb-3 size-8 text-muted-foreground/40" />
-                        <p className="text-[15px] text-muted-foreground">No spending data this month</p>
+                        <p className="text-[15px] text-muted-foreground">{t("No spending data this month")}</p>
                       </div>
                     )}
                   </div>
@@ -1268,16 +1285,16 @@ function Index() {
       <Dialog open={isIncomeModalOpen} onOpenChange={setIsIncomeModalOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>{currentIncome > 0 ? "Edit" : "Add"} Monthly Income</DialogTitle>
+            <DialogTitle>{currentIncome > 0 ? t("Edit Monthly Income") : t("Add Monthly Income")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-1.5">
-              <Label className="text-muted-foreground font-normal">Month</Label>
+              <Label className="text-muted-foreground font-normal">{t("Month")}</Label>
               <div className="font-semibold text-lg">{monthName}</div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="income" className="font-semibold">
-                Monthly Income
+                {t("Monthly Income")}
               </Label>
               <div className="relative">
                 <span className="absolute left-3 top-2.5 text-muted-foreground">₹</span>
@@ -1301,18 +1318,18 @@ function Index() {
                 className="mr-auto gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <Trash2 className="size-4" />
-                Delete
+                {t("Delete")}
               </Button>
             )}
             <Button variant="outline" onClick={() => setIsIncomeModalOpen(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               onClick={handleSaveIncome}
               disabled={incomeMutation.isPending}
               className="bg-primary text-primary-foreground hover:bg-primary/90"
             >
-              {incomeMutation.isPending ? "Saving..." : "Save"}
+              {incomeMutation.isPending ? t("Saving...") : t("Save")}
             </Button>
           </div>
         </DialogContent>
@@ -1321,13 +1338,13 @@ function Index() {
       <AlertDialog open={isDeleteIncomeOpen} onOpenChange={setIsDeleteIncomeOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete income for {monthName}?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Delete income for {month}?", { month: monthName })}</AlertDialogTitle>
             <AlertDialogDescription>
-              This removes your {formatINR(currentIncome)} income for {monthName}. Your expenses are not affected. You can add the income again anytime.
+              {t("This removes your {amount} income for {month}. Your expenses are not affected. You can add the income again anytime.", { amount: formatINR(currentIncome), month: monthName })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteIncomeMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteIncomeMutation.isPending}>{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
                 e.preventDefault();
@@ -1336,7 +1353,7 @@ function Index() {
               disabled={deleteIncomeMutation.isPending}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              {deleteIncomeMutation.isPending ? "Deleting..." : "Delete"}
+              {deleteIncomeMutation.isPending ? t("Deleting...") : t("Delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

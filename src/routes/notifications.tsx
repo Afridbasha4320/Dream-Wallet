@@ -20,7 +20,7 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
-import { format, isToday, isYesterday } from "date-fns";
+import { isToday, isYesterday } from "date-fns";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
@@ -53,6 +53,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { formatDate, t, tk } from "@/lib/i18n";
 
 export const Route = createFileRoute("/notifications")({
   validateSearch: (search: Record<string, unknown>): { view?: "bin" } =>
@@ -69,11 +70,11 @@ type Filter = "all" | "unread" | "updates" | "insights" | "family";
 type Kind = "tip" | "budget" | "report" | "insight" | "family" | "expense" | "income" | "general";
 
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "unread", label: "Unread" },
-  { id: "updates", label: "Updates" },
-  { id: "insights", label: "Insights" },
-  { id: "family", label: "Family" },
+  { id: "all", label: tk("All") },
+  { id: "unread", label: tk("Unread") },
+  { id: "updates", label: tk("Updates") },
+  { id: "insights", label: tk("Insights") },
+  { id: "family", label: tk("Family") },
 ];
 
 /** Derives a display kind from the stored notification (type + payload + text). Read-only: data is never changed. */
@@ -103,17 +104,36 @@ const KIND_STYLE: Record<Kind, { icon: typeof Bell; tile: string; color: string 
   general: { icon: Bell, tile: "bg-[#eef0f5] dark:bg-white/10", color: "text-[#5b5f6b] dark:text-white/70" },
 };
 
+/**
+ * Title and body to show. Stored text stays as written (English from the server or other users),
+ * except notifications that carry the values in `data`: those are drawn in the app language.
+ */
+function shownText(n: AppNotification): { title: string; body: string } {
+  const d = n.data;
+  if (d?.kind === "family-invite" && d.inviterName && d.familyName) {
+    return {
+      title: t("Family invitation"),
+      body: t("{inviter} invited you to join the {family} family.", { inviter: String(d.inviterName), family: String(d.familyName) }),
+    };
+  }
+  return { title: n.title, body: n.body };
+}
+
 function dateOf(n: AppNotification) {
   const d = new Date(n.createdAt);
   return Number.isNaN(d.getTime()) ? new Date(0) : d;
 }
 function groupLabel(d: Date) {
-  if (isToday(d)) return "Today";
-  if (isYesterday(d)) return "Yesterday";
-  return format(d, d.getFullYear() === new Date().getFullYear() ? "EEE, d MMM" : "d MMM yyyy");
+  if (isToday(d)) return t("Today");
+  if (isYesterday(d)) return t("Yesterday");
+  return d.getFullYear() === new Date().getFullYear()
+    ? formatDate(d, { weekday: "short", day: "numeric", month: "short" })
+    : formatDate(d, { day: "numeric", month: "short", year: "numeric" });
 }
 function timeLabel(d: Date) {
-  return isToday(d) || isYesterday(d) ? format(d, "h:mm a") : format(d, "d MMM");
+  return isToday(d) || isYesterday(d)
+    ? formatDate(d, { hour: "numeric", minute: "2-digit" })
+    : formatDate(d, { day: "numeric", month: "short" });
 }
 
 /* ------------------------------------------------------------------ route */
@@ -186,7 +206,7 @@ function NotificationsRoute() {
     return out;
   }, [visible]);
 
-  if (loading || isLoadingData) return <FullPageLoader label="Loading notifications..." />;
+  if (loading || isLoadingData) return <FullPageLoader label={t("Loading notifications...")} />;
   if (!user) return null;
   const uid = user.uid;
 
@@ -214,15 +234,15 @@ function NotificationsRoute() {
     try {
       await moveToBin(uid, items);
       const deletedAt = new Date().toISOString();
-      toast(items.length === 1 ? "Moved to Recycle Bin" : `${items.length} notifications moved to Recycle Bin`, {
+      toast(items.length === 1 ? t("Moved to Recycle Bin") : t("{n} notifications moved to Recycle Bin", { n: items.length }), {
         action: {
-          label: "Undo",
+          label: t("Undo"),
           onClick: () =>
-            void restoreFromBin(uid, items.map((n) => ({ ...n, deletedAt }))).catch(() => toast.error("Could not restore")),
+            void restoreFromBin(uid, items.map((n) => ({ ...n, deletedAt }))).catch(() => toast.error(t("Could not restore"))),
         },
       });
     } catch {
-      toast.error("Could not delete. Try again.");
+      toast.error(t("Could not delete. Try again."));
     }
   }
 
@@ -235,12 +255,12 @@ function NotificationsRoute() {
   async function markSelected(read: boolean) {
     const ids = [...selectedIds];
     exitSelect();
-    await markNotificationsRead(uid, ids, read).catch(() => toast.error("Could not update. Try again."));
+    await markNotificationsRead(uid, ids, read).catch(() => toast.error(t("Could not update. Try again.")));
   }
 
   async function markAllRead() {
     await markAllNotificationsAsRead(uid);
-    toast.success("All caught up");
+    toast.success(t("All caught up"));
   }
 
   async function clearAll() {
@@ -248,9 +268,9 @@ function NotificationsRoute() {
     exitSelect();
     try {
       await moveToBin(uid, notifications);
-      toast.success("All notifications moved to Recycle Bin");
+      toast.success(t("All notifications moved to Recycle Bin"));
     } catch {
-      toast.error("Could not clear. Try again.");
+      toast.error(t("Could not clear. Try again."));
     }
   }
 
@@ -276,14 +296,14 @@ function NotificationsRoute() {
     <AppShell>
       <div className={`relative mx-auto max-w-2xl pb-28 md:max-w-[760px] ${PAGE_FONT}`}>
         <PageHeader
-          title="Notifications"
+          title={t("Notifications")}
           fallback="/"
           right={
             <button
               type="button"
               onClick={() => navigate({ to: "/notifications", search: { view: "bin" } })}
-              aria-label={bin.length ? `Recycle Bin, ${bin.length} items` : "Recycle Bin"}
-              title="Recycle Bin"
+              aria-label={bin.length ? t("Recycle Bin, {n} items", { n: bin.length }) : t("Recycle Bin")}
+              title={t("Recycle Bin")}
               className="relative grid size-10 place-items-center rounded-full text-[#1f2330] transition-[background-color,scale] duration-200 hover:bg-black/[0.05] active:scale-90 dark:text-white dark:hover:bg-white/10"
             >
               <Trash2 className="size-[20px]" strokeWidth={1.9} />
@@ -296,12 +316,14 @@ function NotificationsRoute() {
           }
         />
         <p className="mb-4 mt-1 text-[14px] text-[#5b5f6b] dark:text-white/60">
-          {unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up"} · alerts, updates and insights
+          {unreadCount > 0
+            ? t("{n} unread · alerts, updates and insights", { n: unreadCount })
+            : t("You're all caught up · alerts, updates and insights")}
         </p>
 
         {/* filters */}
         <div className="relative -mx-4 mb-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-0">
-          <div role="tablist" aria-label="Filter notifications" className="flex w-max gap-2">
+          <div role="tablist" aria-label={t("Filter notifications")} className="flex w-max gap-2">
             {FILTERS.map((f) => {
               const active = filter === f.id;
               return (
@@ -320,7 +342,7 @@ function NotificationsRoute() {
                       : "bg-[#eceef3] text-[#1f2330] hover:bg-[#e3e5ec] dark:bg-white/[0.08] dark:text-white/85"
                   }`}
                 >
-                  {f.label}
+                  {t(f.label)}
                   {f.id === "unread" && unreadCount > 0 && (
                     <span className="num grid h-5 min-w-5 place-items-center rounded-full bg-[#7c5cff] px-1.5 text-[11px] font-bold text-white">
                       {unreadCount > 99 ? "99+" : unreadCount}
@@ -334,7 +356,7 @@ function NotificationsRoute() {
 
         {/* toolbar */}
         {notifications.length > 0 && (
-          <div className="relative mb-3 flex min-h-10 items-center justify-between gap-2">
+          <div className="relative mb-3 flex min-h-10 flex-wrap items-center justify-between gap-x-2 gap-y-1">
             {selecting ? (
               <>
                 <button
@@ -347,20 +369,20 @@ function NotificationsRoute() {
                   ) : (
                     <Circle className="size-5 text-[#b8bcc8]" />
                   )}
-                  <span className="num">{selectedIds.size > 0 ? `${selectedIds.size} selected` : "Select all"}</span>
+                  <span className="num">{selectedIds.size > 0 ? t("{n} selected", { n: selectedIds.size }) : t("Select all")}</span>
                 </button>
-                <div className="flex items-center gap-1.5">
-                  <ToolButton label="Mark read" onClick={() => markSelected(true)} disabled={!selectedIds.size}>
+                <div className="ms-auto flex shrink-0 items-center gap-1.5">
+                  <ToolButton label={t("Mark read")} onClick={() => markSelected(true)} disabled={!selectedIds.size}>
                     <MailOpen className="size-4" />
                   </ToolButton>
-                  <ToolButton label="Mark unread" onClick={() => markSelected(false)} disabled={!selectedIds.size}>
+                  <ToolButton label={t("Mark unread")} onClick={() => markSelected(false)} disabled={!selectedIds.size}>
                     <Mail className="size-4" />
                   </ToolButton>
-                  <ToolButton label="Delete" danger onClick={deleteSelected} disabled={!selectedIds.size}>
+                  <ToolButton label={t("Delete")} danger onClick={deleteSelected} disabled={!selectedIds.size}>
                     <Trash2 className="size-4" />
                   </ToolButton>
                   <button type="button" onClick={exitSelect} className="h-9 rounded-full px-3 text-[14px] font-semibold text-[#7c5cff]">
-                    Done
+                    {t("Done")}
                   </button>
                 </div>
               </>
@@ -370,24 +392,24 @@ function NotificationsRoute() {
                   type="button"
                   onClick={markAllRead}
                   disabled={!unreadCount}
-                  className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13.5px] font-semibold text-[#7c5cff] transition-opacity disabled:opacity-40"
+                  className="flex min-h-9 min-w-0 items-center gap-1.5 rounded-full px-2 text-start text-[13.5px] font-semibold leading-tight text-[#7c5cff] transition-opacity disabled:opacity-40"
                 >
-                  <CheckCheck className="size-[18px]" /> Mark all as read
+                  <CheckCheck className="size-[18px] shrink-0" /> {t("Mark all as read")}
                 </button>
-                <div className="flex items-center gap-1">
+                <div className="ms-auto flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setSelecting(true)}
                     className="h-9 rounded-full px-3 text-[13.5px] font-semibold text-[#1f2330] hover:bg-black/5 dark:text-white dark:hover:bg-white/10"
                   >
-                    Select
+                    {t("Select")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmClear(true)}
                     className="h-9 rounded-full px-3 text-[13.5px] font-semibold text-[#e5484d] hover:bg-[#e5484d]/10"
                   >
-                    Clear all
+                    {t("Clear all")}
                   </button>
                 </div>
               </>
@@ -421,8 +443,8 @@ function NotificationsRoute() {
                 </ul>
               </section>
             ))}
-            <p className="hidden pt-1 text-center text-[12px] text-[#9a9eab] md:block">Tip: select notifications to mark or delete them together.</p>
-            <p className="pt-1 text-center text-[12px] text-[#9a9eab] md:hidden">Swipe left to move a notification to the Recycle Bin.</p>
+            <p className="hidden pt-1 text-center text-[12px] text-[#9a9eab] md:block">{t("Tip: select notifications to mark or delete them together.")}</p>
+            <p className="pt-1 text-center text-[12px] text-[#9a9eab] md:hidden">{t("Swipe left to move a notification to the Recycle Bin.")}</p>
           </div>
         )}
       </div>
@@ -466,15 +488,15 @@ function NotificationsRoute() {
       <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
         <AlertDialogContent className="rounded-[24px]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Clear all notifications?</AlertDialogTitle>
+            <AlertDialogTitle>{t("Clear all notifications?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              All {notifications.length} notifications move to the Recycle Bin. You can restore them there for 30 days.
+              {t("All {n} notifications move to the Recycle Bin. You can restore them there for 30 days.", { n: notifications.length })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={clearAll} className="rounded-full bg-[#e5484d] text-white hover:bg-[#e5484d]/90">
-              Clear all
+              {t("Clear all")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -532,11 +554,12 @@ function NotificationCard({
   const style = KIND_STYLE[kind];
   const Icon = style.icon;
   const unread = !n.read;
+  const text = shownText(n);
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={`${unread ? "Unread. " : ""}${n.title}. ${n.body}`}
+      aria-label={unread ? t("Unread. {title}. {body}", { title: text.title, body: text.body }) : `${text.title}. ${text.body}`}
       className={`relative flex w-full items-start gap-3.5 overflow-hidden rounded-[18px] p-3.5 text-left ring-1 transition-[background-color,box-shadow,scale] duration-200 active:scale-[0.99] md:gap-4 md:p-4 ${
         unread
           ? "bg-[#f5f1ff] ring-[#e4dcff] dark:bg-[#7c5cff]/[0.12] dark:ring-[#7c5cff]/30"
@@ -556,18 +579,18 @@ function NotificationCard({
         <span className="flex items-start justify-between gap-2">
           <span className="flex min-w-0 items-center gap-2">
             <span className={`truncate text-[15px] tracking-[-0.005em] text-[#14151a] dark:text-white ${unread ? "font-semibold" : "font-medium"}`}>
-              {n.title}
+              {text.title}
             </span>
             {unread && (
               <span className="shrink-0 rounded-full bg-[#e9e1ff] px-2 py-[1px] text-[11px] font-bold text-[#7c5cff] dark:bg-[#7c5cff]/25 dark:text-[#c4b5fd]">
-                New
+                {t("New")}
               </span>
             )}
           </span>
           <span className="num shrink-0 pt-0.5 text-[12px] text-[#6b6f7b] dark:text-white/50">{time}</span>
         </span>
         <span className="mt-1 flex items-end gap-2">
-          <span className="line-clamp-2 flex-1 text-[13.5px] leading-snug text-[#3f434d] dark:text-white/70">{n.body}</span>
+          <span className="line-clamp-2 flex-1 text-[13.5px] leading-snug text-[#3f434d] dark:text-white/70">{text.body}</span>
           {!selecting && <ChevronRight className="mb-0.5 size-[18px] shrink-0 text-[#9a9eab]" />}
         </span>
       </span>
@@ -590,7 +613,7 @@ function SwipeRow({ children, onDelete, disabled }: { children: ReactNode; onDel
         style={{ opacity: dx < 0 ? Math.min(1, -dx / 60) : 0 }}
       >
         <span className="flex flex-col items-center gap-0.5 text-[11px] font-semibold">
-          <Trash2 className="size-5" /> Delete
+          <Trash2 className="size-5" /> {t("Delete")}
         </span>
       </div>
       <div
@@ -665,6 +688,7 @@ function DetailBody({
   const style = KIND_STYLE[kind];
   const Icon = style.icon;
   const d = dateOf(n);
+  const text = shownText(n);
   const route = typeof n.route === "string" && n.route.startsWith("/") && n.route !== "/notifications" ? n.route : null;
   return (
     <div>
@@ -673,20 +697,22 @@ function DetailBody({
           <Icon className={`size-[26px] ${style.color}`} />
         </span>
         <div className="min-w-0 flex-1 pt-1">
-          <Dialog.Title className="text-[18px] font-semibold leading-snug tracking-[-0.01em] text-[#14151a] dark:text-white">{n.title}</Dialog.Title>
+          <Dialog.Title className="text-[18px] font-semibold leading-snug tracking-[-0.01em] text-[#14151a] dark:text-white">{text.title}</Dialog.Title>
           <p className="num mt-0.5 text-[12.5px] text-[#6b6f7b] dark:text-white/50">
-            {d.getTime() ? format(d, "EEEE, d MMM yyyy · h:mm a") : ""}
+            {d.getTime()
+              ? `${formatDate(d, { weekday: "long", day: "numeric", month: "short", year: "numeric" })} · ${formatDate(d, { hour: "numeric", minute: "2-digit" })}`
+              : ""}
           </p>
         </div>
         <Dialog.Close
-          aria-label="Close"
+          aria-label={t("Close")}
           onClick={onClose}
           className="grid size-9 shrink-0 place-items-center rounded-full bg-[#eceef3] text-[#1f2330] dark:bg-white/10 dark:text-white"
         >
           <X className="size-[18px]" />
         </Dialog.Close>
       </div>
-      <p className="mt-5 whitespace-pre-wrap text-[15.5px] leading-relaxed text-[#2b2e36] dark:text-white/85">{n.body}</p>
+      <p className="mt-5 whitespace-pre-wrap text-[15.5px] leading-relaxed text-[#2b2e36] dark:text-white/85">{text.body}</p>
 
       {n.data?.kind === "family-invite" && n.data?.invitationId && (
         <InviteActions uid={uid} data={n.data} onJoined={(familyId) => onOpenRoute(`/family-budget/${familyId}`)} />
@@ -699,7 +725,7 @@ function DetailBody({
             onClick={() => onOpenRoute(route)}
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#1f2330] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] dark:bg-white dark:text-[#14151a]"
           >
-            Open <ExternalLink className="size-4" />
+            {t("Open")} <ExternalLink className="size-4" />
           </button>
         )}
         <div className="grid grid-cols-2 gap-2.5">
@@ -709,14 +735,14 @@ function DetailBody({
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#eceef3] text-[14.5px] font-semibold text-[#1f2330] transition-[scale] active:scale-[0.98] dark:bg-white/10 dark:text-white"
           >
             {n.read ? <Mail className="size-4" /> : <MailOpen className="size-4" />}
-            {n.read ? "Mark unread" : "Mark read"}
+            {n.read ? t("Mark unread") : t("Mark read")}
           </button>
           <button
             type="button"
             onClick={onDelete}
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#e5484d]/10 text-[14.5px] font-semibold text-[#e5484d] transition-[scale] active:scale-[0.98]"
           >
-            <Trash2 className="size-4" /> Delete
+            <Trash2 className="size-4" /> {t("Delete")}
           </button>
         </div>
       </div>
@@ -744,24 +770,24 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
   async function restore(list: BinNotification[]) {
     try {
       await restoreFromBin(uid, list);
-      toast.success(list.length === 1 ? "Notification restored" : `${list.length} notifications restored`);
+      toast.success(list.length === 1 ? t("Notification restored") : t("{n} notifications restored", { n: list.length }));
     } catch {
-      toast.error("Could not restore. Try again.");
+      toast.error(t("Could not restore. Try again."));
     }
   }
   async function removeForever(ids: string[]) {
     try {
       await deleteFromBinForever(uid, ids);
-      toast.success(ids.length === 1 ? "Deleted forever" : "Recycle Bin emptied");
+      toast.success(ids.length === 1 ? t("Deleted forever") : t("Recycle Bin emptied"));
     } catch {
-      toast.error("Could not delete. Try again.");
+      toast.error(t("Could not delete. Try again."));
     }
   }
 
   return (
     <>
       <PageHeader
-        title="Recycle Bin"
+        title={t("Recycle Bin")}
         fallback="/notifications"
         right={
           items.length > 0 ? (
@@ -770,13 +796,13 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
               onClick={() => setConfirmEmpty(true)}
               className="h-9 shrink-0 rounded-full px-3 text-[14px] font-medium text-[#e5484d] hover:bg-[#e5484d]/10"
             >
-              Empty
+              {t("Empty")}
             </button>
           ) : null
         }
       />
       <p className="mb-4 mt-1 text-[14px] leading-relaxed text-[#5b5f6b] dark:text-white/60">
-        Deleted notifications stay here for 30 days. Restore them, or delete them forever.
+        {t("Deleted notifications stay here for 30 days. Restore them, or delete them forever.")}
       </p>
 
       {items.length === 0 ? (
@@ -784,9 +810,9 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
           <span className="grid size-20 place-items-center rounded-[24px] bg-[#eef0f5] text-[#8a8f9c] dark:bg-white/10 dark:text-white/60">
             <Trash2 className="size-9" strokeWidth={1.6} />
           </span>
-          <h2 className="mt-5 text-[19px] font-semibold tracking-tight text-[#14151a] dark:text-white">Recycle Bin is empty</h2>
+          <h2 className="mt-5 text-[19px] font-semibold tracking-tight text-[#14151a] dark:text-white">{t("Recycle Bin is empty")}</h2>
           <p className="mt-1.5 max-w-[280px] text-[14.5px] leading-relaxed text-[#6b6f7b] dark:text-white/60">
-            Notifications you delete will appear here.
+            {t("Notifications you delete will appear here.")}
           </p>
         </div>
       ) : (
@@ -797,7 +823,7 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
               onClick={() => restore(items)}
               className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13.5px] font-medium text-[#7c5cff]"
             >
-              <RotateCcw className="size-4" /> Restore all
+              <RotateCcw className="size-4" /> {t("Restore all")}
             </button>
           </div>
           <ul className="stagger flex flex-col gap-2.5">
@@ -806,6 +832,7 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
               const style = KIND_STYLE[kind];
               const Icon = style.icon;
               const left = binDaysLeft(n);
+              const text = shownText(n);
               return (
                 <li
                   key={n.id}
@@ -815,10 +842,14 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
                     <Icon className={`size-[20px] ${style.color}`} strokeWidth={2} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-medium text-[#14151a] dark:text-white">{n.title}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-[#5b5f6b] dark:text-white/65">{n.body}</p>
+                    <p className="truncate text-[15px] font-medium text-[#14151a] dark:text-white">{text.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug text-[#5b5f6b] dark:text-white/65">{text.body}</p>
                     <p className="num mt-1.5 text-[12px] text-[#9a9eab]">
-                      {left === 0 ? "Deleted forever today" : `Deleted forever in ${left} ${left === 1 ? "day" : "days"}`}
+                      {left === 0
+                        ? t("Deleted forever today")
+                        : left === 1
+                          ? t("Deleted forever in {n} day", { n: left })
+                          : t("Deleted forever in {n} days", { n: left })}
                     </p>
                     <div className="mt-2.5 flex gap-2">
                       <button
@@ -826,14 +857,14 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
                         onClick={() => restore([n])}
                         className="flex h-9 items-center gap-1.5 rounded-full bg-[#eceef3] px-3.5 text-[13.5px] font-medium text-[#1f2330] transition-[scale] active:scale-95 dark:bg-white/10 dark:text-white"
                       >
-                        <RotateCcw className="size-[15px]" /> Restore
+                        <RotateCcw className="size-[15px]" /> {t("Restore")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setForever(n)}
                         className="flex h-9 items-center gap-1.5 rounded-full bg-[#e5484d]/10 px-3.5 text-[13.5px] font-medium text-[#e5484d] transition-[scale] active:scale-95"
                       >
-                        <Trash2 className="size-[15px]" /> Delete forever
+                        <Trash2 className="size-[15px]" /> {t("Delete forever")}
                       </button>
                     </div>
                   </div>
@@ -847,15 +878,15 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
       <AlertDialog open={confirmEmpty || Boolean(forever)} onOpenChange={(o) => !o && (setConfirmEmpty(false), setForever(null))}>
         <AlertDialogContent className="rounded-[24px]">
           <AlertDialogHeader>
-            <AlertDialogTitle>{forever ? "Delete forever?" : "Empty the Recycle Bin?"}</AlertDialogTitle>
+            <AlertDialogTitle>{forever ? t("Delete forever?") : t("Empty the Recycle Bin?")}</AlertDialogTitle>
             <AlertDialogDescription>
               {forever
-                ? "This notification will be deleted permanently. This cannot be undone."
-                : `All ${items.length} notifications in the bin will be deleted permanently. This cannot be undone.`}
+                ? t("This notification will be deleted permanently. This cannot be undone.")
+                : t("All {n} notifications in the bin will be deleted permanently. This cannot be undone.", { n: items.length })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 const ids = forever ? [forever.id] : items.map((n) => n.id);
@@ -865,7 +896,7 @@ function BinView({ uid, items }: { uid: string; items: BinNotification[] }) {
               }}
               className="rounded-full bg-[#e5484d] text-white hover:bg-[#e5484d]/90"
             >
-              Delete forever
+              {t("Delete forever")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -893,15 +924,15 @@ function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoin
     try {
       if (accept) {
         await acceptInvitation(String(data.familyId), uid, String(data.invitationId));
-        toast.success(`You joined ${data.familyName ?? "the family"}`);
+        toast.success(data.familyName ? t("You joined {family}", { family: String(data.familyName) }) : t("You joined the family"));
         onJoined(String(data.familyId));
       } else {
         await rejectInvitation(String(data.familyId), uid, String(data.invitationId));
         setStatus("declined");
-        toast("Invitation declined");
+        toast(t("Invitation declined"));
       }
     } catch {
-      toast.error("Could not update the invitation. Try again.");
+      toast.error(t("Could not update the invitation. Try again."));
     } finally {
       setBusy(false);
     }
@@ -911,7 +942,11 @@ function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoin
   if (status !== "pending") {
     return (
       <p className="mt-5 rounded-2xl bg-[#eceef3] px-4 py-3 text-[14px] text-[#3f434d] dark:bg-white/10 dark:text-white/75">
-        {status === "accepted" ? "You accepted this invitation." : status === "declined" ? "You declined this invitation." : "This invitation is no longer available."}
+        {status === "accepted"
+          ? t("You accepted this invitation.")
+          : status === "declined"
+            ? t("You declined this invitation.")
+            : t("This invitation is no longer available.")}
       </p>
     );
   }
@@ -923,7 +958,7 @@ function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoin
         onClick={() => answer(true)}
         className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-60"
       >
-        <CheckCircle2 className="size-[18px]" /> {busy ? "Joining…" : "Accept"}
+        <CheckCircle2 className="size-[18px]" /> {busy ? t("Joining…") : t("Accept")}
       </button>
       <button
         type="button"
@@ -931,7 +966,7 @@ function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoin
         onClick={() => answer(false)}
         className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#eceef3] text-[15px] font-medium text-[#1f2330] transition-[scale] active:scale-[0.98] disabled:opacity-60 dark:bg-white/10 dark:text-white"
       >
-        <X className="size-[18px]" /> Decline
+        <X className="size-[18px]" /> {t("Decline")}
       </button>
     </div>
   );
@@ -939,11 +974,11 @@ function InviteActions({ uid, data, onJoined }: { uid: string; data: any; onJoin
 
 function EmptyState({ filter, hasAny }: { filter: Filter; hasAny: boolean }) {
   const copy: Record<Filter, [string, string]> = {
-    all: ["No notifications yet", "Budget alerts, money tips and family updates will show up here."],
-    unread: ["You're all caught up", "There are no unread notifications."],
-    updates: ["No updates", "Budget and app updates will appear here."],
-    insights: ["No insights yet", "Money tips and monthly reports will appear here."],
-    family: ["No family updates", "Invites and family budget news will appear here."],
+    all: [t("No notifications yet"), t("Budget alerts, money tips and family updates will show up here.")],
+    unread: [t("You're all caught up"), t("There are no unread notifications.")],
+    updates: [t("No updates"), t("Budget and app updates will appear here.")],
+    insights: [t("No insights yet"), t("Money tips and monthly reports will appear here.")],
+    family: [t("No family updates"), t("Invites and family budget news will appear here.")],
   };
   const [title, body] = hasAny || filter !== "all" ? copy[filter] : copy.all;
   return (

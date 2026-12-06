@@ -12,6 +12,7 @@ import { ThemeProvider } from "../components/theme-provider";
 import { MotionEffects } from "../components/MotionEffects";
 import { MoneyAnimationLayer } from "../components/MoneyAnimation";
 import { LaunchIntro } from "../components/LaunchIntro";
+import { I18nProvider, LanguageRemount, t } from "../lib/i18n";
 
 function NotFoundComponent() {
   return (
@@ -20,16 +21,16 @@ function NotFoundComponent() {
       <div aria-hidden className="aurora-blob size-[360px] -bottom-28 -right-20" style={{ background: "var(--gradient-aurora-2)", animationDelay: "-8s" }} />
       <div className="stagger max-w-md text-center">
         <h1 className="font-display text-8xl font-semibold tracking-tight">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("Page not found")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {t("The page you're looking for doesn't exist or has been moved.")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="btn-pill btn-primary"
           >
-            Go home
+            {t("Go home")}
           </Link>
         </div>
       </div>
@@ -45,10 +46,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="stagger max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {t("This page didn't load")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          {t("Something went wrong on our end. You can try refreshing or head back home.")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -58,13 +59,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             }}
             className="btn-pill btn-primary"
           >
-            Try again
+            {t("Try again")}
           </button>
           <a
             href="/"
             className="press inline-flex items-center justify-center rounded-full border border-input bg-background px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("Go home")}
           </a>
         </div>
       </div>
@@ -80,16 +81,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootComponent() {
   return (
-    <ThemeProvider defaultTheme="light" storageKey="expense-harmony-theme">
-      <AuthProvider>
-        <AppLockProvider>
-          <Outlet />
-          <PWAPrompt />
-          <MotionEffects />
-          <MoneyAnimationLayer />
-          <LaunchIntro />
-        </AppLockProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <I18nProvider>
+      <ThemeProvider defaultTheme="light" storageKey="expense-harmony-theme">
+        <AuthProvider>
+          <AppLockProvider>
+            <LanguageRemount>
+              <Outlet />
+              <PWAPrompt />
+            </LanguageRemount>
+            <MotionEffects />
+            <MoneyAnimationLayer />
+            <LaunchIntro />
+          </AppLockProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </I18nProvider>
   );
 }

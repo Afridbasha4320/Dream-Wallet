@@ -1,6 +1,7 @@
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
 import { Star, ChevronRight, FileText, Sparkles, Scale, Info, ExternalLink, Heart } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { t } from "@/lib/i18n";
 
 export function AboutSettings() {
   const navigate = useNavigate();
@@ -15,10 +16,10 @@ export function AboutSettings() {
         </div>
         <h2 className="font-display text-[26px] font-semibold leading-tight tracking-tight text-foreground">Dream Pocket</h2>
         <p className="mt-1.5 max-w-[280px] text-[15px] leading-snug text-muted-foreground">
-          Manage your personal expenses, income and family finances in one place.
+          {t("Manage your personal expenses, income and family finances in one place.")}
         </p>
-        <div className="mt-4 rounded-full bg-secondary px-3 py-1 text-[12px] font-medium tracking-[0.06em] text-muted-foreground">
-          VERSION 1.0.0
+        <div className="mt-4 rounded-full bg-secondary px-3 py-1 text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+          {t("Version {version}", { version: "1.0.0" })}
         </div>
       </div>
 
@@ -26,31 +27,31 @@ export function AboutSettings() {
         <SettingsRow
           icon={Sparkles}
           iconBg="bg-amber-500"
-          title="What's New"
+          title={t("What's New")}
           onClick={() => navigate({ to: '/settings', search: { view: 'about', subview: 'whats-new' } })}
         />
         <SettingsRow
           icon={FileText}
           iconBg="bg-blue-500"
-          title="Privacy Policy"
+          title={t("Privacy Policy")}
           onClick={() => navigate({ to: '/settings', search: { view: 'about', subview: 'privacy-policy' } })}
         />
         <SettingsRow
           icon={Scale}
           iconBg="bg-indigo-500"
-          title="Terms of Service"
+          title={t("Terms of Service")}
           onClick={() => navigate({ to: '/settings', search: { view: 'about', subview: 'terms' } })}
         />
         <SettingsRow
           icon={Info}
           iconBg="bg-muted0"
-          title="Open Source Licenses"
+          title={t("Open Source Licenses")}
           onClick={() => navigate({ to: '/settings', search: { view: 'about', subview: 'licenses' } })}
         />
         <SettingsRow
           icon={Star}
           iconBg="bg-pink-500"
-          title="Rate the App"
+          title={t("Rate the App")}
           onClick={() => {}}
         >
           <ExternalLink className="ml-1 size-4 text-muted-foreground transition-[translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -60,7 +61,7 @@ export function AboutSettings() {
       <div className="flex flex-col items-center pb-8 pt-2 text-center">
         <p className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
           <Heart aria-hidden className="size-3.5 fill-[#ff3b30] text-[#ff3b30]" />
-          Made with care
+          {t("Made with care")}
         </p>
         <p className="mt-1 text-[13px] text-muted-foreground">© 2026 Dream Pocket</p>
       </div>

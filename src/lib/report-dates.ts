@@ -83,6 +83,8 @@ export function getReportDateRange(monthKey: string): ReportDateRange {
   const cutoffDay = isCurrentMonth ? parseInt(today.slice(8, 10), 10) : numDays;
 
   const [y, m] = monthKey.split("-").map(Number);
+  // English on purpose: this label goes into the PDF (jsPDF fonts can't draw Indian scripts).
+  // Screens show monthLabel(monthKey) from expense-utils, which follows the app language.
   const monthName = new Date(y, m - 1, 1).toLocaleDateString("en-IN", {
     month: "long",
     year: "numeric",
@@ -94,6 +96,7 @@ export function getReportDateRange(monthKey: string): ReportDateRange {
     startDate,
     endDate,
     isCurrentMonth,
+    // English on purpose: only the PDF shows it.
     statusLabel: isCurrentMonth ? "Current Month – Partial Report" : "Completed Month",
     cutoffDay,
     totalDaysInMonth: numDays,

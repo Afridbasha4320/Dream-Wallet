@@ -1,6 +1,7 @@
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
 import { FileText, Database, ChevronRight, ShieldCheck } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import { t } from "@/lib/i18n";
 
 export function DataPrivacy() {
   const navigate = useNavigate();
@@ -11,20 +12,20 @@ export function DataPrivacy() {
         <span aria-hidden className="mb-4 grid size-14 place-items-center rounded-[16px] bg-[#0a84ff] text-white">
           <ShieldCheck className="size-7" />
         </span>
-        <p className="max-w-[300px] text-[15px] leading-snug text-muted-foreground">Your financial information is private to your account.</p>
+        <p className="max-w-[300px] text-[15px] leading-snug text-muted-foreground">{t("Your financial information is private to your account.")}</p>
       </div>
 
-      <SettingsGroup title="Personal Data">
+      <SettingsGroup title={t("Personal Data")}>
         <SettingsRow
           icon={FileText}
           iconBg="bg-blue-500"
-          title="Privacy Policy"
+          title={t("Privacy Policy")}
           onClick={() => navigate({ to: '/settings', search: { view: 'about', subview: 'privacy-policy' } })}
         />
         <SettingsRow
           icon={Database}
           iconBg="bg-indigo-500"
-          title="Data Usage"
+          title={t("Data Usage")}
           onClick={() => {}}
         />
       </SettingsGroup>

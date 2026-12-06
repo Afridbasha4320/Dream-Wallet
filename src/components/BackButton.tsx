@@ -1,6 +1,7 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "./ui/button";
+import { t } from "@/lib/i18n";
 
 interface BackButtonProps {
   fallback?: string;
@@ -27,7 +28,7 @@ export function BackButton({ fallback = "/", className = "", iconClassName = "si
       size="icon" 
       onClick={handleBack} 
       className={`text-foreground hover:bg-muted rounded-full transition-colors active:scale-95 ${className}`}
-      aria-label="Go back"
+      aria-label={t("Go back")}
     >
       <ArrowLeft className={iconClassName} />
     </Button>

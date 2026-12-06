@@ -6,6 +6,7 @@ import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { t } from "@/lib/i18n";
 
 export function AccountSettings() {
   const { user, profile, logout } = useAuth();
@@ -38,7 +39,7 @@ export function AccountSettings() {
       navigate({ to: "/login", replace: true });
     } catch (error: any) {
       console.error("Failed to delete account:", error);
-      alert(error.message || "Failed to delete account. You may need to log in again first.");
+      alert(error.message || t("Failed to delete account. You may need to log in again first."));
     } finally {
       setIsDeleting(false);
       setShowDeleteConfirm(false);
@@ -48,40 +49,40 @@ export function AccountSettings() {
   return (
     <div className="animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
       <div className="stagger">
-        <SettingsGroup title="Login & Account">
+        <SettingsGroup title={t("Login & Account")}>
           <SettingsRow
             icon={Mail}
             iconBg="bg-blue-500"
-            title="Email"
+            title={t("Email")}
             value={<span className="block max-w-[160px] truncate text-[15px] text-muted-foreground sm:max-w-[240px]">{user?.email}</span>}
           />
           <SettingsRow
             icon={UserCircle}
             iconBg="bg-indigo-500"
-            title="Login Provider"
-            value={<span className="block whitespace-nowrap text-right text-[15px] text-muted-foreground">{isGoogle ? "Google" : "Email & Password"}</span>}
+            title={t("Login Provider")}
+            value={<span className="block max-w-[160px] text-right text-[15px] leading-tight sm:max-w-[240px] text-muted-foreground">{isGoogle ? "Google" : t("Email & Password")}</span>}
           />
           <SettingsRow
             icon={Key}
             iconBg="bg-amber-500"
-            title="Password"
-            value={<span className="block whitespace-nowrap text-right text-[15px] text-primary">{isGoogle ? "Managed by Google" : "Change Password"}</span>}
+            title={t("Password")}
+            value={<span className="block max-w-[160px] text-right text-[15px] leading-tight sm:max-w-[240px] text-primary">{isGoogle ? t("Managed by Google") : t("Change Password")}</span>}
             onClick={isGoogle ? undefined : () => navigate({ to: '/settings', search: { view: 'account', subview: 'change-password' } })}
           />
         </SettingsGroup>
 
-        <SettingsGroup title="Account Actions">
+        <SettingsGroup title={t("Account Actions")}>
           <SettingsRow
             icon={LogOut}
             iconBg="bg-transparent !text-red-500"
-            title="Sign Out"
+            title={t("Sign Out")}
             titleClass="text-red-500"
             onClick={handleLogout}
           />
           <SettingsRow
             icon={Trash2}
             iconBg="bg-red-500"
-            title="Delete Account"
+            title={t("Delete Account")}
             onClick={() => setShowDeleteConfirm(true)}
           />
         </SettingsGroup>
@@ -94,18 +95,18 @@ export function AccountSettings() {
               <span className="pop-in grid size-12 place-items-center rounded-full bg-destructive/10 text-destructive">
                 <Shield className="size-6" />
               </span>
-              Delete Account?
+              {t("Delete Account?")}
             </DialogTitle>
             <DialogDescription className="pt-2 text-[15px] leading-relaxed text-muted-foreground">
-              This will permanently delete your account and associated financial data. This action cannot be undone.
+              {t("This will permanently delete your account and associated financial data. This action cannot be undone.")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" className="h-12 w-full rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground sm:w-auto sm:px-6" onClick={() => setShowDeleteConfirm(false)}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="destructive" className="h-12 w-full rounded-full bg-destructive text-[16px] font-semibold text-white shadow-none transition-[background-color,scale] hover:bg-destructive/90 hover:shadow-none active:scale-[0.98] sm:w-auto sm:px-6" onClick={handleDeleteAccount} disabled={isDeleting}>
-              {isDeleting ? "Deleting..." : "Delete Account"}
+              {isDeleting ? t("Deleting...") : t("Delete Account")}
             </Button>
           </DialogFooter>
         </DialogContent>

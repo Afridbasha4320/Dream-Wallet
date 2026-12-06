@@ -11,6 +11,7 @@ import {
 
 import { firebaseAuth, firebaseDb } from "./firebase";
 import { todayISO } from "./expense-utils";
+import { getLanguage, t } from "./i18n";
 
 export type DreamChart = {
   kind: "pie" | "bar";
@@ -98,7 +99,7 @@ export async function askDreamAI(
   history: DreamMessage[],
 ): Promise<{ answer: string; chart: DreamChart | null }> {
   const user = firebaseAuth().currentUser;
-  if (!user) throw new Error("Please sign in again.");
+  if (!user) throw new Error(t("Please sign in again."));
   const token = await user.getIdToken();
   let res: Response;
   try {
@@ -108,17 +109,18 @@ export async function askDreamAI(
       body: JSON.stringify({
         question,
         today: todayISO(),
+        lang: getLanguage(),
         history: history.slice(-6).map((m) => ({ role: m.role, text: m.text })),
       }),
     });
   } catch {
-    throw new Error("You seem to be offline. Check your internet and try again.");
+    throw new Error(t("You seem to be offline. Check your internet and try again."));
   }
   const type = res.headers.get("content-type") || "";
   if (!type.includes("application/json")) {
-    throw new Error("Dream AI is not available here yet. Please try on the live app.");
+    throw new Error(t("Dream AI is not available here yet. Please try on the live app."));
   }
   const body = (await res.json()) as { answer?: string; chart?: DreamChart | null; error?: string };
-  if (!res.ok || !body.answer) throw new Error(body.error || "Dream AI could not answer. Try again.");
+  if (!res.ok || !body.answer) throw new Error(body.error || t("Dream AI could not answer. Try again."));
   return { answer: body.answer, chart: body.chart ?? null };
 }

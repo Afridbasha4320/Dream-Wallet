@@ -10,6 +10,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
+import { t, tk } from "@/lib/i18n";
 import { fetchFamilies, createFamily, fetchPendingInvitations, acceptInvitation, rejectInvitation } from "@/lib/data";
 import { firebaseDb } from "@/lib/firebase";
 import { onSnapshot, collection, query, where } from "firebase/firestore";
@@ -41,8 +42,8 @@ export const Route = createFileRoute("/family-budget/")({
 });
 
 const formSchema = z.object({
-  name: z.string().min(2, "Name must be at least 2 characters"),
-  initialBudget: z.coerce.number().min(0, "Budget cannot be negative").optional(),
+  name: z.string().min(2, tk("Name must be at least 2 characters")),
+  initialBudget: z.coerce.number().min(0, tk("Budget cannot be negative")).optional(),
 });
 
 function FamilyBudgetRoute() {
@@ -88,21 +89,21 @@ function FamilyBudgetRoute() {
     onSuccess: (_d, { familyId }) => {
       queryClient.invalidateQueries({ queryKey: ["families", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["pendingInvitations", user?.uid] });
-      toast.success("You joined the family");
+      toast.success(t("You joined the family"));
       // Like WhatsApp: accepting closes the invitations and opens the group.
       setInvitesOpen(false);
       navigate({ to: "/family-budget/$familyId", params: { familyId } });
     },
-    onError: (err: any) => toast.error(err.message || "Failed to accept invitation"),
+    onError: (err: any) => toast.error(err.message || t("Failed to accept invitation")),
   });
 
   const rejectMutation = useMutation({
     mutationFn: ({ familyId, invId }: { familyId: string, invId: string }) => rejectInvitation(familyId, user!.uid, invId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pendingInvitations", user?.uid] });
-      toast.success("Invitation declined.");
+      toast.success(t("Invitation declined."));
     },
-    onError: (err: any) => toast.error(err.message || "Failed to decline invitation"),
+    onError: (err: any) => toast.error(err.message || t("Failed to decline invitation")),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -115,19 +116,19 @@ function FamilyBudgetRoute() {
 
   const createMutation = useMutation({
     mutationFn: async (values: z.infer<typeof formSchema>) => {
-      if (!user) throw new Error("Not authenticated");
+      if (!user) throw new Error(t("Not authenticated"));
       const budget = values.initialBudget || 0;
       return await createFamily(values.name, user.uid, budget);
     },
     onSuccess: (familyId) => {
       queryClient.invalidateQueries({ queryKey: ["families", user?.uid] });
-      toast.success("Family created successfully!");
+      toast.success(t("Family created successfully!"));
       setIsDialogOpen(false);
       form.reset();
       navigate({ to: "/family-budget/$familyId", params: { familyId } });
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to create family");
+      toast.error(error.message || t("Failed to create family"));
     },
   });
 
@@ -146,12 +147,12 @@ function FamilyBudgetRoute() {
         {/* WhatsApp-style header: transparent, title left, round create button right, search below */}
         <div className="space-y-4 bg-transparent pt-1 md:mt-6">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="min-w-0 flex-1 truncate text-[28px] leading-tight font-bold tracking-tight md:text-[44px] md:tracking-[-0.02em]">Family Budget</h1>
+            <h1 className="min-w-0 flex-1 truncate text-[28px] leading-tight font-bold tracking-tight md:text-[44px] md:tracking-[-0.02em]">{t("Family Budget")}</h1>
             <button
               type="button"
               onClick={() => setInvitesOpen(true)}
-              aria-label={invitations.length ? `Invitations, ${invitations.length} waiting` : "Invitations"}
-              title="Invitations"
+              aria-label={invitations.length ? t("Invitations, {n} waiting", { n: invitations.length }) : t("Invitations")}
+              title={t("Invitations")}
               data-tour="family-invites"
               className="relative grid size-12 shrink-0 place-items-center rounded-full bg-black/[0.05] text-foreground transition-[scale,background-color] duration-200 hover:bg-black/[0.08] active:scale-95 dark:bg-white/[0.08]"
             >
@@ -167,8 +168,8 @@ function FamilyBudgetRoute() {
                 <DialogTrigger asChild>
                   <button
                     type="button"
-                    aria-label="Create family"
-                    title="Create family"
+                    aria-label={t("Create family")}
+                    title={t("Create family")}
                     className="grid size-12 shrink-0 place-items-center rounded-full bg-[#22c55e] text-[#0b1410] shadow-[0_8px_20px_-8px_rgb(34_197_94/0.7)] transition-[scale,filter] duration-200 hover:brightness-105 active:scale-95"
                   >
                     <MessageSquarePlus className="size-[22px]" strokeWidth={2.25} />
@@ -185,7 +186,7 @@ function FamilyBudgetRoute() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search families"
+                placeholder={t("Search families")}
                 className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-foreground outline-none placeholder:text-muted-foreground"
               />
             </label>
@@ -204,7 +205,7 @@ function FamilyBudgetRoute() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold tracking-tight">
-                {invitations.length === 1 ? "1 family invitation" : `${invitations.length} family invitations`}
+                {t(invitations.length === 1 ? "{n} family invitation" : "{n} family invitations", { n: invitations.length })}
               </span>
               <span className="block truncate text-[13.5px] text-muted-foreground">
                 {invitations.map((i) => i.familyName).join(", ")}
@@ -217,9 +218,9 @@ function FamilyBudgetRoute() {
         <Sheet open={invitesOpen} onOpenChange={setInvitesOpen}>
           <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-[28px] border-0 px-5 pb-[max(env(safe-area-inset-bottom),20px)] pt-3 md:mx-auto md:max-w-[520px]">
             <div aria-hidden className="mx-auto mb-4 h-1 w-10 rounded-full bg-foreground/15" />
-            <SheetTitle className="text-[21px] font-semibold tracking-tight">Invitations</SheetTitle>
+            <SheetTitle className="text-[21px] font-semibold tracking-tight">{t("Invitations")}</SheetTitle>
             <SheetDescription className="mt-0.5 text-[14px]">
-              {invitations.length ? "Accept to join the family and see its budget and chat." : "No invitations right now. When someone invites you, it shows here and in Notifications."}
+              {invitations.length ? t("Accept to join the family and see its budget and chat.") : t("No invitations right now. When someone invites you, it shows here and in Notifications.")}
             </SheetDescription>
             <ul className="mt-4 flex flex-col gap-2.5">
               {invitations.map((inv) => (
@@ -230,7 +231,7 @@ function FamilyBudgetRoute() {
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-[16px] font-semibold tracking-tight">{inv.familyName}</p>
-                      <p className="text-[13px] text-muted-foreground">Invited you to join this family</p>
+                      <p className="text-[13px] text-muted-foreground">{t("Invited you to join this family")}</p>
                     </div>
                   </div>
                   <div className="mt-3.5 grid grid-cols-2 gap-2">
@@ -239,7 +240,7 @@ function FamilyBudgetRoute() {
                       disabled={acceptMutation.isPending || rejectMutation.isPending}
                       className="btn-pill btn-primary h-11 rounded-full text-[14.5px] font-semibold shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
                     >
-                      <Check className="size-4" /> {acceptMutation.isPending && acceptMutation.variables?.invId === inv.id ? "Joining…" : "Accept"}
+                      <Check className="size-4" /> {acceptMutation.isPending && acceptMutation.variables?.invId === inv.id ? t("Joining…") : t("Accept")}
                     </Button>
                     <Button
                       variant="outline"
@@ -247,7 +248,7 @@ function FamilyBudgetRoute() {
                       onClick={() => rejectMutation.mutate({ familyId: inv.familyId, invId: inv.id })}
                       disabled={acceptMutation.isPending || rejectMutation.isPending}
                     >
-                      <X className="size-4" /> Decline
+                      <X className="size-4" /> {t("Decline")}
                     </Button>
                   </div>
                 </li>
@@ -257,21 +258,21 @@ function FamilyBudgetRoute() {
         </Sheet>
 
         {isLoading ? (
-          <div className="fade-in surface grid h-44 animate-pulse place-items-center text-[15px] text-muted-foreground">Loading families...</div>
+          <div className="fade-in surface grid h-44 animate-pulse place-items-center text-[15px] text-muted-foreground">{t("Loading families...")}</div>
         ) : families.length === 0 ? (
           <Card className="rounded-[1.375rem] border-0 shadow-[var(--shadow-card)] md:rounded-[36px]">
             <CardContent className="flex flex-col items-center justify-center px-6 py-14 text-center md:py-24">
               <div className="mb-5 grid size-14 place-items-center rounded-2xl bg-primary/10 text-primary md:mb-8 md:size-20 md:rounded-[24px]">
                 <Users className="size-7" />
               </div>
-              <h3 className="mb-2 text-[22px] font-semibold tracking-tight md:mb-4 md:text-[40px] md:tracking-[-0.02em]">No Family Yet</h3>
+              <h3 className="mb-2 text-[22px] font-semibold tracking-tight md:mb-4 md:text-[40px] md:tracking-[-0.02em]">{t("No Family Yet")}</h3>
               <p className="mb-7 max-w-sm text-[15px] leading-relaxed text-muted-foreground md:mb-10 md:max-w-xl md:text-[21px] md:leading-[1.38]">
-                Create a family budget and invite your family members to manage expenses together seamlessly.
+                {t("Create a family budget and invite your family members to manage expenses together seamlessly.")}
               </p>
               <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                 <DialogTrigger asChild>
                   <Button size="lg" className="btn-pill btn-primary h-12 rounded-full px-6 text-[15px] md:h-auto md:px-[22px] md:py-[11px] md:text-[17px] font-semibold shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100">
-                    <Plus className="size-4" /> Create Family
+                    <Plus className="size-4" /> {t("Create Family")}
                   </Button>
                 </DialogTrigger>
                 <CreateFamilyContent form={form} onSubmit={onSubmit} isPending={createMutation.isPending} />
@@ -282,7 +283,7 @@ function FamilyBudgetRoute() {
           // WhatsApp-style chat list: round avatar, name + members line, chevron, hairline dividers.
           <div className="stagger overflow-hidden rounded-[1.375rem] bg-card shadow-[var(--shadow-card)] md:rounded-[28px]">
             {visibleFamilies.length === 0 && (
-              <p className="px-5 py-6 text-center text-[14px] text-muted-foreground">No families match "{search}".</p>
+              <p className="px-5 py-6 text-center text-[14px] text-muted-foreground">{t("No families match \"{query}\".", { query: search })}</p>
             )}
             {visibleFamilies.map((family, i) => {
               const AVATAR_TINTS = [
@@ -310,7 +311,7 @@ function FamilyBudgetRoute() {
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate text-[17px] font-medium tracking-tight md:text-[19px]">{family.familyName}</h3>
                       <p className="mt-0.5 flex items-center gap-1.5 truncate text-[14px] text-muted-foreground md:text-[15px]">
-                        <Users className="size-3.5 shrink-0" /> {count} {count === 1 ? "Member" : "Members"}
+                        <Users className="size-3.5 shrink-0" /> {t(count === 1 ? "{n} Member" : "{n} Members", { n: count })}
                       </p>
                     </div>
                     <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -330,9 +331,9 @@ function CreateFamilyContent({ form, onSubmit, isPending }: any) {
     <DialogContent className="max-h-[92vh] gap-5 overflow-y-auto rounded-[1.75rem] border-0 p-5 sm:max-w-[425px] sm:p-6 md:max-w-[520px] md:gap-7 md:rounded-[28px] md:p-10 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[1.75rem] max-sm:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
       <div aria-hidden className="mx-auto -mt-1 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
       <DialogHeader className="space-y-1 text-left">
-        <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">Create a Family</DialogTitle>
+        <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">{t("Create a Family")}</DialogTitle>
         <DialogDescription className="text-[13px] leading-relaxed md:text-[15px]">
-          Set up a shared space to track budget and expenses with your family members.
+          {t("Set up a shared space to track budget and expenses with your family members.")}
         </DialogDescription>
       </DialogHeader>
       <Form {...form}>
@@ -342,9 +343,9 @@ function CreateFamilyContent({ form, onSubmit, isPending }: any) {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Family Name</FormLabel>
+                <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Family Name")}</FormLabel>
                 <FormControl>
-                  <Input placeholder="e.g. My Home, The Smiths" className="h-12 rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15" {...field} />
+                  <Input placeholder={t("e.g. My Home, The Smiths")} className="h-12 rounded-xl border border-input bg-card px-4 text-[16px] shadow-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -355,7 +356,7 @@ function CreateFamilyContent({ form, onSubmit, isPending }: any) {
             name="initialBudget"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">Monthly Budget (Optional)</FormLabel>
+                <FormLabel className="px-1 text-[13px] font-normal text-muted-foreground">{t("Monthly Budget (Optional)")}</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <span className="absolute top-1/2 left-4 -translate-y-1/2 text-[16px] text-muted-foreground">₹</span>
@@ -368,7 +369,7 @@ function CreateFamilyContent({ form, onSubmit, isPending }: any) {
           />
           <div className="pt-2">
             <Button type="submit" className="btn-pill btn-primary h-12 w-full rounded-full text-[16px] font-semibold shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100" disabled={isPending}>
-              {isPending ? "Creating..." : "Create Family"}
+              {isPending ? t("Creating...") : t("Create Family")}
             </Button>
           </div>
         </form>

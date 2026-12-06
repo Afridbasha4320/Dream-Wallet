@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { getToken } from "firebase/messaging";
 import { Capacitor } from "@capacitor/core";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { t } from "@/lib/i18n";
 
 export function NotificationSettings() {
   const { user } = useAuth();
@@ -85,7 +86,7 @@ export function NotificationSettings() {
     if (!user) return;
     
     if (Capacitor.isNativePlatform()) {
-      toast.error("Web push is not supported in the native app yet. Please use the website.");
+      toast.error(t("Web push is not supported in the native app yet. Please use the website."));
       return;
     }
 
@@ -98,19 +99,19 @@ export function NotificationSettings() {
       if (checked) {
         const success = await requestNotificationPermissionAndSaveToken(user.uid, preferences);
         if (success) {
-          toast.success("Push notifications enabled!");
+          toast.success(t("Push notifications enabled!"));
         } else {
           // Revert if failed
           setIsEnabled(previousState);
-          toast.error("Could not enable notifications. Please check your browser permissions.");
+          toast.error(t("Could not enable notifications. Please check your browser permissions."));
         }
       } else {
         await disableNotifications(user.uid);
-        toast.success("Push notifications disabled.");
+        toast.success(t("Push notifications disabled."));
       }
     } catch (err) {
       setIsEnabled(previousState);
-      toast.error("An error occurred while changing settings.");
+      toast.error(t("An error occurred while changing settings."));
     } finally {
       setLoading(false);
     }
@@ -125,7 +126,7 @@ export function NotificationSettings() {
     // Save to Firestore by basically re-saving the token with new prefs
     const success = await requestNotificationPermissionAndSaveToken(user.uid, newPrefs);
     if (success) {
-      toast.success("Notification preferences updated.");
+      toast.success(t("Notification preferences updated."));
     }
   };
 
@@ -139,8 +140,8 @@ export function NotificationSettings() {
         <SettingsRow
           icon={Bell}
           iconBg="bg-red-500"
-          title="Push Notifications"
-          description="Receive alerts for important activities"
+          title={t("Push Notifications")}
+          description={t("Receive alerts for important activities")}
           onClick={isMobile ? () => setIsMobilePrefsOpen(!isMobilePrefsOpen) : () => {}}
           value={
             <div onClick={(e) => e.stopPropagation()} className="flex items-center">
@@ -155,11 +156,11 @@ export function NotificationSettings() {
       </SettingsGroup>
 
       <div className={`md:block ${isMobilePrefsOpen ? 'block slide-down' : 'hidden'}`}>
-        <SettingsGroup title="Notification Preferences">
+        <SettingsGroup title={t("Notification Preferences")}>
         <SettingsRow
           icon={Target}
           iconBg="bg-orange-500"
-          title="Expense Reminders"
+          title={t("Expense Reminders")}
           value={
             <Switch 
               checked={preferences.expenseReminders} 
@@ -171,7 +172,7 @@ export function NotificationSettings() {
         <SettingsRow
           icon={Activity}
           iconBg="bg-green-500"
-          title="Income Reminders"
+          title={t("Income Reminders")}
           value={
             <Switch 
               checked={preferences.incomeReminders} 
@@ -183,7 +184,7 @@ export function NotificationSettings() {
         <SettingsRow
           icon={Users}
           iconBg="bg-blue-500"
-          title="Family Activity"
+          title={t("Family Activity")}
           value={
             <Switch 
               checked={preferences.familyActivity} 
@@ -195,7 +196,7 @@ export function NotificationSettings() {
         <SettingsRow
           icon={PieChart}
           iconBg="bg-purple-500"
-          title="Monthly Summary"
+          title={t("Monthly Summary")}
           value={
             <Switch 
               checked={preferences.monthlySummary} 

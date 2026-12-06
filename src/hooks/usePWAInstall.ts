@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
+import { tk } from "@/lib/i18n";
 
 export type DeviceType = "android" | "ios" | "desktop";
 export type InstallStatus = "Installed" | "Installation Available" | "Not Installed";
@@ -91,13 +92,14 @@ export function usePWAInstall() {
   // Determine current installation status
   const isInstalled = isStandalone || isAppInstalled || isCapacitor;
 
-  let installStatus: InstallStatus = "Not Installed";
+  // Values stay English (compared in code); show them with t(installStatus).
+  let installStatus: InstallStatus = tk("Not Installed");
   if (isInstalled) {
-    installStatus = "Installed";
+    installStatus = tk("Installed");
   } else if (isIOS || deferredPrompt !== null) {
-    installStatus = "Installation Available";
+    installStatus = tk("Installation Available");
   } else {
-    installStatus = "Not Installed";
+    installStatus = tk("Not Installed");
   }
 
   const promptInstall = useCallback(async (): Promise<"accepted" | "dismissed" | "guide" | "already-installed" | "unsupported"> => {

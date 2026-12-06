@@ -20,6 +20,7 @@ import {
 } from "firebase/firestore";
 
 import { firebaseAuth, firebaseDb } from "./firebase";
+import { t } from "./i18n";
 import type { Budget, Income, Expense, Family, FamilyMember, FamilyBudget, FamilyExpense, FamilyInvitation } from "./expense-utils";
 import { applyPayment, type TravelSettings, type TravelWeekDoc, type TravelPayment, type TravelExpense } from "./travel";
 
@@ -249,7 +250,7 @@ export async function fetchAllUsers() {
 export async function createFamilyInvitation(familyId: string, familyName: string, invitedUserId: string, invitedBy: string) {
   const familyRef = doc(firebaseDb(), "families", familyId);
   const fam = await getDoc(familyRef);
-  if (!fam.exists()) throw new Error("Family not found");
+  if (!fam.exists()) throw new Error(t("Family not found"));
 
   const pendingMemberIds = (fam.data()?.["pendingMemberIds"] as string[]) || [];
   const memberIds = (fam.data()?.["memberIds"] as string[]) || [];
@@ -363,7 +364,7 @@ async function createInviteLink(familyId: string, familyName: string, uid: strin
 /** The family's current join link code (made on first use). */
 export async function getOrCreateInviteLink(familyId: string, uid: string): Promise<string> {
   const fam = await fetchFamilyById(familyId);
-  if (!fam) throw new Error("Family not found");
+  if (!fam) throw new Error(t("Family not found"));
   const current = (fam as Family & { inviteCode?: string }).inviteCode;
   if (current) {
     const link = await fetchInviteLink(current);
@@ -375,7 +376,7 @@ export async function getOrCreateInviteLink(familyId: string, uid: string): Prom
 /** Turns the old link off and makes a new one (like WhatsApp "Reset link"). */
 export async function resetInviteLink(familyId: string, uid: string): Promise<string> {
   const fam = await fetchFamilyById(familyId);
-  if (!fam) throw new Error("Family not found");
+  if (!fam) throw new Error(t("Family not found"));
   const current = (fam as Family & { inviteCode?: string }).inviteCode;
   if (current) await updateDoc(doc(firebaseDb(), "familyInviteLinks", current), { active: false }).catch(() => {});
   return createInviteLink(familyId, fam.familyName, uid);
@@ -384,9 +385,9 @@ export async function resetInviteLink(familyId: string, uid: string): Promise<st
 /** Joins the family behind a link. Returns the family id (also when already a member). */
 export async function joinFamilyByLink(code: string, uid: string): Promise<string> {
   const link = await fetchInviteLink(code);
-  if (!link || !link.active) throw new Error("This invite link is no longer valid. Ask for a new one.");
+  if (!link || !link.active) throw new Error(t("This invite link is no longer valid. Ask for a new one."));
   const fam = await fetchFamilyById(link.familyId);
-  if (!fam) throw new Error("This family no longer exists.");
+  if (!fam) throw new Error(t("This family no longer exists."));
   if (fam.memberIds.includes(uid)) return fam.id;
 
   await updateDoc(doc(firebaseDb(), "families", fam.id), {

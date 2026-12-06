@@ -7,6 +7,7 @@ import { boot } from "@/lib/boot";
 import { fetchUserDoc, updateUserDoc } from "@/lib/data";
 import { pushStatus, requestNotificationPermissionAndSaveToken, type PushStatus } from "@/lib/notifications";
 import { isMobileOrTablet, useAppLock } from "@/components/AppLockProvider";
+import { t, tk } from "@/lib/i18n";
 
 /**
  * First-run guided tour on Home: spotlights the main features, then asks for notification
@@ -17,14 +18,14 @@ import { isMobileOrTablet, useAppLock } from "@/components/AppLockProvider";
 type Step = { id: string; target?: string; title: string; body: string; kind?: "notify" | "applock" };
 
 const STEPS: Step[] = [
-  { id: "welcome", title: "Welcome to DreamPocket", body: "A one-minute tour of what you can do here. You can skip it anytime." },
-  { id: "add", target: "add", title: "Add an expense", body: "Tap + to record what you spend. It takes 10 seconds, and you can attach a photo of the bill." },
-  { id: "summary", target: "summary", title: "Your month at a glance", body: "Balance, income and spending for this month. Tap the eye to hide the amounts." },
-  { id: "budget", target: "budget", title: "Set a monthly budget", body: "Pick a limit for the month. DreamPocket warns you at 80% and 100%." },
-  { id: "family", target: "family", title: "Budget together with family", body: "Create a family group, invite people with a WhatsApp link, and track spending together." },
-  { id: "dreamai", target: "dreamai", title: "Ask Dream AI", body: 'Ask in plain words, like "How much did I spend on food this month?"' },
-  { id: "notify", target: "bell", kind: "notify", title: "Turn on notifications", body: "Get budget alerts, daily money tips and family invites on your phone." },
-  { id: "applock", kind: "applock", title: "Protect your money with App Lock", body: "Lock DreamPocket with your fingerprint, face or phone screen lock, so only you can open it." },
+  { id: "welcome", title: tk("Welcome to DreamPocket"), body: tk("A one-minute tour of what you can do here. You can skip it anytime.") },
+  { id: "add", target: "add", title: tk("Add an expense"), body: tk("Tap + to record what you spend. It takes 10 seconds, and you can attach a photo of the bill.") },
+  { id: "summary", target: "summary", title: tk("Your month at a glance"), body: tk("Balance, income and spending for this month. Tap the eye to hide the amounts.") },
+  { id: "budget", target: "budget", title: tk("Set a monthly budget"), body: tk("Pick a limit for the month. DreamPocket warns you at 80% and 100%.") },
+  { id: "family", target: "family", title: tk("Budget together with family"), body: tk("Create a family group, invite people with a WhatsApp link, and track spending together.") },
+  { id: "dreamai", target: "dreamai", title: tk("Ask Dream AI"), body: tk("Ask in plain words, like \"How much did I spend on food this month?\"") },
+  { id: "notify", target: "bell", kind: "notify", title: tk("Turn on notifications"), body: tk("Get budget alerts, daily money tips and family invites on your phone.") },
+  { id: "applock", kind: "applock", title: tk("Protect your money with App Lock"), body: tk("Lock DreamPocket with your fingerprint, face or phone screen lock, so only you can open it.") },
 ];
 
 const doneKey = (uid: string) => `dp-tour-v1-${uid}`;
@@ -190,11 +191,11 @@ function TourOverlay({
       >
         <div className="flex items-center justify-between">
           <span className="num text-[12px] font-medium text-[#6b6f7b] dark:text-white/50">
-            {index + 1} of {total}
+            {t("{n} of {total}", { n: index + 1, total })}
           </span>
           {!special && (
             <button type="button" onClick={onSkip} className="-mr-2 h-8 rounded-full px-3 text-[13px] font-medium text-[#6b6f7b] hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10">
-              Skip tour
+              {t("Skip tour")}
             </button>
           )}
         </div>
@@ -204,9 +205,9 @@ function TourOverlay({
           </span>
         )}
         <h2 id="dp-tour-title" className="mt-2.5 text-[19px] font-semibold tracking-[-0.01em]">
-          {step.title}
+          {t(step.title)}
         </h2>
-        <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#3f434d] dark:text-white/75">{step.body}</p>
+        <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#3f434d] dark:text-white/75">{t(step.body)}</p>
 
         {step.kind === "notify" ? (
           <NotifyActions uid={uid} onDone={onNext} />
@@ -220,7 +221,7 @@ function TourOverlay({
               onClick={onNext}
               className="h-11 rounded-full bg-[#0a8a5f] px-6 outline-none focus-visible:ring-4 focus-visible:ring-[#0a8a5f]/25 text-[15px] font-semibold text-white transition-[scale] active:scale-95"
             >
-              {index === 0 ? "Start" : last ? "Done" : "Next"}
+              {index === 0 ? t("Start") : last ? t("Done") : t("Next")}
             </button>
           </div>
         )}
@@ -259,10 +260,10 @@ function NotifyActions({ uid, onDone }: { uid: string; onDone: () => void }) {
   }
 
   const note: Partial<Record<PushStatus, string>> = {
-    granted: "Notifications are on for this device.",
-    denied: "Notifications are blocked. Turn them on in your phone's Settings > Notifications > DreamPocket (or the browser's site settings).",
-    "ios-install": "On iPhone, notifications work in the installed app: tap Share > Add to Home Screen, then open DreamPocket from your Home Screen.",
-    unsupported: "This browser can't show notifications. Install the app on your phone to get them.",
+    granted: t("Notifications are on for this device."),
+    denied: t("Notifications are blocked. Turn them on in your phone's Settings > Notifications > DreamPocket (or the browser's site settings)."),
+    "ios-install": t("On iPhone, notifications work in the installed app: tap Share > Add to Home Screen, then open DreamPocket from your Home Screen."),
+    unsupported: t("This browser can't show notifications. Install the app on your phone to get them."),
   };
 
   return (
@@ -281,7 +282,7 @@ function NotifyActions({ uid, onDone }: { uid: string; onDone: () => void }) {
             onClick={allow}
             className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-70"
           >
-            <Bell className="size-[18px]" /> {busy ? "Waiting for your phone…" : "Allow notifications"}
+            <Bell className="size-[18px]" /> {busy ? t("Waiting for your phone…") : t("Allow notifications")}
           </button>
         )}
         <button
@@ -289,7 +290,7 @@ function NotifyActions({ uid, onDone }: { uid: string; onDone: () => void }) {
           onClick={onDone}
           className={`h-11 rounded-full text-[14.5px] font-medium ${status === "granted" ? "bg-[#0a8a5f] font-semibold text-white" : "text-[#6b6f7b] hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"}`}
         >
-          {status === "granted" ? "Next" : status === "default" ? "Not now" : "Next"}
+          {status === "granted" ? t("Next") : status === "default" ? t("Not now") : t("Next")}
         </button>
       </div>
     </div>
@@ -314,10 +315,10 @@ function AppLockActions({ onDone }: { onDone: () => void }) {
       {isBiometricEnabled ? (
         <>
           <p className="flex gap-2 rounded-2xl bg-[#e3f8f0] px-3.5 py-3 text-[13.5px] text-[#05603f] dark:bg-[#10b981]/15 dark:text-[#6ee7b7]">
-            <CheckCircle2 className="mt-px size-4 shrink-0" /> App Lock is already on.
+            <CheckCircle2 className="mt-px size-4 shrink-0" /> {t("App Lock is already on.")}
           </p>
           <button type="button" onClick={onDone} className="h-12 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white">
-            Finish
+            {t("Finish")}
           </button>
         </>
       ) : canEnableHere ? (
@@ -327,7 +328,7 @@ function AppLockActions({ onDone }: { onDone: () => void }) {
           onClick={turnOn}
           className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white transition-[scale] active:scale-[0.98] disabled:opacity-70"
         >
-          <Fingerprint className="size-5" /> {busy ? "Confirm on your phone…" : "Turn on App Lock"}
+          <Fingerprint className="size-5" /> {busy ? t("Confirm on your phone…") : t("Turn on App Lock")}
         </button>
       ) : (
         <button
@@ -338,12 +339,12 @@ function AppLockActions({ onDone }: { onDone: () => void }) {
           }}
           className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0a8a5f] text-[15px] font-semibold text-white"
         >
-          <Fingerprint className="size-5" /> Open App Lock settings
+          <Fingerprint className="size-5" /> {t("Open App Lock settings")}
         </button>
       )}
       {!isBiometricEnabled && (
         <button type="button" onClick={onDone} className="h-11 rounded-full text-[14.5px] font-medium text-[#6b6f7b] hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10">
-          Maybe later
+          {t("Maybe later")}
         </button>
       )}
     </div>

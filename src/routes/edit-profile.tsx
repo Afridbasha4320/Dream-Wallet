@@ -32,6 +32,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { t, tk } from "@/lib/i18n";
 
 export const Route = createFileRoute("/edit-profile")({
   component: EditProfilePage,
@@ -77,7 +78,7 @@ function EditProfilePage() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
-        toast.error("Image size must be under 10MB");
+        toast.error(t("Image size must be under 10MB"));
         return;
       }
       const reader = new FileReader();
@@ -101,10 +102,10 @@ function EditProfilePage() {
       await updateUserDoc(user.uid, { photoURL: url });
       await refreshProfile();
 
-      toast.success("Profile photo updated!");
+      toast.success(t("Profile photo updated!"));
     } catch (err: any) {
       console.error("Profile picture upload error:", err);
-      toast.error(err?.message || "Failed to upload photo. Please try again.");
+      toast.error(err?.message || t("Failed to upload photo. Please try again."));
     } finally {
       setIsUploading(false);
     }
@@ -120,7 +121,7 @@ function EditProfilePage() {
       await refreshProfile();
       toast.success(successMsg);
     } catch (err: any) {
-      toast.error(err?.message || "Failed to update profile");
+      toast.error(err?.message || t("Failed to update profile"));
     }
   };
 
@@ -139,13 +140,13 @@ function EditProfilePage() {
               }
             }}
             className="group grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
-            aria-label="Back"
+            aria-label={t("Back")}
           >
             <ArrowLeft className="size-[19px] stroke-[2.3] transition-[translate] duration-200 group-hover:-translate-x-0.5" />
           </button>
 
           <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-[17px] font-semibold tracking-tight text-foreground">
-            Edit Profile
+            {t("Edit Profile")}
           </h1>
 
           <div className="size-10" />
@@ -174,7 +175,7 @@ function EditProfilePage() {
             ) : (
               <div className="relative">
                 <div className="relative grid size-28 place-items-center overflow-hidden rounded-full bg-secondary shadow-[0_10px_30px_-12px_rgb(0_0_0/0.3)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-[1.03] group-active:scale-95 [&>*]:!border-0">
-                  <Avatar photoURL={profile?.photoURL} name={name || "User"} size={112} />
+                  <Avatar photoURL={profile?.photoURL} name={name || t("User")} size={112} />
                 </div>
                 {/* Camera icon badge at bottom-right */}
                 <div className="absolute -bottom-0.5 -right-0.5 grid size-9 place-items-center rounded-full bg-card text-foreground shadow-[0_2px_8px_rgb(0_0_0/0.15)] ring-1 ring-black/5 transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-active:scale-90 dark:ring-white/10">
@@ -183,7 +184,7 @@ function EditProfilePage() {
               </div>
             )}
           </div>
-          <p className="mt-3 text-[15px] text-primary">Tap to change profile photo</p>
+          <p className="mt-3 text-[15px] text-primary">{t("Tap to change profile photo")}</p>
         </div>
 
         {/* Section 1: Main Details */}
@@ -194,11 +195,11 @@ function EditProfilePage() {
             className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
           >
             <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
-              Name
+              {t("Name")}
             </span>
             <div className="flex min-w-0 items-center gap-2">
               <span className="max-w-[180px] truncate text-[16px] text-muted-foreground">
-                {name || profile?.username || "Add name"}
+                {name || profile?.username || t("Add name")}
               </span>
               <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
             </div>
@@ -212,7 +213,7 @@ function EditProfilePage() {
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-[#ff9500]/12 px-2.5 py-1 text-[12px] font-medium text-[#b35c00] dark:text-[#ffb340]">
                 <Sparkles className="size-3" />
-                Premium User
+                {t("Premium User")}
               </span>
               <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/25" strokeWidth={2.2} />
             </div>
@@ -222,14 +223,14 @@ function EditProfilePage() {
         {/* Section 2: Private Information */}
         <div className="space-y-1.5">
           <h2 className="px-4 text-[13px] font-normal uppercase tracking-[0.02em] text-muted-foreground">
-            Private Information
+            {t("Private Information")}
           </h2>
 
           <div className="group-list md:rounded-[24px] md:[&>*]:min-h-[64px] md:[&>*]:px-6 md:[&>*]:text-[17px]">
             {/* Row 1: Email (read-only) */}
             <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5">
               <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
-                Email
+                {t("Email")}
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="max-w-[190px] truncate text-[16px] text-muted-foreground">
@@ -245,7 +246,7 @@ function EditProfilePage() {
               className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
             >
               <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
-                Birthdate
+                {t("Birthdate")}
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="text-[16px] text-muted-foreground">
@@ -261,11 +262,11 @@ function EditProfilePage() {
               className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
             >
               <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
-                Gender
+                {t("Gender")}
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="text-[16px] text-muted-foreground">
-                  {gender || "Male"}
+                  {t(gender || "Male")}
                 </span>
                 <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.2} />
               </div>
@@ -277,7 +278,7 @@ function EditProfilePage() {
               className="group flex min-h-[52px] cursor-pointer items-center justify-between gap-3 px-4 py-2.5 shadow-none transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)]"
             >
               <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
-                Phone
+                {t("Phone")}
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="text-[16px] text-muted-foreground">
@@ -290,7 +291,7 @@ function EditProfilePage() {
             {/* Row 5: Currency */}
             <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2.5">
               <span className="flex shrink-0 items-center gap-3 text-[16px] text-foreground">
-                Currency
+                {t("Currency")}
               </span>
               <div className="flex min-w-0 items-center gap-2">
                 <span className="text-[16px] text-muted-foreground">
@@ -317,29 +318,29 @@ function EditProfilePage() {
       <Dialog open={isNameModalOpen} onOpenChange={setIsNameModalOpen}>
         <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Update Name</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">{t("Update Name")}</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">Full Name</Label>
+            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">{t("Full Name")}</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Your full name"
+              placeholder={t("Your full name")}
               className="h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none transition-[background-color,box-shadow] duration-200 hover:bg-secondary/80 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5 md:text-[16px]"
             />
           </div>
           <DialogFooter className="flex-row gap-2.5 sm:gap-2.5 sm:space-x-0">
             <Button variant="outline" onClick={() => setIsNameModalOpen(false)} className="h-12 flex-1 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-[0.97]">
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               onClick={() => {
-                saveField({ username: name.trim() }, "Name updated successfully");
+                saveField({ username: name.trim() }, t("Name updated successfully"));
                 setIsNameModalOpen(false);
               }}
               className="h-12 flex-1 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
             >
-              Save
+              {t("Save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -349,10 +350,10 @@ function EditProfilePage() {
       <Dialog open={isBirthdateModalOpen} onOpenChange={setIsBirthdateModalOpen}>
         <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Update Birthdate</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">{t("Update Birthdate")}</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">Date of Birth</Label>
+            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">{t("Date of Birth")}</Label>
             <Input
               type="date"
               defaultValue={birthdate ? birthdate : "2004-07-04"}
@@ -373,16 +374,16 @@ function EditProfilePage() {
           </div>
           <DialogFooter className="flex-row gap-2.5 sm:gap-2.5 sm:space-x-0">
             <Button variant="outline" onClick={() => setIsBirthdateModalOpen(false)} className="h-12 flex-1 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-[0.97]">
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               onClick={() => {
-                saveField({ birthdate }, "Birthdate updated");
+                saveField({ birthdate }, t("Birthdate updated"));
                 setIsBirthdateModalOpen(false);
               }}
               className="h-12 flex-1 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
             >
-              Save
+              {t("Save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -392,16 +393,16 @@ function EditProfilePage() {
       <Dialog open={isGenderModalOpen} onOpenChange={setIsGenderModalOpen}>
         <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Select Gender</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">{t("Select Gender")}</DialogTitle>
           </DialogHeader>
           <div className="stagger overflow-hidden rounded-2xl bg-secondary/50 dark:bg-white/5">
-            {["Male", "Female", "Other", "Prefer not to say"].map((g) => (
+            {[tk("Male"), tk("Female"), tk("Other"), tk("Prefer not to say")].map((g) => (
               <button
                 key={g}
                 type="button"
                 onClick={() => {
                   setGender(g);
-                  saveField({ gender: g }, "Gender updated");
+                  saveField({ gender: g }, t("Gender updated"));
                   setIsGenderModalOpen(false);
                 }}
                 className={`flex min-h-12 w-full cursor-pointer items-center justify-between px-4 py-3 text-[16px] transition-[background-color] duration-150 [&:not(:first-child)]:shadow-[inset_0_1px_0_var(--border)] hover:bg-secondary/80 ${
@@ -410,7 +411,7 @@ function EditProfilePage() {
                     : "text-foreground"
                 }`}
               >
-                <span>{g}</span>
+                <span>{t(g)}</span>
                 {gender === g && <Check className="pop-in size-[18px] stroke-[2.6]" />}
               </button>
             ))}
@@ -422,10 +423,10 @@ function EditProfilePage() {
       <Dialog open={isPhoneModalOpen} onOpenChange={setIsPhoneModalOpen}>
         <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">Update Phone Number</DialogTitle>
+            <DialogTitle className="font-display text-[20px] font-semibold tracking-tight">{t("Update Phone Number")}</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">Phone</Label>
+            <Label className="mb-1.5 ml-1 block text-[13px] font-medium text-muted-foreground">{t("Phone")}</Label>
             <Input
               type="tel"
               value={phone}
@@ -436,16 +437,16 @@ function EditProfilePage() {
           </div>
           <DialogFooter className="flex-row gap-2.5 sm:gap-2.5 sm:space-x-0">
             <Button variant="outline" onClick={() => setIsPhoneModalOpen(false)} className="h-12 flex-1 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-secondary/80 hover:text-foreground active:scale-[0.97]">
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               onClick={() => {
-                saveField({ phone: phone.trim() }, "Phone updated");
+                saveField({ phone: phone.trim() }, t("Phone updated"));
                 setIsPhoneModalOpen(false);
               }}
               className="h-12 flex-1 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
             >
-              Save
+              {t("Save")}
             </Button>
           </DialogFooter>
         </DialogContent>

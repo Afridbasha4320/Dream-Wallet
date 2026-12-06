@@ -18,6 +18,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { fetchUserDoc, upsertUserDoc } from "./data";
 import { getFirebaseConfig } from "./firebase.functions";
 import { initFirebase } from "./firebase";
+import { applyAccountLanguage, t } from "./i18n";
 
 export type Profile = {
   uid: string;
@@ -68,23 +69,23 @@ export function isUserEmailVerificationRequired(user: User | null): boolean {
 export function friendlyAuthError(err: unknown) {
   const code = (err as { code?: string })?.code ?? "";
   const map: Record<string, string> = {
-    "auth/email-already-in-use": "That email is already registered. Try logging in instead.",
-    "auth/invalid-email": "Please enter a valid email address.",
-    "auth/weak-password": "Password should be at least 6 characters.",
-    "auth/invalid-credential": "Incorrect email or password.",
-    "auth/wrong-password": "Incorrect email or password.",
-    "auth/user-not-found": "No account found with that email.",
-    "auth/too-many-requests": "Too many attempts. Please wait a moment and try again.",
-    "auth/popup-closed-by-user": "Sign-in was cancelled before completion.",
-    "auth/cancelled-popup-request": "Sign-in popup was cancelled.",
-    "auth/popup-blocked": "Your browser blocked the sign-in popup. Allow popups and retry.",
-    "auth/network-request-failed": "Network problem. Check your connection and try again.",
+    "auth/email-already-in-use": t("That email is already registered. Try logging in instead."),
+    "auth/invalid-email": t("Please enter a valid email address."),
+    "auth/weak-password": t("Password should be at least 6 characters."),
+    "auth/invalid-credential": t("Incorrect email or password."),
+    "auth/wrong-password": t("Incorrect email or password."),
+    "auth/user-not-found": t("No account found with that email."),
+    "auth/too-many-requests": t("Too many attempts. Please wait a moment and try again."),
+    "auth/popup-closed-by-user": t("Sign-in was cancelled before completion."),
+    "auth/cancelled-popup-request": t("Sign-in popup was cancelled."),
+    "auth/popup-blocked": t("Your browser blocked the sign-in popup. Allow popups and retry."),
+    "auth/network-request-failed": t("Network problem. Check your connection and try again."),
     "auth/operation-not-allowed":
-      "Sign in with Apple requires the Services ID and Private Key (.p8) to be configured in Firebase Console > Authentication > Sign-in method > Apple.",
+      t("Sign in with Apple requires the Services ID and Private Key (.p8) to be configured in Firebase Console > Authentication > Sign-in method > Apple."),
     "auth/account-exists-with-different-credential":
-      "An account already exists with this email using another sign-in method. Please sign in using your original method.",
-    "auth/credential-already-in-use": "This credential is already linked to another account.",
-    "auth/user-disabled": "This account has been disabled. Please contact support.",
+      t("An account already exists with this email using another sign-in method. Please sign in using your original method."),
+    "auth/credential-already-in-use": t("This credential is already linked to another account."),
+    "auth/user-disabled": t("This account has been disabled. Please contact support."),
   };
   if (map[code]) return map[code];
   const message = (err as Error)?.message ?? "";
@@ -92,7 +93,7 @@ export function friendlyAuthError(err: unknown) {
     message
       .replace("Firebase: ", "")
       .replace(/\(auth.*\)\.?/, "")
-      .trim() || "Something went wrong."
+      .trim() || t("Something went wrong.")
   );
 }
 
@@ -116,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (next) {
             try {
               const data = await fetchUserDoc(next.uid);
+              applyAccountLanguage(data?.["language"]);
               setProfile({
                 uid: next.uid,
                 username: (data?.["username"] as string) ?? next.displayName ?? "",
@@ -138,7 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
       } catch {
         if (active) {
-          setError("We couldn't connect to your account service. Please refresh.");
+          setError(t("We couldn't connect to your account service. Please refresh."));
           setLoading(false);
         }
       }
@@ -263,7 +265,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const sendVerification = useCallback(async () => {
     const { auth } = initFirebase(await getFirebaseConfig());
     const currentUser = auth.currentUser;
-    if (!currentUser) throw new Error("No signed-in user.");
+    if (!currentUser) throw new Error(t("No signed-in user."));
     await sendEmailVerification(currentUser);
   }, []);
 

@@ -12,13 +12,14 @@ import {
   type DreamChart,
   type DreamMessage,
 } from "@/lib/dream-ai";
+import { t, tk } from "@/lib/i18n";
 
 const SUGGESTIONS = [
-  "How much did I spend this month?",
-  "Where is most of my money going?",
-  "Compare with last month",
-  "How is my budget doing?",
-  "How much did my family spend?",
+  tk("How much did I spend this month?"),
+  tk("Where is most of my money going?"),
+  tk("Compare with last month"),
+  tk("How is my budget doing?"),
+  tk("How much did my family spend?"),
 ];
 
 const COLORS = ["#0a8a5f", "#7c3aed", "#f59e0b", "#3b82f6", "#ef4444", "#ec4899"];
@@ -79,7 +80,7 @@ export function DreamAI() {
         return next;
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+      setError(e instanceof Error ? e.message : t("Something went wrong. Try again."));
     } finally {
       setBusy(false);
     }
@@ -98,7 +99,7 @@ export function DreamAI() {
       <Dialog.Trigger asChild>
         <button
           type="button"
-          aria-label="Open Dream AI assistant"
+          aria-label={t("Open Dream AI assistant")}
           data-tour="dreamai"
           className="dream-ai-fab group fixed right-4 z-[45] grid size-[54px] place-items-center rounded-full text-white shadow-[0_10px_28px_-8px_rgb(91_33_182/0.65)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90 md:right-8"
         >
@@ -130,22 +131,22 @@ export function DreamAI() {
               </span>
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="font-[var(--font-display)] text-[17px] font-semibold leading-tight text-[#1d1d1f] dark:text-white">
-                  Dream AI
+                  {t("Dream AI")}
                 </Dialog.Title>
-                <p className="truncate text-[12px] text-muted-foreground">Answers from your own Dream Pocket data</p>
+                <p className="truncate text-[12px] text-muted-foreground">{t("Answers from your own Dream Pocket data")}</p>
               </div>
               {messages.length > 0 && (
                 <button
                   type="button"
                   onClick={clearChat}
-                  aria-label="Clear chat"
+                  aria-label={t("Clear chat")}
                   className="grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-black/5 dark:hover:bg-white/10"
                 >
                   <RotateCcw className="size-[18px]" />
                 </button>
               )}
               <Dialog.Close
-                aria-label="Close"
+                aria-label={t("Close")}
                 className="grid size-9 place-items-center rounded-full bg-black/5 text-[#1d1d1f] transition-colors hover:bg-black/10 dark:bg-white/10 dark:text-white"
               >
                 <X className="size-[18px]" />
@@ -159,13 +160,13 @@ export function DreamAI() {
               <div className="flex min-h-full flex-col justify-end gap-4 pb-2 pt-6">
                 <div className="px-1">
                   <p className="font-[var(--font-display)] text-[26px] font-semibold leading-tight tracking-tight text-[#1d1d1f] dark:text-white">
-                    Hi{firstName ? ` ${firstName}` : ""},<br />
+                    {firstName ? t("Hi {name},", { name: firstName }) : t("Hi,")}<br />
                     <span className="bg-gradient-to-r from-[#7c3aed] via-[#2563eb] to-[#0a8a5f] bg-clip-text text-transparent">
-                      ask me about your money.
+                      {t("ask me about your money.")}
                     </span>
                   </p>
                   <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
-                    I read your expenses, budget and family groups and explain them simply. I can't change anything yet.
+                    {t("I read your expenses, budget and family groups and explain them simply. I can't change anything yet.")}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -173,10 +174,10 @@ export function DreamAI() {
                     <button
                       key={s}
                       type="button"
-                      onClick={() => send(s)}
+                      onClick={() => send(t(s))}
                       className="rounded-full bg-white px-3.5 py-2 text-left text-[13px] font-medium text-[#1d1d1f] shadow-[0_1px_2px_rgb(0_0_0/0.06)] ring-1 ring-black/[0.06] transition-[scale,background-color] duration-200 hover:bg-[#f1ecff] active:scale-95 dark:bg-white/[0.06] dark:text-white dark:ring-white/10"
                     >
-                      {s}
+                      {t(s)}
                     </button>
                   ))}
                 </div>
@@ -191,7 +192,7 @@ export function DreamAI() {
                     <span className="dream-ai-dots flex gap-1" aria-hidden>
                       <i /> <i /> <i />
                     </span>
-                    Checking your numbers…
+                    {t("Checking your numbers…")}
                   </div>
                 )}
               </div>
@@ -225,14 +226,14 @@ export function DreamAI() {
                     void send(input);
                   }
                 }}
-                placeholder="Ask Dream AI…"
-                aria-label="Ask Dream AI"
+                placeholder={t("Ask Dream AI…")}
+                aria-label={t("Ask Dream AI")}
                 className="max-h-28 min-h-[40px] flex-1 resize-none bg-transparent py-2.5 text-[15px] text-[#1d1d1f] outline-none placeholder:text-muted-foreground dark:text-white"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || busy}
-                aria-label="Send"
+                aria-label={t("Send")}
                 className="grid size-10 shrink-0 place-items-center rounded-full bg-[#1d1d1f] text-white transition-[scale,opacity] duration-200 active:scale-90 disabled:opacity-30 dark:bg-white dark:text-black"
               >
                 {busy ? <Loader2 className="size-[18px] animate-spin" /> : <ArrowUp className="size-[18px] stroke-[2.4]" />}
@@ -299,7 +300,7 @@ function ChartCard({ chart }: { chart: DreamChart }) {
               <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} interval="preserveStartEnd" />
               <Tooltip
                 cursor={{ fill: "rgb(124 58 237 / 0.08)" }}
-                formatter={(v: number) => [inr(v), "Spent"]}
+                formatter={(v: number) => [inr(v), t("Spent")]}
                 contentStyle={{ borderRadius: 12, border: "none", fontSize: 12, boxShadow: "0 6px 20px -8px rgb(0 0 0/0.3)" }}
               />
               <Bar dataKey="value" radius={[6, 6, 2, 2]} fill="var(--chart-1)" maxBarSize={28} animationDuration={600} />

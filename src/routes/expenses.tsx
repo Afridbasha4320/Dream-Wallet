@@ -48,6 +48,13 @@ import {
 } from "@/components/ui/sheet";
 import { AppShell } from "@/components/AppShell";
 import { ExpenseDetailsDialog } from "@/components/ExpenseDetailsDialog";
+import { dateLocale, t, tCategory, tRich, tk } from "@/lib/i18n";
+
+// Count lines below choose one of these keys.
+tk("<n>{count}</n> transaction found");
+tk("<n>{count}</n> transactions found");
+tk("<n>{count}</n> transaction recorded");
+tk("<n>{count}</n> transactions recorded");
 
 export const Route = createFileRoute("/expenses")({
   component: ExpensesRoute,
@@ -61,11 +68,11 @@ function getMonthYearHeader(dateStr?: string): string {
       const year = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10) - 1;
       const d = new Date(year, month, 1);
-      return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      return d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     }
     const d = new Date(dateStr);
     if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      return d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     }
   } catch {}
   return "October 2026";
@@ -76,7 +83,7 @@ function formatShortDate(iso?: string) {
   const parts = iso.split("-").map(Number);
   if (parts.length >= 3) {
     const [y, m, d] = parts;
-    return new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+    return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
       day: "2-digit",
       month: "short",
     });
@@ -95,12 +102,12 @@ function formatExpenseTime(expense: Expense): string {
 
   if (expense.createdAt?.seconds) {
     const d = new Date(expense.createdAt.seconds * 1000);
-    const dateFormatted = d.toLocaleDateString("en-IN", {
+    const dateFormatted = d.toLocaleDateString(dateLocale(), {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
-    const timeStr = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
+    const timeStr = d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
     return `${dateFormatted}, ${timeStr}`;
   }
 
@@ -108,7 +115,7 @@ function formatExpenseTime(expense: Expense): string {
     const parts = expense.date.split("-").map(Number);
     if (parts.length >= 3) {
       const [y, m, d] = parts;
-      const dateFormatted = new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+      const dateFormatted = new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -117,7 +124,7 @@ function formatExpenseTime(expense: Expense): string {
     }
   }
 
-  return expense.date || "Today";
+  return expense.date || t("Today");
 }
 
 function ExpensesRoute() {
@@ -182,6 +189,7 @@ function ExpensesRoute() {
         (e) =>
           e.title.toLowerCase().includes(q) ||
           e.category.toLowerCase().includes(q) ||
+          tCategory(e.category).toLowerCase().includes(q) ||
           (e.description && e.description.toLowerCase().includes(q)),
       );
     }
@@ -201,24 +209,24 @@ function ExpensesRoute() {
   const FilterOptions = () => (
     <div className="space-y-5 pb-2">
       <div className="space-y-1.5">
-        <label className="block px-1 text-[13px] text-muted-foreground">Time Period</label>
+        <label className="block px-1 text-[13px] text-muted-foreground">{t("Time Period")}</label>
         <Select value={timeFilter} onValueChange={setTimeFilter}>
           <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Time</SelectItem>
-            <SelectItem value="this_month">This Month</SelectItem>
-            <SelectItem value="past_7_days">Past 7 Days</SelectItem>
-            <SelectItem value="select_month">Select Month</SelectItem>
-            <SelectItem value="custom_range">Custom Range</SelectItem>
+            <SelectItem value="all">{t("All Time")}</SelectItem>
+            <SelectItem value="this_month">{t("This Month")}</SelectItem>
+            <SelectItem value="past_7_days">{t("Past 7 Days")}</SelectItem>
+            <SelectItem value="select_month">{t("Select Month")}</SelectItem>
+            <SelectItem value="custom_range">{t("Custom Range")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
 
       {timeFilter === "select_month" && (
         <div className="slide-down space-y-1.5">
-          <label className="block px-1 text-[13px] text-muted-foreground">Month</label>
+          <label className="block px-1 text-[13px] text-muted-foreground">{t("Month")}</label>
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
             <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
               <SelectValue />
@@ -237,7 +245,7 @@ function ExpensesRoute() {
       {timeFilter === "custom_range" && (
         <div className="slide-down grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="block px-1 text-[13px] text-muted-foreground">From Date</label>
+            <label className="block px-1 text-[13px] text-muted-foreground">{t("From Date")}</label>
             <Input
               type="date"
               value={customRange.from}
@@ -246,7 +254,7 @@ function ExpensesRoute() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block px-1 text-[13px] text-muted-foreground">To Date</label>
+            <label className="block px-1 text-[13px] text-muted-foreground">{t("To Date")}</label>
             <Input
               type="date"
               value={customRange.to}
@@ -258,16 +266,16 @@ function ExpensesRoute() {
       )}
 
       <div className="space-y-1.5">
-        <label className="block px-1 text-[13px] text-muted-foreground">Category</label>
+        <label className="block px-1 text-[13px] text-muted-foreground">{t("Category")}</label>
         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
           <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="all">{t("All Categories")}</SelectItem>
             {CATEGORY_NAMES.map((c) => (
               <SelectItem key={c} value={c}>
-                {c}
+                {tCategory(c)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -275,16 +283,16 @@ function ExpensesRoute() {
       </div>
 
       <div className="space-y-1.5">
-        <label className="block px-1 text-[13px] text-muted-foreground">Sort By</label>
+        <label className="block px-1 text-[13px] text-muted-foreground">{t("Sort By")}</label>
         <Select value={sortOrder} onValueChange={setSortOrder}>
           <SelectTrigger className="h-12 rounded-xl border border-input bg-card px-4 text-[15px] shadow-none focus:border-primary focus:ring-4 focus:ring-primary/15 data-[state=open]:border-primary">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="newest">Newest First</SelectItem>
-            <SelectItem value="oldest">Oldest First</SelectItem>
-            <SelectItem value="highest">Highest Amount</SelectItem>
-            <SelectItem value="lowest">Lowest Amount</SelectItem>
+            <SelectItem value="newest">{t("Newest First")}</SelectItem>
+            <SelectItem value="oldest">{t("Oldest First")}</SelectItem>
+            <SelectItem value="highest">{t("Highest Amount")}</SelectItem>
+            <SelectItem value="lowest">{t("Lowest Amount")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -301,7 +309,7 @@ function ExpensesRoute() {
             setSearch("");
           }}
         >
-          Reset Filters
+          {t("Reset Filters")}
         </Button>
       </div>
     </div>
@@ -314,14 +322,18 @@ function ExpensesRoute() {
         <div className="hidden md:block md-reveal mb-10">
           <p className="flex items-center gap-2 text-[17px] font-semibold text-foreground">
             <ReceiptText className="size-5 text-primary" />
-            Expenses
+            {t("Expenses")}
           </p>
-          <h1 className="md-headline-reveal mt-3 text-[48px] font-semibold leading-[1.07] tracking-[-0.025em] text-foreground lg:text-[56px]">History.</h1>
+          <h1 className="md-headline-reveal mt-3 text-[48px] font-semibold leading-[1.07] tracking-[-0.025em] text-foreground lg:text-[56px]">{t("History.")}</h1>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             <p className="text-[21px] leading-[1.38] text-muted-foreground">
-              <span key={`dcount-${filteredExpenses.length}`} className="value-pop num inline-block font-semibold text-foreground">{filteredExpenses.length}</span>{" "}
-              {filteredExpenses.length === 1 ? "transaction" : "transactions"}
-              {(timeFilter !== "all" || categoryFilter !== "all" || search) ? " found" : " recorded"}
+              {tRich(
+                (timeFilter !== "all" || categoryFilter !== "all" || search)
+                  ? filteredExpenses.length === 1 ? "<n>{count}</n> transaction found" : "<n>{count}</n> transactions found"
+                  : filteredExpenses.length === 1 ? "<n>{count}</n> transaction recorded" : "<n>{count}</n> transactions recorded",
+                { n: (c) => <span key={`dcount-${filteredExpenses.length}`} className="value-pop num inline-block font-semibold text-foreground">{c}</span> },
+                { count: filteredExpenses.length },
+              )}
             </p>
             {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest" || search) && (
               <button
@@ -335,7 +347,7 @@ function ExpensesRoute() {
                 }}
                 className="inline-flex cursor-pointer items-center gap-0.5 text-[17px] text-primary hover:underline"
               >
-                Clear filters
+                {t("Clear filters")}
                 <ChevronRight className="size-4" />
               </button>
             )}
@@ -350,7 +362,7 @@ function ExpensesRoute() {
             <div className="hero-card p-5 md:hidden">
               <div className="flex items-center justify-between gap-3">
                 <h1 className="font-display text-[28px] font-semibold leading-tight tracking-tight text-foreground md:text-[32px]">
-                  History
+                  {t("History")}
                 </h1>
                 <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-card/80 text-primary shadow-[var(--shadow-card)]">
                   <ReceiptText className="size-5" />
@@ -359,16 +371,22 @@ function ExpensesRoute() {
 
               <div className="mt-5 flex items-end justify-between gap-3">
                 <p className="flex min-w-0 items-baseline gap-2 text-[13px] text-muted-foreground">
-                  <span
-                    key={`count-${filteredExpenses.length}`}
-                    className="value-pop num origin-left text-[40px] font-semibold leading-none tracking-tight text-foreground"
-                  >
-                    {filteredExpenses.length}
-                  </span>
-                  <span className="truncate">
-                    {filteredExpenses.length === 1 ? "transaction" : "transactions"}
-                    {(timeFilter !== "all" || categoryFilter !== "all" || search) ? " found" : " recorded"}
-                  </span>
+                  {tRich(
+                    (timeFilter !== "all" || categoryFilter !== "all" || search)
+                      ? filteredExpenses.length === 1 ? "<n>{count}</n> transaction found" : "<n>{count}</n> transactions found"
+                      : filteredExpenses.length === 1 ? "<n>{count}</n> transaction recorded" : "<n>{count}</n> transactions recorded",
+                    {
+                      n: (c) => (
+                        <span
+                          key={`count-${filteredExpenses.length}`}
+                          className="value-pop num origin-left text-[40px] font-semibold leading-none tracking-tight text-foreground"
+                        >
+                          {c}
+                        </span>
+                      ),
+                    },
+                    { count: filteredExpenses.length },
+                  )}
                 </p>
                 {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest" || search) && (
                   <button
@@ -382,7 +400,7 @@ function ExpensesRoute() {
                     }}
                     className="btn-pill btn-secondary pop-in shrink-0 cursor-pointer !px-4 text-[13px]"
                   >
-                    Clear filters
+                    {t("Clear filters")}
                   </button>
                 )}
               </div>
@@ -394,7 +412,7 @@ function ExpensesRoute() {
                 <Search className="mr-2 size-[18px] shrink-0 text-muted-foreground transition-colors duration-200 group-focus-within/search:text-primary" />
                 <input
                   type="text"
-                  placeholder="Search by name, category or note..."
+                  placeholder={t("Search by name, category or note...")}
                   className="min-w-0 flex-1 bg-transparent pr-1 text-[15px] md:text-[17px] text-foreground outline-none placeholder:text-muted-foreground"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -404,7 +422,7 @@ function ExpensesRoute() {
                     type="button"
                     onClick={() => setSearch("")}
                     className="pop-in mr-1 grid size-8 shrink-0 cursor-pointer place-items-center rounded-full bg-muted-foreground/25 text-[10px] font-semibold text-foreground/70 transition-[background-color,scale] duration-200 hover:bg-muted-foreground/35 active:scale-90"
-                    aria-label="Clear search"
+                    aria-label={t("Clear search")}
                   >
                     ✕
                   </button>
@@ -413,7 +431,7 @@ function ExpensesRoute() {
                   <button
                     type="button"
                     className="relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-90"
-                    aria-label="Filter transactions"
+                    aria-label={t("Filter transactions")}
                   >
                     <SlidersHorizontal className="size-[18px]" />
                     {(timeFilter !== "all" || categoryFilter !== "all" || sortOrder !== "newest") && (
@@ -429,8 +447,8 @@ function ExpensesRoute() {
               >
                 <div aria-hidden className="mx-auto mb-2 h-1.5 w-9 rounded-full bg-muted-foreground/30" />
                 <SheetHeader className="mb-4 text-left">
-                  <SheetTitle className="text-[22px] font-semibold tracking-tight">Filters</SheetTitle>
-                  <SheetDescription className="text-[13px]">Refine your transaction history</SheetDescription>
+                  <SheetTitle className="text-[22px] font-semibold tracking-tight">{t("Filters")}</SheetTitle>
+                  <SheetDescription className="text-[13px]">{t("Refine your transaction history")}</SheetDescription>
                 </SheetHeader>
                 <FilterOptions />
               </SheetContent>
@@ -467,11 +485,11 @@ function ExpensesRoute() {
                   </span>
                   <span className="h-3.5 w-16 rounded-full bg-secondary" />
                 </div>
-                <p className="pt-3 text-center text-[13px] text-muted-foreground animate-pulse">Loading history...</p>
+                <p className="pt-3 text-center text-[13px] text-muted-foreground animate-pulse">{t("Loading history...")}</p>
               </div>
             ) : isError ? (
               <div className="fade-in m-3 rounded-2xl bg-destructive/10 px-4 py-8 text-center text-[14px] font-medium text-destructive">
-                Failed to load transactions: {error?.message || "Unknown error"}
+                {t("Failed to load transactions: {error}", { error: error?.message || t("Unknown error") })}
               </div>
             ) : filteredExpenses.length > 0 ? (
               <div>
@@ -479,7 +497,7 @@ function ExpensesRoute() {
                   const isIncome = (expense.category || "").toLowerCase() === "income" || expense.amount < 0;
                   const displayTitle = expense.title.startsWith("Paid to") || expense.title.startsWith("Received from") || expense.title.startsWith("Cashback from")
                     ? expense.title
-                    : isIncome ? `Received from ${expense.title}` : `Paid to ${expense.title}`;
+                    : isIncome ? t("Received from {name}", { name: expense.title }) : t("Paid to {name}", { name: expense.title });
                   const timeLabel = formatExpenseTime(expense);
                   const currentMonth = getMonthYearHeader(expense.date);
                   const prevMonth = idx > 0 ? getMonthYearHeader(filteredExpenses[idx - 1].date) : null;
@@ -527,7 +545,7 @@ function ExpensesRoute() {
                             {expense.imageUrl && (
                               <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-secondary px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
                                 <Paperclip className="size-2.5" />
-                                Receipt
+                                {t("Receipt")}
                               </span>
                             )}
                           </div>
@@ -546,9 +564,9 @@ function ExpensesRoute() {
                 <div className="mb-4 grid size-14 place-items-center rounded-2xl bg-secondary text-muted-foreground">
                   <Wallet className="size-7 stroke-[1.6]" />
                 </div>
-                <h3 className="text-[17px] font-semibold tracking-tight">No transactions found</h3>
+                <h3 className="text-[17px] font-semibold tracking-tight">{t("No transactions found")}</h3>
                 <p className="mt-1 mb-5 max-w-[260px] text-[13px] text-muted-foreground">
-                  No transactions match your current search or filters.
+                  {t("No transactions match your current search or filters.")}
                 </p>
                 <Button
                   variant="outline"
@@ -559,7 +577,7 @@ function ExpensesRoute() {
                     setCategoryFilter("all");
                   }}
                 >
-                  Clear Filters
+                  {t("Clear Filters")}
                 </Button>
               </div>
             )}

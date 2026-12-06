@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 
 import { CATEGORIES } from "@/lib/expense-utils";
+import { formatDate, t, tCategory, tRich, tk } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { fetchExpenses } from "@/lib/data";
@@ -54,15 +55,15 @@ import {
  */
 
 export const expenseFormSchema = z.object({
-  title: z.string().min(2, "Expense name must be at least 2 characters").max(60, "Name is too long"),
-  amount: z.coerce.number().positive("Amount must be greater than 0"),
-  category: z.string().min(1, "Please select a category"),
-  customCategory: z.string().max(30, "Custom category name is too long").optional(),
-  date: z.string().min(1, "Please select a date"),
+  title: z.string().min(2, tk("Expense name must be at least 2 characters")).max(60, tk("Name is too long")),
+  amount: z.coerce.number().positive(tk("Amount must be greater than 0")),
+  category: z.string().min(1, tk("Please select a category")),
+  customCategory: z.string().max(30, tk("Custom category name is too long")).optional(),
+  date: z.string().min(1, tk("Please select a date")),
   paymentType: z.string(),
   upiApp: z.string(),
-  customUpiApp: z.string().max(50, "App name is too long").optional(),
-  description: z.string().max(200, "Notes cannot exceed 200 characters").optional(),
+  customUpiApp: z.string().max(50, tk("App name is too long")).optional(),
+  description: z.string().max(200, tk("Notes cannot exceed 200 characters")).optional(),
   isBudgetExpense: z.boolean(),
   /** Budget form only: "profit" is saved as a negative amount (the app's income convention),
    *  so it lowers "spent" and raises the remaining budget. */
@@ -73,10 +74,10 @@ export type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
 
 export const PAYMENT_METHODS = [
   { id: "UPI", label: "UPI", image: "/payment-icons/upi.png" },
-  { id: "Cash", label: "Cash", image: "/payment-icons/cash.png" },
-  { id: "Debit Card", label: "Debit Card", icon: CreditCard },
-  { id: "Credit Card", label: "Credit Card", icon: CreditCard },
-  { id: "Bank Transfer", label: "Bank Transfer", icon: Landmark },
+  { id: "Cash", label: tk("Cash"), image: "/payment-icons/cash.png" },
+  { id: "Debit Card", label: tk("Debit Card"), icon: CreditCard },
+  { id: "Credit Card", label: tk("Credit Card"), icon: CreditCard },
+  { id: "Bank Transfer", label: tk("Bank Transfer"), icon: Landmark },
 ] as const;
 
 export const UPI_APPS = [
@@ -88,7 +89,7 @@ export const UPI_APPS = [
   { id: "Amazon Pay", label: "Amazon Pay", image: "/payment-icons/amazonpay.png" },
   { id: "FamPay", label: "FamPay", image: "/payment-icons/fampay.png" },
   { id: "MobiKwik", label: "MobiKwik", image: "/payment-icons/mobikwik.png" },
-  { id: "Others", label: "Others", image: "/payment-icons/upi.png" },
+  { id: "Others", label: tk("Others"), image: "/payment-icons/upi.png" },
 ] as const;
 
 export type ExpenseFormSubmitExtras = {
@@ -99,8 +100,7 @@ export type ExpenseFormSubmitExtras = {
 };
 
 export function ExpenseForm({
-  titlePrefix,
-  titleAccent,
+  titleKey,
   subtitle,
   defaultValues,
   existingImageUrl = null,
@@ -114,10 +114,10 @@ export function ExpenseForm({
   deletePending = false,
   quickDates = false,
   noFutureDates = false,
-  dateLabel = "Date",
+  dateLabel = t("Date"),
 }: {
-  titlePrefix: string;
-  titleAccent: string;
+  /** Whole title as one key, e.g. tk("Add <accent>Expense</accent>"), so each language can order the words. */
+  titleKey: string;
   subtitle?: ReactNode;
   defaultValues: ExpenseFormValues;
   existingImageUrl?: string | null;
@@ -159,7 +159,7 @@ export function ExpenseForm({
     const selected = e.target.files?.[0];
     if (selected) {
       if (selected.size > 5 * 1024 * 1024) {
-        toast.error("Image must be less than 5MB");
+        toast.error(t("Image must be less than 5MB"));
         return;
       }
       setFile(selected);
@@ -182,7 +182,7 @@ export function ExpenseForm({
     if (values.category === "Other" && !values.customCategory?.trim()) {
       form.setError("customCategory", {
         type: "manual",
-        message: "Please enter custom category name",
+        message: tk("Please enter custom category name"),
       });
       setShowCategoryDialog(true);
       return;
@@ -215,8 +215,10 @@ export function ExpenseForm({
     ...(otherIdx < 0 ? [] : CATEGORIES.slice(otherIdx)),
   ];
 
-  const filteredCategories = allCategories.filter((c) =>
-    c.name.toLowerCase().includes(categorySearch.toLowerCase())
+  const filteredCategories = allCategories.filter(
+    (c) =>
+      c.name.toLowerCase().includes(categorySearch.toLowerCase()) ||
+      tCategory(c.name).toLowerCase().includes(categorySearch.toLowerCase())
   );
 
   return (
@@ -229,7 +231,7 @@ export function ExpenseForm({
           type="button"
           onClick={onBack}
           className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <ArrowLeft className="size-5" />
         </button>
@@ -252,7 +254,7 @@ export function ExpenseForm({
             <AlertDialogTrigger asChild>
               <button
                 type="button"
-                aria-label="Delete expense"
+                aria-label={t("Delete expense")}
                 className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-destructive transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
               >
                 <Trash2 className="size-[18px]" />
@@ -260,19 +262,18 @@ export function ExpenseForm({
             </AlertDialogTrigger>
             <AlertDialogContent className="rounded-[1.75rem] border-0">
               <AlertDialogHeader>
-                <AlertDialogTitle className="text-[19px] font-semibold tracking-tight">Are you absolutely sure?</AlertDialogTitle>
+                <AlertDialogTitle className="text-[19px] font-semibold tracking-tight">{t("Are you absolutely sure?")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This action cannot be undone. This will permanently delete your expense and remove
-                  it from your budget calculations.
+                  {t("This action cannot be undone. This will permanently delete your expense and remove it from your budget calculations.")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="h-11 rounded-full border-0 bg-secondary shadow-none hover:bg-secondary/80">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="h-11 rounded-full border-0 bg-secondary shadow-none hover:bg-secondary/80">{t("Cancel")}</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => onDelete()}
                   className="h-11 rounded-full bg-destructive text-white shadow-none hover:bg-destructive/90"
                 >
-                  {deletePending ? <Loader2 className="size-4 animate-spin" /> : "Delete Expense"}
+                  {deletePending ? <Loader2 className="size-4 animate-spin" /> : t("Delete Expense")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -287,7 +288,7 @@ export function ExpenseForm({
       {/* ========================================================================= */}
       <div className="slide-down mx-auto w-full max-w-xl px-4 pt-4 pb-4 md:max-w-[980px] md:px-6 md:pt-12 md:pb-12 md:text-center">
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight text-foreground md:text-[48px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[56px]">
-          {titlePrefix} <span className="text-primary">{titleAccent}</span>
+          {tRich(titleKey, { accent: (c) => <span className="text-primary">{c}</span> })}
         </h1>
         {subtitle && (
           <p className="eyebrow mt-0.5 md:mt-3 md:text-[21px] md:leading-[1.38]">
@@ -303,28 +304,28 @@ export function ExpenseForm({
         <form onSubmit={form.handleSubmit(onSubmit)} className="stagger space-y-6 md:space-y-8">
           {/* 0. Budget only: Expense / Profit radio */}
           {defaultValues.isBudgetExpense && (
-            <div role="radiogroup" aria-label="Entry type" className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
-              {(["expense", "profit"] as const).map((t) => {
-                const active = entryType === t;
+            <div role="radiogroup" aria-label={t("Entry type")} className="grid grid-cols-2 gap-2 rounded-full bg-secondary p-1">
+              {(["expense", "profit"] as const).map((kind) => {
+                const active = entryType === kind;
                 return (
                   <button
-                    key={t}
+                    key={kind}
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    onClick={() => form.setValue("entryType", t, { shouldDirty: true })}
+                    onClick={() => form.setValue("entryType", kind, { shouldDirty: true })}
                     className={`flex h-11 items-center justify-center gap-2 rounded-full text-[15px] font-semibold transition-[background-color,color,box-shadow] duration-200 ${
                       active
-                        ? t === "profit"
+                        ? kind === "profit"
                           ? "bg-white text-[#0a8a5f] shadow-[0_2px_8px_-2px_rgb(0_0_0/0.15)] dark:bg-[#1c1c1e] dark:text-[#34d399]"
                           : "bg-white text-foreground shadow-[0_2px_8px_-2px_rgb(0_0_0/0.15)] dark:bg-[#1c1c1e]"
                         : "text-muted-foreground"
                     }`}
                   >
-                    <span className={`grid size-4 place-items-center rounded-full border-2 ${active ? (t === "profit" ? "border-[#0a8a5f]" : "border-foreground") : "border-muted-foreground/50"}`}>
-                      {active && <span className={`size-1.5 rounded-full ${t === "profit" ? "bg-[#0a8a5f]" : "bg-foreground"}`} />}
+                    <span className={`grid size-4 place-items-center rounded-full border-2 ${active ? (kind === "profit" ? "border-[#0a8a5f]" : "border-foreground") : "border-muted-foreground/50"}`}>
+                      {active && <span className={`size-1.5 rounded-full ${kind === "profit" ? "bg-[#0a8a5f]" : "bg-foreground"}`} />}
                     </span>
-                    {t === "profit" ? "+ Profit" : "Expense"}
+                    {kind === "profit" ? t("+ Profit") : t("Expense")}
                   </button>
                 );
               })}
@@ -339,7 +340,7 @@ export function ExpenseForm({
                   ₹
                 </div>
                 <label className="flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
-                  Amount <span className="text-destructive">*</span>
+                  {t("Amount")} <span className="text-destructive">*</span>
                 </label>
               </div>
               <input
@@ -351,7 +352,7 @@ export function ExpenseForm({
               />
               {form.formState.errors.amount && (
                 <p className="mt-2 text-[13px] text-destructive">
-                  {form.formState.errors.amount.message}
+                  {t(form.formState.errors.amount.message ?? "")}
                 </p>
               )}
             </div>
@@ -371,8 +372,8 @@ export function ExpenseForm({
                     <Calendar className="size-4 shrink-0 opacity-70" />
                     <span className="truncate">
                       {form.watch("date")
-                        ? format(new Date(`${form.watch("date")}T00:00:00`), "dd MMM yyyy")
-                        : "Select date"}
+                        ? formatDate(new Date(`${form.watch("date")}T00:00:00`), { day: "2-digit", month: "short", year: "numeric" })
+                        : t("Select date")}
                     </span>
                   </button>
                 </PopoverTrigger>
@@ -395,8 +396,8 @@ export function ExpenseForm({
             {quickDates && (
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 {[
-                  { label: "Today", value: format(new Date(), "yyyy-MM-dd") },
-                  { label: "Yesterday", value: format(new Date(Date.now() - 86_400_000), "yyyy-MM-dd") },
+                  { label: t("Today"), value: format(new Date(), "yyyy-MM-dd") },
+                  { label: t("Yesterday"), value: format(new Date(Date.now() - 86_400_000), "yyyy-MM-dd") },
                 ].map((q) => (
                   <button
                     key={q.label}
@@ -408,7 +409,7 @@ export function ExpenseForm({
                     {q.label}
                   </button>
                 ))}
-                <span className="text-[12px] text-muted-foreground">or tap the date for an earlier day</span>
+                <span className="text-[12px] text-muted-foreground">{t("or tap the date for an earlier day")}</span>
               </div>
             )}
           </div>
@@ -422,17 +423,17 @@ export function ExpenseForm({
               </div>
               <div className="min-w-0 flex-1">
                 <label className="flex items-center gap-1 text-[13px] text-muted-foreground">
-                  Expense Name <span className="text-destructive">*</span>
+                  {t("Expense Name")} <span className="text-destructive">*</span>
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g., Lunch at Restaurant"
+                  placeholder={t("e.g., Lunch at Restaurant")}
                   {...form.register("title")}
                   className="h-8 w-full bg-transparent text-[17px] font-medium text-foreground caret-primary outline-none placeholder:font-normal placeholder:text-muted-foreground/50"
                 />
                 {form.formState.errors.title && (
                   <p className="pt-0.5 text-[13px] text-destructive">
-                    {form.formState.errors.title.message}
+                    {t(form.formState.errors.title.message ?? "")}
                   </p>
                 )}
               </div>
@@ -451,12 +452,12 @@ export function ExpenseForm({
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1 text-[13px] text-muted-foreground">
-                    Category <span className="text-destructive">*</span>
+                    {t("Category")} <span className="text-destructive">*</span>
                   </div>
                   <div className="truncate text-[17px] font-medium text-foreground">
                     {selectedCategory === "Other" && form.watch("customCategory")
                       ? form.watch("customCategory")
-                      : selectedCategory || "Select category"}
+                      : selectedCategory ? tCategory(selectedCategory) : t("Select category")}
                   </div>
                 </div>
               </div>
@@ -468,7 +469,7 @@ export function ExpenseForm({
           <div className="space-y-2">
             <div className="px-4">
               <span className="text-[13px] text-muted-foreground">
-                Payment Type <span className="text-destructive">*</span>
+                {t("Payment Type")} <span className="text-destructive">*</span>
               </span>
             </div>
 
@@ -506,7 +507,7 @@ export function ExpenseForm({
                         {imageSrc ? (
                           <img
                             src={imageSrc}
-                            alt={method.label}
+                            alt={t(method.label)}
                             className="size-full object-contain p-1.5"
                           />
                         ) : (
@@ -538,7 +539,7 @@ export function ExpenseForm({
                           : "font-medium text-foreground/75"
                       }`}
                     >
-                      {method.label}
+                      {t(method.label)}
                     </span>
                   </button>
                 );
@@ -553,12 +554,12 @@ export function ExpenseForm({
 
                 <div className="flex items-center justify-between gap-2 px-1">
                   <span className="text-[13px] font-medium text-muted-foreground">
-                    Select UPI App:
+                    {t("Select UPI App:")}
                   </span>
                   <span className="truncate rounded-full bg-primary/10 px-2.5 py-0.5 text-[12px] font-medium text-primary">
                     {selectedUpiApp === "Others" && form.watch("customUpiApp")?.trim()
                       ? form.watch("customUpiApp")
-                      : selectedUpiApp}
+                      : t(selectedUpiApp)}
                   </span>
                 </div>
 
@@ -590,14 +591,14 @@ export function ExpenseForm({
                               <div className="size-full rounded-full bg-white flex items-center justify-center p-2 ring-1 ring-border">
                                 <img
                                   src={app.image}
-                                  alt={app.label}
+                                  alt={t(app.label)}
                                   className="size-full object-contain"
                                 />
                               </div>
                             ) : (
                               <img
                                 src={app.image}
-                                alt={app.label}
+                                alt={t(app.label)}
                                 className="size-full object-cover rounded-full"
                               />
                             )}
@@ -619,7 +620,7 @@ export function ExpenseForm({
                               : "font-medium text-foreground/75"
                           }`}
                         >
-                          {app.label}
+                          {t(app.label)}
                         </span>
                       </button>
                     );
@@ -631,7 +632,7 @@ export function ExpenseForm({
                   <div className="slide-down pt-1 space-y-1">
                     <input
                       type="text"
-                      placeholder="e.g. UPI ID or custom app"
+                      placeholder={t("e.g. UPI ID or custom app")}
                       {...form.register("customUpiApp")}
                       className="h-11 w-full rounded-xl border border-input bg-card px-3.5 text-[15px] text-foreground outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-4 focus:ring-primary/15"
                     />
@@ -645,13 +646,13 @@ export function ExpenseForm({
           <div className="space-y-2">
             <div className="px-4">
               <span className="text-[13px] text-muted-foreground">
-                Notes
+                {t("Notes")}
               </span>
             </div>
 
             <div className="relative rounded-[1.25rem] border border-transparent bg-card transition-[border-color,box-shadow] duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15">
               <textarea
-                placeholder="Add notes..."
+                placeholder={t("Add notes...")}
                 maxLength={200}
                 rows={2}
                 {...form.register("description")}
@@ -668,10 +669,10 @@ export function ExpenseForm({
             <div className="px-4">
               <div className="flex items-baseline gap-1.5">
                 <span className="text-[13px] text-muted-foreground">
-                  Receipt
+                  {t("Receipt")}
                 </span>
                 <span className="text-[13px] text-muted-foreground/70">
-                  (Optional)
+                  {t("(Optional)")}
                 </span>
               </div>
             </div>
@@ -691,15 +692,15 @@ export function ExpenseForm({
                 <div className="flex min-w-0 items-center gap-3">
                   <img
                     src={file ? preview : optimizedImage(preview, 400)}
-                    alt="Receipt preview"
+                    alt={t("Receipt preview")}
                     className="pop-in size-14 shrink-0 rounded-xl object-cover ring-1 ring-border"
                   />
                   <div className="min-w-0">
                     <p className="truncate text-[15px] font-medium text-foreground max-w-[190px]">
-                      {file?.name || "Current receipt"}
+                      {file?.name || t("Current receipt")}
                     </p>
                     <p className="mt-0.5 text-[13px] text-primary">
-                      {file ? "✓ Attached successfully" : "✓ Attached"}
+                      {file ? t("✓ Attached successfully") : t("✓ Attached")}
                     </p>
                   </div>
                 </div>
@@ -707,7 +708,8 @@ export function ExpenseForm({
                   type="button"
                   onClick={clearImage}
                   className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground/70 transition-[background-color,color,scale] duration-200 hover:text-destructive active:scale-90"
-                  title="Remove image"
+                  title={t("Remove image")}
+                  aria-label={t("Remove image")}
                 >
                   <X className="size-4" />
                 </button>
@@ -723,13 +725,13 @@ export function ExpenseForm({
                   <UploadCloud className="size-5" />
                 </div>
                 <span className="text-[15px] font-semibold tracking-tight text-foreground">
-                  Upload Receipt
+                  {t("Upload Receipt")}
                 </span>
                 <span className="mt-0.5 text-[13px] text-muted-foreground">
-                  Add a bill, invoice or payment screenshot
+                  {t("Add a bill, invoice or payment screenshot")}
                 </span>
                 <span className="mt-2.5 inline-block rounded-full bg-secondary px-2.5 py-0.5 text-[11px] text-muted-foreground">
-                  JPG, PNG or PDF (Max 5 MB)
+                  {t("JPG, PNG or PDF (Max 5 MB)")}
                 </span>
               </button>
             )}
@@ -747,7 +749,7 @@ export function ExpenseForm({
                   <Loader2 className="size-5 animate-spin" />
                   <span>
                     {uploadProgress > 0 && uploadProgress < 100
-                      ? `Uploading Receipt (${uploadProgress}%)...`
+                      ? t("Uploading Receipt ({percent}%)...", { percent: uploadProgress })
                       : pendingLabel}
                   </span>
                 </>
@@ -768,9 +770,9 @@ export function ExpenseForm({
       <Dialog open={showCategoryDialog} onOpenChange={setShowCategoryDialog}>
         <DialogContent className="w-[94vw] max-w-lg rounded-[1.75rem] border-0 bg-background p-5 sm:p-6">
           <DialogHeader className="text-left">
-            <DialogTitle className="text-[22px] font-semibold tracking-tight">Select Category</DialogTitle>
+            <DialogTitle className="text-[22px] font-semibold tracking-tight">{t("Select Category")}</DialogTitle>
             <DialogDescription className="text-[13px] text-muted-foreground">
-              Choose the category that best describes this expense
+              {t("Choose the category that best describes this expense")}
             </DialogDescription>
           </DialogHeader>
 
@@ -779,7 +781,7 @@ export function ExpenseForm({
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
             <input
               type="text"
-              placeholder="Search category..."
+              placeholder={t("Search category...")}
               value={categorySearch}
               onChange={(e) => setCategorySearch(e.target.value)}
               className="h-11 w-full rounded-xl border border-input bg-card pl-10 pr-4 text-[15px] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground focus:border-primary focus:ring-4 focus:ring-primary/15"
@@ -823,7 +825,7 @@ export function ExpenseForm({
                     <Icon className="size-5" />
                   </div>
                   <span className="text-[12px] font-medium tracking-tight leading-tight">
-                    {c.name}
+                    {tCategory(c.name)}
                   </span>
                 </button>
               );
@@ -834,12 +836,12 @@ export function ExpenseForm({
           {(showCustomInput || selectedCategory === "Other") && (
             <div className="slide-down mt-2 space-y-2 border-t border-border pt-4">
               <label className="px-1 text-[13px] text-muted-foreground">
-                Custom Category Name
+                {t("Custom Category Name")}
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="e.g. Subscriptions, Pet Care"
+                  placeholder={t("e.g. Subscriptions, Pet Care")}
                   {...form.register("customCategory")}
                   className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-3.5 text-[15px] outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-muted-foreground/60 focus:border-primary focus:ring-4 focus:ring-primary/15"
                 />
@@ -849,12 +851,12 @@ export function ExpenseForm({
                     if (form.watch("customCategory")?.trim()) {
                       setShowCategoryDialog(false);
                     } else {
-                      toast.error("Please enter a category name");
+                      toast.error(t("Please enter a category name"));
                     }
                   }}
                   className="btn-pill btn-primary shrink-0 cursor-pointer"
                 >
-                  Confirm
+                  {t("Confirm")}
                 </button>
               </div>
             </div>

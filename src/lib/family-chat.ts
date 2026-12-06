@@ -45,10 +45,10 @@ export function addedOnAnotherDay(e: ChatExpense): boolean {
   return localISO(new Date(e.createdAt.seconds * 1000)) !== e.date;
 }
 
-/** "Wed, 03 Dec" (adds the year when it is not this year). */
-export function shortDate(iso: string, now = new Date()): string {
+/** "Wed, 03 Dec" (adds the year when it is not this year). Screens pass dateLocale() as `locale`. */
+export function shortDate(iso: string, now = new Date(), locale = "en-IN"): string {
   const d = new Date(`${iso}T00:00:00`);
   if (isNaN(d.getTime())) return iso;
-  const base = d.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short" });
+  const base = d.toLocaleDateString(locale, { weekday: "short", day: "2-digit", month: "short" });
   return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
 }

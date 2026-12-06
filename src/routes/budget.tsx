@@ -29,6 +29,7 @@ import {
 } from "recharts";
 
 import { useAuth } from "@/lib/auth";
+import { dateLocale, t, tCategory } from "@/lib/i18n";
 import { fetchBudgets, fetchExpenses, saveBudget } from "@/lib/data";
 import {
   budgetStatus,
@@ -87,12 +88,12 @@ function stepMonth(monthKey: string, delta: number): string {
 function formatExpenseTime(expense: Expense): string {
   if (expense.createdAt?.seconds) {
     const d = new Date(expense.createdAt.seconds * 1000);
-    const dateFormatted = d.toLocaleDateString("en-IN", {
+    const dateFormatted = d.toLocaleDateString(dateLocale(), {
       day: "2-digit",
       month: "short",
       year: "numeric",
     });
-    const timeStr = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
+    const timeStr = d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
     return `${dateFormatted}, ${timeStr}`;
   }
 
@@ -100,16 +101,16 @@ function formatExpenseTime(expense: Expense): string {
     const parts = expense.date.split("-").map(Number);
     if (parts.length >= 3) {
       const [y, m, d] = parts;
-      const dateFormatted = new Date(y, m - 1, d).toLocaleDateString("en-IN", {
+      const dateFormatted = new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
         day: "2-digit",
         month: "short",
         year: "numeric",
       });
-      return `${dateFormatted}, 12:00 pm`;
+      return `${dateFormatted}, ${new Date(y, m - 1, d, 12).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase()}`;
     }
   }
 
-  return expense.date || "Today";
+  return expense.date || t("Today");
 }
 
 function BudgetRoute() {
@@ -227,16 +228,16 @@ function BudgetRoute() {
 
   const saveMutation = useMutation({
     mutationFn: async (amount: number) => {
-      if (!user) throw new Error("Not logged in");
+      if (!user) throw new Error(t("Not logged in"));
       await saveBudget(user.uid, selectedMonth, amount);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["budgets", user?.uid] });
-      toast.success("Budget saved successfully!");
+      toast.success(t("Budget saved successfully!"));
       setIsEditing(false);
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to save budget");
+      toast.error(error.message || t("Failed to save budget"));
     },
   });
 
@@ -249,7 +250,7 @@ function BudgetRoute() {
     e.preventDefault();
     const amount = Number(editAmount);
     if (isNaN(amount) || amount <= 0) {
-      toast.error("Please enter a valid amount greater than 0");
+      toast.error(t("Please enter a valid amount greater than 0"));
       return;
     }
     saveMutation.mutate(amount);
@@ -260,7 +261,7 @@ function BudgetRoute() {
       <AppShell>
         <div className="fade-in flex h-[50vh] flex-col items-center justify-center py-20 text-center text-muted-foreground">
           <Loader2 className="mb-3 size-7 animate-spin text-primary" />
-          <p className="text-[15px]">Loading budget details...</p>
+          <p className="text-[15px]">{t("Loading budget details...")}</p>
         </div>
       </AppShell>
     );
@@ -284,7 +285,7 @@ function BudgetRoute() {
                 }
               }}
               className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
-              aria-label="Back"
+              aria-label={t("Back")}
             >
               <ArrowLeft className="size-[18px] stroke-[2.2]" />
             </button>
@@ -294,7 +295,7 @@ function BudgetRoute() {
                 <button
                   type="button"
                   className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,color,scale] duration-200 hover:bg-secondary/80 active:scale-90 data-[state=open]:bg-foreground data-[state=open]:text-background"
-                  aria-label="More options"
+                  aria-label={t("More options")}
                 >
                   <MoreVertical className="size-[18px] stroke-[2.2]" />
                 </button>
@@ -302,7 +303,7 @@ function BudgetRoute() {
               <DropdownMenuContent align="end" className="w-56 rounded-2xl p-1.5">
                 <DropdownMenuItem onClick={handleOpenEdit} className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-[15px]">
                   <Edit3 className="size-4 text-primary" />
-                  {currentBudget > 0 ? "Edit Budget Amount" : "Set Budget Amount"}
+                  {currentBudget > 0 ? t("Edit Budget Amount") : t("Set Budget Amount")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
@@ -314,15 +315,15 @@ function BudgetRoute() {
                   className="cursor-pointer gap-2.5 rounded-xl py-2.5 text-[15px]"
                 >
                   <Plus className="size-4 text-primary" />
-                  Add Budget Expense
+                  {t("Add Budget Expense")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
 
-          <div aria-hidden className="hidden md:mt-10 md:flex md:items-center md:gap-2 md:text-[17px] md:font-semibold"><Target className="size-5 text-primary" />Budget</div>
+          <div aria-hidden className="hidden md:mt-10 md:flex md:items-center md:gap-2 md:text-[17px] md:font-semibold"><Target className="size-5 text-primary" />{t("Budget")}</div>
           <h1 className="mt-4 text-[28px] leading-tight font-semibold tracking-tight md:mt-2 md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">
-            Monthly Budget
+            {t("Monthly Budget")}
           </h1>
 
           {/* ========================================================================= */}
@@ -334,7 +335,7 @@ function BudgetRoute() {
               type="button"
               onClick={() => setSelectedMonth((curr) => stepMonth(curr, -1))}
               className="chip !size-10 cursor-pointer justify-center !p-0"
-              aria-label="Previous month"
+              aria-label={t("Previous month")}
             >
               <ChevronLeft className="size-[18px] stroke-[2.2]" />
             </button>
@@ -380,7 +381,7 @@ function BudgetRoute() {
               type="button"
               onClick={() => setSelectedMonth((curr) => stepMonth(curr, 1))}
               className="chip !size-10 cursor-pointer justify-center !p-0"
-              aria-label="Next month"
+              aria-label={t("Next month")}
             >
               <ChevronRight className="size-[18px] stroke-[2.2]" />
             </button>
@@ -432,7 +433,7 @@ function BudgetRoute() {
                   {currentBudget > 0 ? `${Math.round(status.percent)}%` : "0%"}
                 </span>
                 <span className="mt-1.5 text-[13px] text-muted-foreground">
-                  Used
+                  {t("Used")}
                 </span>
               </div>
             </div>
@@ -444,7 +445,7 @@ function BudgetRoute() {
                   ₹{spent.toLocaleString("en-IN")}
                 </div>
                 <div className="mt-2 truncate text-[15px] text-muted-foreground md:mt-3 md:text-[21px]">
-                  of ₹{currentBudget.toLocaleString("en-IN")}
+                  {t("of {amount}", { amount: `₹${currentBudget.toLocaleString("en-IN")}` })}
                 </div>
               </div>
 
@@ -456,7 +457,7 @@ function BudgetRoute() {
                 >
                   <div className="flex items-center justify-between gap-1">
                     <div className="truncate text-[11.5px] whitespace-nowrap text-muted-foreground xs:text-[12px] md:text-[14px]">
-                      Total Budget
+                      {t("Total Budget")}
                     </div>
                     <Edit3 className="size-3 shrink-0 text-primary md:hidden" />
                   </div>
@@ -469,7 +470,7 @@ function BudgetRoute() {
                 {/* 2. Total Spent */}
                 <div className="min-w-0 rounded-2xl bg-secondary/70 px-3 py-3 dark:bg-white/5 md:rounded-[22px] md:px-5 md:py-5">
                   <div className="truncate text-[11.5px] whitespace-nowrap text-muted-foreground xs:text-[12px] md:text-[14px]">
-                    Total Spent
+                    {t("Total Spent")}
                   </div>
                   <div className="num mt-1 truncate text-[15px] font-semibold md:mt-2 md:text-[26px]">
                     ₹{spent.toLocaleString("en-IN")}
@@ -479,7 +480,7 @@ function BudgetRoute() {
                 {/* 3. Remaining */}
                 <div className="min-w-0 rounded-2xl bg-secondary/70 px-3 py-3 dark:bg-white/5 md:rounded-[22px] md:px-5 md:py-5">
                   <div className="truncate text-[11.5px] whitespace-nowrap text-muted-foreground xs:text-[12px] md:text-[14px]">
-                    Remaining
+                    {t("Remaining")}
                   </div>
                   <div className="num mt-1 truncate text-[15px] font-semibold text-primary md:mt-2 md:text-[26px]">
                     ₹{Math.max(0, currentBudget - spent).toLocaleString("en-IN")}
@@ -497,15 +498,15 @@ function BudgetRoute() {
               <Target className="size-5" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold tracking-tight md:text-[21px]">No budget set for {monthLabel(selectedMonth)}</p>
-              <p className="mt-0.5 text-[13px] text-muted-foreground">Set a target to monitor monthly spending.</p>
+              <p className="text-[15px] font-semibold tracking-tight md:text-[21px]">{t("No budget set for {month}", { month: monthLabel(selectedMonth) })}</p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">{t("Set a target to monitor monthly spending.")}</p>
             </div>
             <Button
               size="sm"
               onClick={handleOpenEdit}
               className="btn-pill btn-primary h-9 shrink-0 rounded-full px-4 text-[14px] md:h-11 md:px-[22px] md:text-[17px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
             >
-              Set Budget
+              {t("Set Budget")}
             </Button>
           </div>
         )}
@@ -534,8 +535,8 @@ function BudgetRoute() {
                       <BarChart3 className="size-5" />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="text-[17px] font-semibold tracking-tight md:text-[22px]">Category Performance</h3>
-                      <p className="mt-0.5 text-[12.5px] text-muted-foreground md:text-[14px]">Where your budget went this month.</p>
+                      <h3 className="text-[17px] font-semibold tracking-tight md:text-[22px]">{t("Category Performance")}</h3>
+                      <p className="mt-0.5 text-[12.5px] text-muted-foreground md:text-[14px]">{t("Where your budget went this month.")}</p>
                     </div>
                   </div>
 
@@ -544,7 +545,7 @@ function BudgetRoute() {
                     <p key={`btot-${categorySpent}`} className="value-pop num text-[34px] font-bold leading-none tracking-[-0.02em]">
                       {formatINR(categorySpent)}
                     </p>
-                    <p className="mt-2 text-[13.5px] text-muted-foreground">Total Budget Spending</p>
+                    <p className="mt-2 text-[13.5px] text-muted-foreground">{t("Total Budget Spending")}</p>
                   </div>
 
                   {/* Donut */}
@@ -583,7 +584,7 @@ function BudgetRoute() {
                     <div className="pointer-events-none absolute inset-[57px] grid place-items-center rounded-full bg-white shadow-[0_10px_24px_-10px_rgb(60_70_140/0.35),inset_0_1px_0_#fff] dark:bg-[#1c1c1e]">
                       <div className="text-center">
                         <p className="num text-[19px] font-bold leading-none">{formatINR(categorySpent)}</p>
-                        <p className="mt-1.5 text-[12px] text-muted-foreground">Total Spent</p>
+                        <p className="mt-1.5 text-[12px] text-muted-foreground">{t("Total Spent")}</p>
                       </div>
                     </div>
                   </div>
@@ -603,7 +604,7 @@ function BudgetRoute() {
                           </span>
                           <div className="min-w-0">
                             <div className="flex items-baseline justify-between gap-2">
-                              <span className="truncate text-[14px] font-semibold">{cat.name}</span>
+                              <span className="truncate text-[14px] font-semibold" title={tCategory(cat.name)}>{tCategory(cat.name)}</span>
                               <span key={`cat-${cat.name}-${cat.value}`} className="value-pop num shrink-0 text-[14px] font-semibold">
                                 {formatINR(cat.value)}
                               </span>
@@ -637,9 +638,9 @@ function BudgetRoute() {
         <section>
           <div className="mb-2.5 flex items-end justify-between gap-3 px-1 md:mb-6">
             <div>
-              <h3 className="section-title md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">Budget Expenses</h3>
+              <h3 className="section-title md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">{t("Budget Expenses")}</h3>
               <p className="eyebrow mt-0.5 md:mt-2 md:text-[17px]">
-                {budgetMonthExpenses.length} {budgetMonthExpenses.length === 1 ? "expense" : "expenses"} tracked
+                {t(budgetMonthExpenses.length === 1 ? "{n} expense tracked" : "{n} expenses tracked", { n: budgetMonthExpenses.length })}
               </p>
             </div>
             <Banknote className="mb-1 size-[18px] text-muted-foreground" />
@@ -649,14 +650,18 @@ function BudgetRoute() {
             <div className="stagger group-list md:rounded-[28px] md:py-2">
               {budgetMonthExpenses.map((expense) => {
                 const isIncome = (expense.category || "").toLowerCase() === "income" || expense.amount < 0;
+                // Saved titles may already start with "Paid to" etc. (kept English in the data); shown translated.
+                const rest = (prefix: string) => expense.title.slice(prefix.length).trim();
                 const displayTitle =
-                  expense.title.startsWith("Paid to") ||
-                    expense.title.startsWith("Received from") ||
-                    expense.title.startsWith("Cashback from")
-                    ? expense.title
+                  expense.title.startsWith("Paid to")
+                    ? t("Paid to {name}", { name: rest("Paid to") })
+                    : expense.title.startsWith("Received from")
+                    ? t("Received from {name}", { name: rest("Received from") })
+                    : expense.title.startsWith("Cashback from")
+                    ? t("Cashback from {name}", { name: rest("Cashback from") })
                     : isIncome
-                      ? `Received from ${expense.title}`
-                      : `Paid to ${expense.title}`;
+                      ? t("Received from {name}", { name: expense.title })
+                      : t("Paid to {name}", { name: expense.title });
                 const timeLabel = formatExpenseTime(expense);
 
                 return (
@@ -703,9 +708,9 @@ function BudgetRoute() {
               <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
                 <Wallet className="size-6 stroke-[1.8]" />
               </div>
-              <p className="text-[17px] font-semibold tracking-tight md:text-[28px]">No budget expenses yet</p>
+              <p className="text-[17px] font-semibold tracking-tight md:text-[28px]">{t("No budget expenses yet")}</p>
               <p className="mt-1 mb-5 max-w-[280px] text-[13px] text-muted-foreground">
-                Track your expenses against this month's budget by clicking the + button below.
+                {t("Track your expenses against this month's budget by clicking the + button below.")}
               </p>
               <Button
                 onClick={() => {
@@ -716,7 +721,7 @@ function BudgetRoute() {
                 }}
                 className="btn-pill btn-primary h-11 cursor-pointer rounded-full px-5 text-[15px] md:px-[22px] md:text-[17px] font-medium shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
               >
-                <Plus className="size-4" /> Add First Expense
+                <Plus className="size-4" /> {t("Add First Expense")}
               </Button>
             </div>
           )}
@@ -734,7 +739,7 @@ function BudgetRoute() {
             search: { source: "budget", isBudget: true, month: selectedMonth },
           });
         }}
-        aria-label="Add budget expense"
+        aria-label={t("Add budget expense")}
         className="group pop-in pointer-events-auto fixed right-5 bottom-[128px] z-50 grid size-14 cursor-pointer place-items-center rounded-full bg-card text-primary shadow-[0_2px_6px_rgb(0_0_0/0.06),0_12px_32px_-8px_rgb(0_0_0/0.22)] ring-1 ring-black/[0.04] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90 dark:bg-secondary dark:ring-white/10 md:right-8 md:bottom-8"
       >
         <Plus className="size-6 stroke-[2.4] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-90" />
@@ -756,13 +761,13 @@ function BudgetRoute() {
           <div aria-hidden className="mx-auto -mt-1 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
           <DialogHeader className="space-y-0 text-left">
             <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">
-              {currentBudget > 0 ? "Edit Monthly Budget" : "Set Monthly Budget"}
+              {currentBudget > 0 ? t("Edit Monthly Budget") : t("Set Monthly Budget")}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveBudget} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="budgetInput" className="px-1 text-[13px] font-normal text-muted-foreground">
-                Budget Target for {monthLabel(selectedMonth)}
+                {t("Budget Target for {month}", { month: monthLabel(selectedMonth) })}
               </Label>
               <div className="relative">
                 <span className="absolute top-1/2 left-4 -translate-y-1/2 text-2xl font-medium text-muted-foreground">
@@ -772,7 +777,7 @@ function BudgetRoute() {
                   id="budgetInput"
                   type="number"
                   autoFocus
-                  placeholder="e.g. 15000"
+                  placeholder={t("e.g. 15000")}
                   className="num h-16 rounded-xl border border-input bg-card pl-11 text-4xl font-semibold tracking-tight shadow-none placeholder:text-xl placeholder:font-normal focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 md:text-4xl"
                   value={editAmount}
                   onChange={(e) => setEditAmount(e.target.value)}
@@ -786,7 +791,7 @@ function BudgetRoute() {
                 onClick={() => setIsEditing(false)}
                 className="btn-pill btn-secondary h-12 rounded-full text-[15px] font-medium hover:bg-secondary/80"
               >
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button
                 type="submit"
@@ -794,7 +799,7 @@ function BudgetRoute() {
                 className="btn-pill btn-primary h-12 rounded-full text-[15px] font-semibold shadow-none hover:bg-primary/90 hover:shadow-none hover:brightness-100"
               >
                 {saveMutation.isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
-                Save Target
+                {t("Save Target")}
               </Button>
             </DialogFooter>
           </form>

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 const CLOUD_NAME = "dnpc9cgta";
 const UPLOAD_PRESET = "expense manager";
 
@@ -33,10 +34,10 @@ export function uploadToCloudinary(
         if (xhr.status >= 200 && xhr.status < 300 && data.secure_url) {
           resolve({ url: data.secure_url as string, publicId: data.public_id as string });
         } else {
-          reject(new Error(data?.error?.message ?? "Upload failed. Please try again."));
+          reject(new Error(t("Upload failed. Please try again.")));
         }
       } catch {
-        reject(new Error("Upload failed. Please try again."));
+        reject(new Error(t("Upload failed. Please try again.")));
       }
     };
 

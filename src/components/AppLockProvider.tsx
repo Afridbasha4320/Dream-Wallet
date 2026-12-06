@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { firebaseDb, isFirebaseReady } from '@/lib/firebase';
 import { toast } from 'sonner';
+import { t, tk, useLanguage } from '@/lib/i18n';
 
 /**
  * Accurately detects whether the client is a mobile device (Android, iPhone, iPad, Capacitor)
@@ -123,7 +124,7 @@ const removeStorage = async (key: string): Promise<void> => {
 async function checkMobileBiometricSupport(): Promise<{ supported: boolean; label: string }> {
   // If running on desktop/laptop, biometrics are not used
   if (!isMobileOrTablet()) {
-    return { supported: false, label: "Mobile Only" };
+    return { supported: false, label: tk("Mobile Only") };
   }
 
   // 1. Native Capacitor (Android APK / iOS app)
@@ -131,10 +132,10 @@ async function checkMobileBiometricSupport(): Promise<{ supported: boolean; labe
     try {
       const res = await NativeBiometric.isAvailable();
       if (res.isAvailable) {
-        let label = "Biometric Lock";
-        if (res.biometryType === 1) label = "Touch ID";
-        else if (res.biometryType === 2) label = "Face ID";
-        else if (res.biometryType === 3) label = "Fingerprint";
+        let label: string = tk("Biometric Lock");
+        if (res.biometryType === 1) label = tk("Touch ID");
+        else if (res.biometryType === 2) label = tk("Face ID");
+        else if (res.biometryType === 3) label = tk("Fingerprint");
         return { supported: true, label };
       }
     } catch {
@@ -152,7 +153,7 @@ async function checkMobileBiometricSupport(): Promise<{ supported: boolean; labe
       const available = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
       if (available) {
         const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-        const label = isIOS ? "Face ID / Touch ID" : "Fingerprint Lock";
+        const label = isIOS ? tk("Face ID / Touch ID") : tk("Fingerprint Lock");
         return { supported: true, label };
       }
     } catch {
@@ -160,11 +161,13 @@ async function checkMobileBiometricSupport(): Promise<{ supported: boolean; labe
     }
   }
 
-  return { supported: false, label: "Biometrics Unavailable" };
+  return { supported: false, label: tk("Biometrics Unavailable") };
 }
 
 export function AppLockProvider({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
+  // Re-render the lock screen when the language changes (it sits outside LanguageRemount).
+  useLanguage();
 
   const isMobile = isMobileOrTablet();
   const isNative = Capacitor.isNativePlatform();
@@ -172,7 +175,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
   const [isLocked, setIsLocked] = useState(false);
   const [isBiometricEnabled, setIsBiometricEnabled] = useState(false);
   const [isBiometricSupported, setIsBiometricSupported] = useState(false);
-  const [authenticatorLabel, setAuthenticatorLabel] = useState("Biometric Lock");
+  const [authenticatorLabel, setAuthenticatorLabel] = useState<string>(tk("Biometric Lock"));
   const [storedCredId, setStoredCredId] = useState<string | null>(null);
 
   const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -381,10 +384,10 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
 
       if (isNative) {
         await NativeBiometric.verifyIdentity({
-          reason: "Authenticate to unlock Dream Pocket",
-          title: "Dream Pocket Security",
-          subtitle: "Confirm your identity to access expenses",
-          negativeButtonText: "Cancel",
+          reason: t("Authenticate to unlock Dream Pocket"),
+          title: t("Dream Pocket Security"),
+          subtitle: t("Confirm your identity to access expenses"),
+          negativeButtonText: t("Cancel"),
         });
         success = true;
       } else {
@@ -401,7 +404,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
         setAuthError(null);
         return true;
       } else {
-        setAuthError("Biometric verification failed. Please try again.");
+        setAuthError(tk("Biometric verification failed. Please try again."));
         return false;
       }
     } catch (err: any) {
@@ -411,7 +414,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
         err?.message?.includes("10") ||
         err?.code === "10" ||
         err?.name === "NotAllowedError";
-      setAuthError(isCancelled ? "Authentication was cancelled." : "Verification failed. Tap below to retry.");
+      setAuthError(isCancelled ? tk("Authentication was cancelled.") : tk("Verification failed. Tap below to retry."));
       return false;
     } finally {
       isAuthenticatingRef.current = false;
@@ -432,7 +435,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
   // 4. Enable / Disable Biometric Lock (Mobile Only)
   const setBiometricEnabledHandler = async (enabled: boolean): Promise<boolean> => {
     if (!isMobile) {
-      toast.info("Biometric App Lock is available on mobile devices (Android & iPhone).");
+      toast.info(t("Biometric App Lock is available on mobile devices (Android & iPhone)."));
       return false;
     }
 
@@ -444,10 +447,10 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
 
         if (isNative) {
           await NativeBiometric.verifyIdentity({
-            reason: "Verify your biometric to enable Dream Pocket App Lock",
-            title: "Enable Biometric Lock",
-            subtitle: "Scan your fingerprint or face to protect your account",
-            negativeButtonText: "Cancel",
+            reason: t("Verify your biometric to enable Dream Pocket App Lock"),
+            title: t("Enable Biometric Lock"),
+            subtitle: t("Scan your fingerprint or face to protect your account"),
+            negativeButtonText: t("Cancel"),
           });
           credId = "native-device-biometric";
         } else {
@@ -475,12 +478,12 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
           }
         }
 
-        toast.success("Biometric App Lock enabled on this device!");
+        toast.success(t("Biometric App Lock enabled on this device!"));
         return true;
       } catch (err: any) {
         console.error("Biometric setup error:", err);
         const isCancelled = err?.message?.includes("cancel") || err?.name === "NotAllowedError";
-        toast.error(isCancelled ? "Setup cancelled." : "Could not verify biometric on this device.");
+        toast.error(isCancelled ? t("Setup cancelled.") : t("Could not verify biometric on this device."));
         return false;
       } finally {
         setIsAuthenticating(false);
@@ -489,7 +492,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
       // Re-authenticate before disabling
       const verified = await triggerBiometric();
       if (!verified) {
-        toast.error("Authentication required to disable Biometric Lock.");
+        toast.error(t("Authentication required to disable Biometric Lock."));
         return false;
       }
 
@@ -511,7 +514,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
-      toast.success("Biometric App Lock disabled.");
+      toast.success(t("Biometric App Lock disabled."));
       return true;
     }
   };
@@ -574,7 +577,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
                 }}
                 className="self-start text-xs font-semibold text-muted-foreground hover:text-foreground mb-6 cursor-pointer"
               >
-                ← Cancel
+                ← {t("Cancel")}
               </button>
             )}
 
@@ -596,17 +599,17 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
 
             {/* Heading & Subtitle */}
             <h2 className="text-xl font-bold font-display text-foreground tracking-tight mb-2">
-              App Locked
+              {t("App Locked")}
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mb-8 max-w-[280px] leading-relaxed">
-              Authenticate to unlock Dream Pocket and protect your financial privacy.
+              {t("Authenticate to unlock Dream Pocket and protect your financial privacy.")}
             </p>
 
             {/* Error Message */}
             {authError && (
               <div className="w-full mb-6 p-3 rounded-2xl bg-destructive/10 border border-destructive/20 flex items-center gap-2.5 text-xs text-destructive text-left animate-in fade-in">
                 <AlertCircle className="size-4 shrink-0" />
-                <span>{authError}</span>
+                <span>{t(authError)}</span>
               </div>
             )}
 
@@ -620,12 +623,12 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
               {isAuthenticating ? (
                 <>
                   <RefreshCw className="size-4 animate-spin" />
-                  <span>Waiting for authentication...</span>
+                  <span>{t("Waiting for authentication...")}</span>
                 </>
               ) : (
                 <>
                   <Fingerprint className="size-4.5" />
-                  <span>Unlock with Biometrics</span>
+                  <span>{t("Unlock with Biometrics")}</span>
                 </>
               )}
             </button>
@@ -638,7 +641,7 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
                 className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
               >
                 <LogOut className="size-3.5" />
-                <span>Sign out of account</span>
+                <span>{t("Sign out of account")}</span>
               </button>
             </div>
           </div>

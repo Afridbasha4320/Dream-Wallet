@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { WifiOff, Download } from 'lucide-react';
 import { toast } from 'sonner';
+import { t } from '@/lib/i18n';
 
 export function PWAPrompt() {
   const [isOffline, setIsOffline] = useState(false);
@@ -43,7 +44,7 @@ export function PWAPrompt() {
 
   useEffect(() => {
     if (offlineReady) {
-      toast.success('App ready to work offline');
+      toast.success(t("App ready to work offline"));
       setOfflineReady(false);
     }
   }, [offlineReady, setOfflineReady]);
@@ -57,8 +58,8 @@ export function PWAPrompt() {
             <WifiOff className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-semibold tracking-[-0.01em]">You're offline.</p>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">Some data may not be available until you reconnect.</p>
+            <p className="text-[15px] font-semibold tracking-[-0.01em]">{t("You're offline.")}</p>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">{t("Some data may not be available until you reconnect.")}</p>
           </div>
         </div>
       )}
@@ -71,16 +72,16 @@ export function PWAPrompt() {
               <Download className="size-5" />
             </div>
             <div className="min-w-0 flex-1 pt-0.5">
-              <p className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">New version available</p>
-              <p className="mt-0.5 text-[13px] text-muted-foreground">Update to get the latest features and fixes.</p>
+              <p className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{t("New version available")}</p>
+              <p className="mt-0.5 text-[13px] text-muted-foreground">{t("Update to get the latest features and fixes.")}</p>
             </div>
           </div>
           <div className="mt-1 flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setNeedRefresh(false)} className="h-9 rounded-full border-0 bg-secondary px-4 text-[14px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground">
-              Later
+              {t("Later")}
             </Button>
             <Button size="sm" onClick={() => updateServiceWorker(true)} className="h-9 rounded-full bg-primary px-4 text-[14px] font-medium text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]">
-              Update now
+              {t("Update now")}
             </Button>
           </div>
         </div>

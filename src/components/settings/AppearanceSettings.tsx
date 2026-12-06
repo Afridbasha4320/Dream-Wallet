@@ -2,6 +2,7 @@ import { Moon, Sun, MoonStar } from "lucide-react";
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
 import { useTheme } from "../theme-provider";
 import { Switch } from "@/components/ui/switch";
+import { t } from "@/lib/i18n";
 
 export function AppearanceSettings() {
   const { theme, setTheme } = useTheme();
@@ -40,17 +41,17 @@ export function AppearanceSettings() {
         </div>
       </div>
 
-      <SettingsGroup title="Theme">
+      <SettingsGroup title={t("Theme")}>
         <SettingsRow
           icon={Moon}
           iconBg="bg-slate-800"
-          title="Dark Mode"
+          title={t("Dark Mode")}
           value={<Switch checked={isDark} onCheckedChange={toggleTheme} />}
         />
       </SettingsGroup>
       
       <p className="-mt-5 px-4 text-[13px] text-muted-foreground">
-        Use a dark appearance throughout the application.
+        {t("Use a dark appearance throughout the application.")}
       </p>
     </div>
   );

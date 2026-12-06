@@ -10,17 +10,18 @@ import {
   primaryButtonClass,
 } from "@/components/AuthLayout";
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/signup")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Create account — DreamPocket" },
+      { title: t("Create account — DreamPocket") },
       {
         name: "description",
         content: "Create a free DreamPocket account to track household spending and budgets.",
       },
-      { property: "og:title", content: "Create account — DreamPocket" },
+      { property: "og:title", content: t("Create account — DreamPocket") },
       {
         property: "og:description",
         content: "Start tracking household spending and monthly budgets today.",
@@ -56,14 +57,14 @@ function SignupPage() {
 
   function validate() {
     const next: Errors = {};
-    if (!form.username.trim()) next.username = "Username is required.";
-    else if (form.username.trim().length < 3) next.username = "Use at least 3 characters.";
-    if (!form.email.trim()) next.email = "Email is required.";
+    if (!form.username.trim()) next.username = t("Username is required.");
+    else if (form.username.trim().length < 3) next.username = t("Use at least 3 characters.");
+    if (!form.email.trim()) next.email = t("Email is required.");
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email.trim()))
-      next.email = "Enter a valid email address.";
-    if (!form.password) next.password = "Password is required.";
-    else if (form.password.length < 6) next.password = "Use at least 6 characters.";
-    if (form.confirm !== form.password) next.confirm = "Passwords do not match.";
+      next.email = t("Enter a valid email address.");
+    if (!form.password) next.password = t("Password is required.");
+    else if (form.password.length < 6) next.password = t("Use at least 6 characters.");
+    if (form.confirm !== form.password) next.confirm = t("Passwords do not match.");
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -115,19 +116,19 @@ function SignupPage() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Track every rupee your home spends"
+      title={t("Create your account")}
+      subtitle={t("Track every rupee your home spends")}
       footer={
         <>
-          Already have an account?{" "}
+          {t("Already have an account?")}{" "}
           <Link to="/login" className="inline-flex min-h-11 items-center px-1 font-medium text-primary underline-offset-4 transition-colors duration-200 hover:underline">
-            Log in
+            {t("Log in")}
           </Link>
         </>
       }
     >
       <form onSubmit={submit} className="stagger space-y-4">
-        <Field label="Username" error={errors.username || null}>
+        <Field label={t("Username")} error={errors.username || null}>
           <input
             value={form.username}
             onChange={(e) => update("username", e.target.value)}
@@ -136,7 +137,7 @@ function SignupPage() {
             className={inputClass}
           />
         </Field>
-        <Field label="Email" error={errors.email || null}>
+        <Field label={t("Email")} error={errors.email || null}>
           <input
             type="email"
             inputMode="email"
@@ -147,22 +148,22 @@ function SignupPage() {
             className={inputClass}
           />
         </Field>
-        <Field label="Password" error={errors.password || null}>
+        <Field label={t("Password")} error={errors.password || null}>
           <input
             type="password"
             value={form.password}
             onChange={(e) => update("password", e.target.value)}
-            placeholder="At least 6 characters"
+            placeholder={t("At least 6 characters")}
             autoComplete="new-password"
             className={inputClass}
           />
         </Field>
-        <Field label="Confirm password" error={errors.confirm || null}>
+        <Field label={t("Confirm password")} error={errors.confirm || null}>
           <input
             type="password"
             value={form.confirm}
             onChange={(e) => update("confirm", e.target.value)}
-            placeholder="Re-enter password"
+            placeholder={t("Re-enter password")}
             autoComplete="new-password"
             className={inputClass}
           />
@@ -173,17 +174,17 @@ function SignupPage() {
         )}
 
         <button type="submit" disabled={busy} className={primaryButtonClass}>
-          {busy ? "Creating account…" : "Create account"}
+          {busy ? t("Creating account…") : t("Create account")}
         </button>
       </form>
 
       <div className="fade-in my-6 flex items-center gap-3 text-[12px] font-medium tracking-[0.08em] text-muted-foreground">
-        <span className="h-px flex-1 bg-border" /> OR <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-border" /> {t("OR")} <span className="h-px flex-1 bg-border" />
       </div>
 
       <div className="stagger space-y-3">
-        <GoogleButton onClick={google} loading={busy} label="Sign up with Google" />
-        <AppleButton onClick={apple} loading={busy} label="Sign up with Apple" />
+        <GoogleButton onClick={google} loading={busy} label={t("Sign up with Google")} />
+        <AppleButton onClick={apple} loading={busy} label={t("Sign up with Apple")} />
       </div>
     </AuthLayout>
   );

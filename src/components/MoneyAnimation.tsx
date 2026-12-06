@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { formatINR } from "@/lib/expense-utils";
+import { t } from "@/lib/i18n";
 
 /**
  * Purely visual money feedback.
@@ -229,7 +230,7 @@ export function MoneyAnimationLayer() {
 
               {/* Amount pill */}
               <div className="dp-money-pill">
-                <span className="dp-money-pill-label">{income ? "Income added" : "Expense recorded"}</span>
+                <span className="dp-money-pill-label">{income ? t("Income added") : t("Expense recorded")}</span>
                 <span className="dp-money-pill-amount">
                   {income ? "+" : "−"}
                   <CountUp value={run.amount} />

@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, useParams } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
 import {
   ArrowLeft,
   Pencil,
@@ -30,6 +29,7 @@ import { type Expense, categoryMeta } from "@/lib/expense-utils";
 import { optimizedImage } from "@/lib/cloudinary";
 import { FullPageLoader } from "@/components/Loader";
 import { getReceiptFileToShare, downloadReceiptFile } from "@/lib/receipt-generator";
+import { dateLocale, formatDate, t, tCategory, tRich, tk } from "@/lib/i18n";
 
 import {
   Dialog,
@@ -80,16 +80,16 @@ function getPaymentMethodDetails(method?: string) {
     return { label: "MobiKwik", icon: "/payment-icons/mobikwik.png" };
   }
   if (m.includes("cash")) {
-    return { label: "Cash", icon: "/payment-icons/cash.png" };
+    return { label: tk("Cash"), icon: "/payment-icons/cash.png" };
   }
   if (m.includes("debit")) {
-    return { label: "Debit Card", isCard: true };
+    return { label: tk("Debit Card"), isCard: true };
   }
   if (m.includes("credit")) {
-    return { label: "Credit Card", isCard: true };
+    return { label: tk("Credit Card"), isCard: true };
   }
   if (m.includes("bank") || m.includes("transfer")) {
-    return { label: "Bank Transfer", isBank: true };
+    return { label: tk("Bank Transfer"), isBank: true };
   }
   return { label: method || "UPI", icon: "/payment-icons/upi.png" };
 }
@@ -100,41 +100,41 @@ function getCategoryVisual(category: string) {
     return {
       circleBg: "bg-[#fde2db]",
       iconColor: "text-[#e11d48]",
-      label: "Food & Dining",
+      label: tk("Food & Dining"),
     };
   }
   if (c.includes("shop")) {
     return {
       circleBg: "bg-[#fee2e2]",
       iconColor: "text-[#f97316]",
-      label: "Shopping",
+      label: tk("Shopping"),
     };
   }
   if (c.includes("travel") || c.includes("transport") || c.includes("bus") || c.includes("apsrtc")) {
     return {
       circleBg: "bg-[#e0f2fe]",
       iconColor: "text-[#0284c7]",
-      label: "Transport",
+      label: tk("Transport"),
     };
   }
   if (c.includes("grocer") || c.includes("garlic")) {
     return {
       circleBg: "bg-[#fef3c7]",
       iconColor: "text-[#d97706]",
-      label: "Groceries",
+      label: tk("Groceries"),
     };
   }
   if (c.includes("transfer") || c.includes("upi")) {
     return {
       circleBg: "bg-[#ecfdf5]",
       iconColor: "text-[#059669]",
-      label: "Transfer",
+      label: tk("Transfer"),
     };
   }
   return {
     circleBg: "bg-[#fde2db]",
     iconColor: "text-[#e11d48]",
-    label: category || "Expense",
+    label: category || tk("Expense"),
   };
 }
 
@@ -145,15 +145,15 @@ function formatDetailDateTime(expense: Expense): string {
 
     if (expense.createdAt?.seconds) {
       const d = new Date(expense.createdAt.seconds * 1000);
-      const timeStr = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true });
-      if (isToday) return `Today, ${timeStr}`;
-      return `${format(new Date(expense.date), "dd MMM yyyy")}, ${timeStr}`;
+      const timeStr = d.toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit", hour12: true });
+      if (isToday) return t("Today, {time}", { time: timeStr });
+      return `${formatDate(new Date(expense.date), { day: "2-digit", month: "short", year: "numeric" })}, ${timeStr}`;
     }
 
-    if (isToday) return "Today, 1:24 PM";
-    return `${format(new Date(expense.date), "dd MMM yyyy")}, 12:21 PM`;
+    if (isToday) return t("Today, {time}", { time: "1:24 PM" });
+    return `${formatDate(new Date(expense.date), { day: "2-digit", month: "short", year: "numeric" })}, 12:21 PM`;
   } catch {
-    return "Today, 1:24 PM";
+    return t("Today, {time}", { time: "1:24 PM" });
   }
 }
 
@@ -192,18 +192,18 @@ function ExpenseDetailPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses", user?.uid] });
-      toast.success("Expense deleted successfully!");
+      toast.success(t("Expense deleted successfully!"));
       setIsDeleting(false);
       navigate({ to: "/expenses" });
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to delete expense");
+      toast.error(error.message || t("Failed to delete expense"));
       setIsDeleting(false);
     },
   });
 
   if (authLoading || (queryLoading && !expense)) {
-    return <FullPageLoader label="Loading transaction details..." />;
+    return <FullPageLoader label={t("Loading transaction details...")} />;
   }
 
   if (!expense) {
@@ -212,15 +212,15 @@ function ExpenseDetailPage() {
         <div className="mb-5 grid size-16 place-items-center rounded-2xl bg-secondary text-muted-foreground">
           <CreditCard className="size-8 stroke-[1.6]" />
         </div>
-        <h2 className="text-[22px] font-semibold tracking-tight text-foreground">Transaction not found</h2>
+        <h2 className="text-[22px] font-semibold tracking-tight text-foreground">{t("Transaction not found")}</h2>
         <p className="text-[15px] text-muted-foreground mt-1 max-w-sm">
-          This transaction may have been removed or does not exist.
+          {t("This transaction may have been removed or does not exist.")}
         </p>
         <button
           onClick={() => navigate({ to: "/expenses" })}
           className="btn-pill btn-primary mt-6 h-12 cursor-pointer px-6 font-semibold"
         >
-          View All Expenses
+          {t("View All Expenses")}
         </button>
       </div>
     );
@@ -248,11 +248,11 @@ function ExpenseDetailPage() {
     setIsSharingReceipt(true);
     try {
       const file = await getReceiptFileToShare(expense, dateTimeStr);
-      const shareTitle = `Dream Pocket Receipt - ${cleanTitle}`;
+      const shareTitle = t("Dream Pocket Receipt - {title}", { title: cleanTitle });
       // Link back to this expense in the app; kept inside `text` because many share
       // targets (WhatsApp on Android) drop the separate `url` field when a file is attached.
       const expenseLink = `${window.location.origin}/expense/${expense.id}`;
-      const shareText = `${cleanTitle}: ₹${Math.abs(expense.amount).toLocaleString("en-IN")} on ${dateTimeStr} | Dream Pocket
+      const shareText = `${t("{title}: ₹{amount} on {date}", { title: cleanTitle, amount: Math.abs(expense.amount).toLocaleString("en-IN"), date: dateTimeStr })} | Dream Pocket
 ${expenseLink}`;
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -268,7 +268,7 @@ ${expenseLink}`;
             return;
           }
           downloadReceiptFile(file);
-          toast.info("Receipt downloaded to your device.");
+          toast.info(t("Receipt downloaded to your device."));
         }
       } else if (navigator.share) {
         try {
@@ -277,18 +277,18 @@ ${expenseLink}`;
             text: shareText,
           });
           downloadReceiptFile(file);
-          toast.success("Receipt downloaded & transaction summary shared!");
+          toast.success(t("Receipt downloaded & transaction summary shared!"));
         } catch (shareErr: any) {
           if (shareErr?.name === "AbortError") return;
           downloadReceiptFile(file);
         }
       } else {
         downloadReceiptFile(file);
-        toast.success("Receipt image downloaded successfully!");
+        toast.success(t("Receipt image downloaded successfully!"));
       }
     } catch (err: any) {
       console.error("Error generating receipt:", err);
-      toast.error("Could not generate receipt image. Please try again.");
+      toast.error(t("Could not generate receipt image. Please try again."));
     } finally {
       setIsSharingReceipt(false);
     }
@@ -304,7 +304,7 @@ ${expenseLink}`;
           type="button"
           onClick={handleBack}
           className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
-          aria-label="Go back"
+          aria-label={t("Go back")}
         >
           <ArrowLeft className="size-5" />
         </button>
@@ -361,7 +361,7 @@ ${expenseLink}`;
 
             {/* "Expense" / "Income" Label */}
             <span className="mt-4 text-[13px] font-medium text-muted-foreground md:mt-6 md:text-[17px] md:font-semibold md:text-foreground">
-              {isIncome ? "Income" : "Expense"}
+              {isIncome ? t("Income") : t("Expense")}
             </span>
 
             {/* Amount */}
@@ -380,7 +380,7 @@ ${expenseLink}`;
                   navigate({ to: "/edit-expense/$id", params: { id: expense.id } });
                 }}
                 className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground transition-[background-color,color,scale] duration-200 hover:bg-secondary hover:text-foreground active:scale-90"
-                aria-label="Edit title"
+                aria-label={t("Edit title")}
               >
                 <Pencil className="size-3.5" />
               </button>
@@ -394,7 +394,7 @@ ${expenseLink}`;
             {/* Category Pill */}
             <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-secondary/70 px-3 py-1 text-[13px] font-medium text-foreground dark:bg-white/5">
               <Icon className="size-3.5" />
-              <span>{expense.category || visual.label}</span>
+              <span>{expense.category ? tCategory(expense.category) : t(visual.label)}</span>
             </div>
           </div>
 
@@ -421,7 +421,7 @@ ${expenseLink}`;
               <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
                 <Calendar className="size-4" />
               </div>
-              <span className="text-foreground">Date & Time</span>
+              <span className="text-foreground">{t("Date & Time")}</span>
             </div>
             <span className="text-right text-muted-foreground">{dateTimeStr}</span>
           </div>
@@ -432,14 +432,14 @@ ${expenseLink}`;
               <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
                 <LayoutGrid className="size-4" />
               </div>
-              <span className="text-foreground">Category</span>
+              <span className="text-foreground">{t("Category")}</span>
             </div>
             <div
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium"
               style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 12%, transparent)`, color: meta.color }}
             >
               <Icon className="size-3.5" />
-              <span>{expense.category || visual.label}</span>
+              <span>{expense.category ? tCategory(expense.category) : t(visual.label)}</span>
               <ChevronRight className="size-3 opacity-60" />
             </div>
           </div>
@@ -450,7 +450,7 @@ ${expenseLink}`;
               <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
                 <CreditCard className="size-4" />
               </div>
-              <span className="text-foreground">Payment Method</span>
+              <span className="text-foreground">{t("Payment Method")}</span>
             </div>
             {(() => {
               const pm = getPaymentMethodDetails(expense.paymentMethod);
@@ -459,20 +459,20 @@ ${expenseLink}`;
                   {pm.icon ? (
                     <div
                       className="grid size-9 place-items-center overflow-hidden rounded-lg bg-white p-1 ring-1 ring-border"
-                      title={pm.label}
-                      aria-label={pm.label}
+                      title={t(pm.label)}
+                      aria-label={t(pm.label)}
                     >
                       <img
                         src={pm.icon}
-                        alt={pm.label}
+                        alt={t(pm.label)}
                         className="size-full object-contain"
                       />
                     </div>
                   ) : (
                     <div
                       className="grid size-9 place-items-center rounded-lg bg-secondary text-foreground/70"
-                      title={pm.label}
-                      aria-label={pm.label}
+                      title={t(pm.label)}
+                      aria-label={t(pm.label)}
                     >
                       <CreditCard className="size-[18px]" />
                     </div>
@@ -492,10 +492,10 @@ ${expenseLink}`;
                   <ArrowUpRight className="size-4" />
                 )}
               </div>
-              <span className="text-foreground">Transaction Type</span>
+              <span className="text-foreground">{t("Transaction Type")}</span>
             </div>
             <span className={`font-medium ${isIncome ? "text-primary" : "text-destructive"}`}>
-              {isIncome ? "Income" : "Expense"}
+              {isIncome ? t("Income") : t("Expense")}
             </span>
           </div>
 
@@ -505,7 +505,7 @@ ${expenseLink}`;
               <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
                 <FileText className="size-4" />
               </div>
-              <span className="text-foreground">Notes</span>
+              <span className="text-foreground">{t("Notes")}</span>
             </div>
             {expense.description && expense.description.trim() ? (
               <span className="text-muted-foreground max-w-[60%] truncate text-right">
@@ -513,7 +513,7 @@ ${expenseLink}`;
               </span>
             ) : (
               <span className="text-muted-foreground/70 text-[13px]">
-                No notes added
+                {t("No notes added")}
               </span>
             )}
           </div>
@@ -525,7 +525,7 @@ ${expenseLink}`;
                 <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
                   <ImageIcon className="size-4" />
                 </div>
-                <span className="text-foreground">Attachment</span>
+                <span className="text-foreground">{t("Attachment")}</span>
               </div>
 
               <div
@@ -533,11 +533,11 @@ ${expenseLink}`;
                 tabIndex={0}
                 onClick={() => setShowFullImage(true)}
                 className="group relative cursor-pointer rounded-lg transition-[scale] duration-200 active:scale-95"
-                title="View full attachment"
+                title={t("View full attachment")}
               >
                 <img
                   src={optimizedImage(expense.imageUrl, 200)}
-                  alt="Receipt thumbnail"
+                  alt={t("Receipt thumbnail")}
                   className="h-10 w-14 rounded-lg object-cover ring-1 ring-border transition-[box-shadow] duration-200 group-hover:ring-2 group-hover:ring-primary/40"
                 />
               </div>
@@ -562,7 +562,7 @@ ${expenseLink}`;
               )}
             </span>
             <span className="whitespace-nowrap">
-              Share Receipt
+              {t("Share Receipt")}
             </span>
           </button>
 
@@ -578,7 +578,7 @@ ${expenseLink}`;
               <Pencil className="size-[17px]" />
             </span>
             <span>
-              Edit
+              {t("Edit")}
             </span>
           </button>
 
@@ -592,7 +592,7 @@ ${expenseLink}`;
               <Trash2 className="size-[17px]" />
             </span>
             <span>
-              Delete
+              {t("Delete")}
             </span>
           </button>
         </div>
@@ -609,7 +609,7 @@ ${expenseLink}`;
               <MessageCircleQuestion className="size-5" />
             </span>
             <span className="text-[15px] font-medium tracking-tight text-foreground">
-              Contact Dream Pocket Support
+              {t("Contact Dream Pocket Support")}
             </span>
           </div>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground/70 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5" />
@@ -622,13 +622,13 @@ ${expenseLink}`;
       <AlertDialog open={isDeleting} onOpenChange={setIsDeleting}>
         <AlertDialogContent className="rounded-[1.75rem] border-0">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-[19px] font-semibold tracking-tight">Delete this transaction?</AlertDialogTitle>
+            <AlertDialogTitle className="text-[19px] font-semibold tracking-tight">{t("Delete this transaction?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove "{cleanTitle}" (₹{Math.abs(expense.amount)}). This action cannot be undone.
+              {t("This will permanently remove \"{title}\" (₹{amount}). This action cannot be undone.", { title: cleanTitle, amount: Math.abs(expense.amount) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="h-11 rounded-full border-0 bg-secondary shadow-none hover:bg-secondary/80">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="h-11 rounded-full border-0 bg-secondary shadow-none hover:bg-secondary/80">{t("Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteMutation.mutate()}
               className="h-11 rounded-full bg-destructive text-white shadow-none hover:bg-destructive/90"
@@ -636,7 +636,7 @@ ${expenseLink}`;
               {deleteMutation.isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                "Delete"
+                t("Delete")
               )}
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -651,7 +651,7 @@ ${expenseLink}`;
           <DialogContent className="max-w-md rounded-[1.75rem] border-0 p-4 bg-background">
             <DialogHeader className="flex flex-row items-center justify-between gap-3 pr-6 text-left">
               <div className="min-w-0">
-                <DialogTitle className="text-[17px] font-semibold tracking-tight">Attached Receipt</DialogTitle>
+                <DialogTitle className="text-[17px] font-semibold tracking-tight">{t("Attached Receipt")}</DialogTitle>
                 <DialogDescription className="truncate text-[13px]">
                   {cleanTitle} · {dateTimeStr}
                 </DialogDescription>
@@ -666,7 +666,7 @@ ${expenseLink}`;
                     const ext = mime.includes("png") ? "png" : "jpg";
                     const file = new File([blob], `Receipt_${cleanTitle.replace(/\s+/g, "_")}.${ext}`, { type: mime });
                     downloadReceiptFile(file);
-                    toast.success("Receipt image downloaded!");
+                    toast.success(t("Receipt image downloaded!"));
                   } catch (e) {
                     const a = document.createElement("a");
                     a.href = expense.imageUrl!;
@@ -675,20 +675,20 @@ ${expenseLink}`;
                     document.body.appendChild(a);
                     a.click();
                     document.body.removeChild(a);
-                    toast.success("Downloading receipt image...");
+                    toast.success(t("Downloading receipt image..."));
                   }
                 }}
                 className="btn-pill btn-primary !h-9 shrink-0 cursor-pointer !px-4 text-[13px]"
-                title="Download Image"
+                title={t("Download Image")}
               >
                 <Download className="size-3.5" />
-                <span>Download</span>
+                <span>{t("Download")}</span>
               </button>
             </DialogHeader>
             <div className="fade-in mt-2 flex max-h-[70vh] items-center justify-center overflow-hidden rounded-2xl bg-card">
               <img
                 src={expense.imageUrl}
-                alt="Full receipt"
+                alt={t("Full receipt")}
                 className="w-full h-auto object-contain max-h-[65vh]"
               />
             </div>
@@ -705,9 +705,9 @@ ${expenseLink}`;
             <div className="pop-in mb-2 grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
               <MessageCircleQuestion className="size-6" />
             </div>
-            <DialogTitle className="text-[20px] font-semibold tracking-tight">Dream Pocket Support</DialogTitle>
+            <DialogTitle className="text-[20px] font-semibold tracking-tight">{t("Dream Pocket Support")}</DialogTitle>
             <DialogDescription className="text-[13px] text-muted-foreground mt-0.5">
-              Need help with this transaction? Reference ID: <span className="num font-medium text-foreground">DP-{(expense.id || "0000").slice(0, 10).toUpperCase()}</span>
+              {tRich("Need help with this transaction? Reference ID: <id>{ref}</id>", { id: (c) => <span className="num font-medium text-foreground">{c}</span> }, { ref: `DP-${(expense.id || "0000").slice(0, 10).toUpperCase()}` })}
             </DialogDescription>
           </DialogHeader>
 
@@ -722,7 +722,7 @@ ${expenseLink}`;
                   <Mail className="size-4" />
                 </div>
                 <div className="text-left">
-                  <div className="text-[15px] font-medium text-foreground">Email Support</div>
+                  <div className="text-[15px] font-medium text-foreground">{t("Email Support")}</div>
                   <div className="text-[13px] text-muted-foreground">support@dreampocket.app</div>
                 </div>
               </div>
@@ -734,7 +734,7 @@ ${expenseLink}`;
               type="button"
               onClick={() => {
                 navigator.clipboard.writeText(`DP-${(expense.id || "").slice(0, 10).toUpperCase()}`);
-                toast.success("Transaction ID copied!");
+                toast.success(t("Transaction ID copied!"));
               }}
               className="group flex min-h-[56px] w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-[background-color] duration-200 hover:bg-muted"
             >
@@ -743,7 +743,7 @@ ${expenseLink}`;
                   <Copy className="size-4" />
                 </div>
                 <div className="text-left">
-                  <div className="text-[15px] font-medium text-foreground">Copy Transaction ID</div>
+                  <div className="text-[15px] font-medium text-foreground">{t("Copy Transaction ID")}</div>
                   <div className="num text-[13px] text-muted-foreground">DP-{(expense.id || "0000").slice(0, 10).toUpperCase()}</div>
                 </div>
               </div>

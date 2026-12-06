@@ -9,6 +9,7 @@ import { playMoneyAnimation } from "@/components/MoneyAnimation";
 import { todayISO, currentMonthKey } from "@/lib/expense-utils";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { ExpenseForm, type ExpenseFormValues } from "@/components/ExpenseForm";
+import { t, tk } from "@/lib/i18n";
 
 type AddExpenseSearch = {
   source?: string;
@@ -54,7 +55,7 @@ function AddExpenseRoute() {
 
   const createMutation = useMutation({
     mutationFn: async ({ values, file }: { values: FormValues; file: File | null }) => {
-      if (!user) throw new Error("Not logged in");
+      if (!user) throw new Error(t("Not logged in"));
 
       let imageUrl: string | null = null;
       if (file) {
@@ -62,7 +63,7 @@ function AddExpenseRoute() {
           const res = await uploadToCloudinary(file, setUploadProgress);
           imageUrl = res.url;
         } catch (err) {
-          throw new Error("Failed to upload receipt image. Please try again.");
+          throw new Error(t("Failed to upload receipt image. Please try again."));
         }
       }
 
@@ -95,7 +96,7 @@ function AddExpenseRoute() {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       const isProfit = isBudgetMode && values.entryType === "profit";
       playMoneyAnimation({ type: isProfit ? "income" : "expense", amount: Number(values.amount) || 0 });
-      toast.success(isProfit ? "Profit added to your budget!" : isBudgetMode ? "Budget expense added successfully!" : "Expense added successfully!");
+      toast.success(isProfit ? t("Profit added to your budget!") : isBudgetMode ? t("Budget expense added successfully!") : t("Expense added successfully!"));
       if (isBudgetMode) {
         navigate({ to: "/budget" });
       } else {
@@ -103,7 +104,7 @@ function AddExpenseRoute() {
       }
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to add expense");
+      toast.error(error.message || t("Failed to add expense"));
     },
   });
 
@@ -119,9 +120,8 @@ function AddExpenseRoute() {
 
   return (
     <ExpenseForm
-      titlePrefix="Add"
-      titleAccent={isBudgetMode ? "Budget Expense" : "Expense"}
-      subtitle={isBudgetMode ? undefined : "Track your spending in seconds"}
+      titleKey={isBudgetMode ? tk("Add <accent>Budget Expense</accent>") : tk("Add <accent>Expense</accent>")}
+      subtitle={isBudgetMode ? undefined : t("Track your spending in seconds")}
       defaultValues={{
         title: "",
         amount: "" as unknown as number,
@@ -135,8 +135,8 @@ function AddExpenseRoute() {
         isBudgetExpense: isBudgetMode,
         entryType: "expense",
       }}
-      submitLabel="Add Expense"
-      pendingLabel="Adding Expense..."
+      submitLabel={t("Add Expense")}
+      pendingLabel={t("Adding Expense...")}
       isPending={createMutation.isPending}
       uploadProgress={uploadProgress}
       onBack={handleBack}

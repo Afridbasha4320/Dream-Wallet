@@ -25,7 +25,6 @@ import {
   Crown,
   Pencil,
 } from "lucide-react";
-import { format } from "date-fns";
 import { useState, useRef } from "react";
 import { toast } from "sonner";
 
@@ -43,6 +42,7 @@ import { AppShell, Avatar } from "@/components/AppShell";
 import { ImageCropperDialog } from "@/components/ImageCropper";
 import { updateProfile } from "firebase/auth";
 import { uploadToCloudinary } from "@/lib/cloudinary";
+import { t, formatDate } from "@/lib/i18n";
 
 export const Route = createFileRoute("/profile")({
   component: ProfileRoute,
@@ -70,16 +70,16 @@ function ProfileRoute() {
 
   const updateNameMutation = useMutation({
     mutationFn: async (newName: string) => {
-      if (!user) throw new Error("Not authenticated");
+      if (!user) throw new Error(t("Not authenticated"));
       await updateUserDoc(user.uid, { username: newName });
     },
     onSuccess: () => {
-      toast.success("Profile name updated!");
+      toast.success(t("Profile name updated!"));
       setIsEditingName(false);
       refreshProfile();
     },
     onError: (err: any) => {
-      toast.error(err.message || "Failed to update name");
+      toast.error(err.message || t("Failed to update name"));
     },
   });
 
@@ -122,10 +122,10 @@ function ProfileRoute() {
       await updateUserDoc(user.uid, { photoURL: url });
       await refreshProfile();
 
-      toast.success("Profile picture updated!");
+      toast.success(t("Profile picture updated!"));
     } catch (err: any) {
       console.error("Profile picture upload error:", err);
-      toast.error(err?.message || "Failed to upload picture. Please try again.");
+      toast.error(err?.message || t("Failed to upload picture. Please try again."));
     } finally {
       setIsUploading(false);
     }
@@ -166,28 +166,28 @@ function ProfileRoute() {
   const menuItems = [
     {
       icon: BarChart3,
-      title: "My Reports",
-      subtitle: "View and download your monthly financial reports",
+      title: t("My Reports"),
+      subtitle: t("View and download your monthly financial reports"),
       onClick: () => navigate({ to: "/reports" }),
       trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
     {
       icon: CreditCard,
-      title: "Accounts",
-      subtitle: "Manage cash, bank, UPI and card accounts",
+      title: t("Accounts"),
+      subtitle: t("Manage cash, bank, UPI and card accounts"),
       onClick: () => navigate({ to: "/settings", search: { view: "account" } }),
       trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
     {
       icon: Cloud,
-      title: "Backup & Sync",
-      subtitle: "Keep your data safe and in sync",
+      title: t("Backup & Sync"),
+      subtitle: t("Keep your data safe and in sync"),
       onClick: () => {},
       trailing: (
         <div className="flex items-center gap-1.5">
           <span className="flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-[12px] font-medium text-primary">
             <Check className="pop-in size-3 stroke-[3]" />
-            Synced
+            {t("Synced")}
           </span>
           <ChevronRight className="size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />
         </div>
@@ -195,15 +195,15 @@ function ProfileRoute() {
     },
     {
       icon: SettingsIcon,
-      title: "App Settings",
-      subtitle: "Currency, theme, notifications and more",
+      title: t("App Settings"),
+      subtitle: t("Currency, theme, notifications and more"),
       onClick: () => navigate({ to: "/settings" }),
       trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
     {
       icon: HelpCircle,
-      title: "Help & Support",
-      subtitle: "FAQs and contact support",
+      title: t("Help & Support"),
+      subtitle: t("FAQs and contact support"),
       onClick: () => navigate({ to: "/settings", search: { view: "help" } }),
       trailing: <ChevronRight className="size-[17px] text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" />,
     },
@@ -243,7 +243,7 @@ function ProfileRoute() {
             type="button"
             onClick={() => navigate({ to: "/edit-profile" })}
             className="group absolute right-4 top-0 grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
-            aria-label="Edit Profile"
+            aria-label={t("Edit Profile")}
           >
             <Pencil className="size-[17px] stroke-[2.1]" />
           </button>
@@ -267,7 +267,7 @@ function ProfileRoute() {
             ) : (
               <>
                 <div className="relative size-[92px] overflow-hidden rounded-full shadow-[0_8px_24px_-10px_rgb(0_0_0/0.3)] transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-[1.03] group-active:scale-95 [&>*]:!border-0">
-                  <Avatar photoURL={profile.photoURL} name={profile.username || "User"} size={92} />
+                  <Avatar photoURL={profile.photoURL} name={profile.username || t("User")} size={92} />
                 </div>
                 <div className="absolute -bottom-0.5 -right-0.5 grid size-8 place-items-center rounded-full bg-card text-foreground shadow-[0_2px_8px_rgb(0_0_0/0.15)] ring-1 ring-black/5 transition-[scale] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-110 group-active:scale-90 dark:ring-white/10">
                   <Camera className="size-4 stroke-[2]" />
@@ -287,7 +287,7 @@ function ProfileRoute() {
             <div className="mt-2.5 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ff9500]/12 px-2.5 py-1">
               <Crown className="size-3 shrink-0 fill-[#ff9500] stroke-[#ff9500]" />
               <span className="whitespace-nowrap text-[12px] font-medium text-[#b35c00] dark:text-[#ffb340]">
-                Premium User
+                {t("Premium User")}
               </span>
             </div>
           </div>
@@ -304,7 +304,7 @@ function ProfileRoute() {
             <span key={`inc-${incomeAmount}`} className="value-pop num mt-2.5 block max-w-full origin-left truncate text-[16px] font-semibold tracking-tight text-foreground">
               {formatINR(incomeAmount, true)}
             </span>
-            <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-muted-foreground">Total Income</span>
+            <span className="mt-0.5 block text-[11.5px] leading-tight text-muted-foreground">{t("Total Income")}</span>
           </div>
 
           {/* Total Expenses */}
@@ -316,7 +316,7 @@ function ProfileRoute() {
             <span key={`exp-${expenseAmount}`} className="value-pop num mt-2.5 block max-w-full origin-left truncate text-[16px] font-semibold tracking-tight text-foreground">
               {formatINR(expenseAmount, true)}
             </span>
-            <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-muted-foreground">Total Expenses</span>
+            <span className="mt-0.5 block text-[11.5px] leading-tight text-muted-foreground">{t("Total Expenses")}</span>
           </div>
 
           {/* Net Savings */}
@@ -328,7 +328,7 @@ function ProfileRoute() {
             <span key={`sav-${savingsAmount}`} className="value-pop num mt-2.5 block max-w-full origin-left truncate text-[16px] font-semibold tracking-tight text-foreground">
               {formatINR(savingsAmount, true)}
             </span>
-            <span className="mt-0.5 block whitespace-nowrap text-[11.5px] text-muted-foreground">Net Savings</span>
+            <span className="mt-0.5 block text-[11.5px] leading-tight text-muted-foreground">{t("Net Savings")}</span>
           </div>
         </div>
 
@@ -340,7 +340,7 @@ function ProfileRoute() {
               <div
                 key={idx}
                 onClick={item.onClick}
-                className="group relative flex min-h-[56px] cursor-pointer items-center justify-between px-4 py-2.5 shadow-none transition-[background-color] duration-150 after:pointer-events-none after:absolute after:bottom-0 after:left-[60px] after:right-0 after:h-px after:bg-border last:after:hidden hover:bg-muted/70 active:bg-secondary/80"
+                className="group relative flex min-h-[56px] cursor-pointer items-center justify-between px-4 py-2.5 shadow-none transition-[background-color] duration-150 after:pointer-events-none after:absolute after:bottom-0 after:start-[60px] after:end-0 after:h-px after:bg-border last:after:hidden hover:bg-muted/70 active:bg-secondary/80"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
                   <div
@@ -372,8 +372,8 @@ function ProfileRoute() {
                 <LogOut className="size-[17px] stroke-[2.1]" />
               </div>
               <div className="min-w-0">
-                <p className="text-[16px] font-normal text-destructive">Logout</p>
-                <p className="mt-0.5 text-[12.5px] text-muted-foreground">Sign out from your account</p>
+                <p className="text-[16px] font-normal text-destructive">{t("Logout")}</p>
+                <p className="mt-0.5 text-[12.5px] text-muted-foreground">{t("Sign out from your account")}</p>
               </div>
             </div>
             <ChevronRight className="ml-3 size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
@@ -397,9 +397,9 @@ function ProfileRoute() {
               <ArrowLeft className="size-[19px] transition-[translate] duration-200 group-hover:-translate-x-0.5" strokeWidth={2.3} />
             </Button>
             <p aria-hidden className="mt-8 flex items-center gap-1.5 text-[17px] font-semibold text-foreground">
-              <User className="size-[18px]" strokeWidth={2.2} /> Account
+              <User className="size-[18px]" strokeWidth={2.2} /> {t("Account")}
             </p>
-            <h1 className="md-headline-reveal mt-2 font-display text-[48px] font-semibold leading-[1.07] tracking-[-0.025em] text-foreground lg:text-[56px]">Profile</h1>
+            <h1 className="md-headline-reveal mt-2 font-display text-[48px] font-semibold leading-[1.07] tracking-[-0.025em] text-foreground lg:text-[56px]">{t("Profile")}</h1>
           </div>
 
           <div className="grid grid-cols-[minmax(0,300px)_minmax(0,1fr)] items-start gap-10 lg:gap-14">
@@ -424,7 +424,7 @@ function ProfileRoute() {
                 ) : (
                   <>
                     <div className="relative overflow-hidden rounded-full shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)] transition-[scale] duration-500 group-hover:scale-[1.03] group-active:scale-95 [&>*]:!border-0">
-                      <Avatar photoURL={profile.photoURL} name={profile.username || "User"} size={148} />
+                      <Avatar photoURL={profile.photoURL} name={profile.username || t("User")} size={148} />
                     </div>
                     <div className="absolute bottom-1.5 right-1.5 grid size-10 place-items-center rounded-full bg-[#1d1d1f] text-white shadow-[0_4px_12px_rgb(0_0_0/0.2)] transition-[scale] duration-300 group-hover:scale-110 group-active:scale-90 dark:bg-white dark:text-black">
                       <Camera className="size-[18px]" strokeWidth={2} />
@@ -447,7 +447,7 @@ function ProfileRoute() {
               >
                 <SettingsIcon className="size-[18px] shrink-0" strokeWidth={2.1} />
                 <div className="min-w-0 flex-1 text-left">
-                  <p className="text-[17px] font-normal">Settings</p>
+                  <p className="text-[17px] font-normal">{t("Settings")}</p>
                 </div>
                 <ChevronRight className="size-[17px] shrink-0 opacity-70 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
               </div>
@@ -482,13 +482,13 @@ function ProfileRoute() {
                   )}
                 </div>
                 <div className="mt-8 min-w-0">
-                  <p className="text-[17px] text-muted-foreground">Name</p>
+                  <p className="text-[17px] text-muted-foreground">{t("Name")}</p>
                   {isEditingName ? (
                     <Input
                       value={editName}
                       onChange={(e) => setEditName(e.target.value)}
                       className="mt-1 h-auto w-full rounded-none border-0 border-b-2 border-primary bg-transparent p-0 pb-1 font-display text-[40px] font-semibold tracking-[-0.025em] text-foreground shadow-none placeholder:text-muted-foreground/50 focus-visible:ring-0 md:text-[40px]"
-                      placeholder="Enter full name"
+                      placeholder={t("Enter full name")}
                       autoFocus
                       onBlur={saveName}
                       onKeyDown={(e) => e.key === "Enter" && saveName()}
@@ -505,7 +505,7 @@ function ProfileRoute() {
                   <Mail className="size-[22px]" strokeWidth={2.1} />
                 </div>
                 <div className="mt-8 min-w-0">
-                  <p className="text-[17px] text-muted-foreground">Email</p>
+                  <p className="text-[17px] text-muted-foreground">{t("Email")}</p>
                   <p className="mt-1 truncate font-display text-[24px] font-semibold tracking-[-0.02em] text-foreground">{profile.email}</p>
                 </div>
                 <ChevronRight className="hidden" strokeWidth={2.4} />
@@ -517,9 +517,9 @@ function ProfileRoute() {
                   <Calendar className="size-[22px]" strokeWidth={2.1} />
                 </div>
                 <div className="mt-8 min-w-0">
-                  <p className="text-[17px] text-muted-foreground">Member Since</p>
+                  <p className="text-[17px] text-muted-foreground">{t("Member Since")}</p>
                   <p className="mt-1 truncate font-display text-[24px] font-semibold tracking-[-0.02em] text-foreground">
-                    {format(joinDate, "MMMM yyyy")}
+                    {formatDate(joinDate, { month: "long", year: "numeric" })}
                   </p>
                 </div>
                 <ChevronRight className="hidden" strokeWidth={2.4} />
@@ -535,9 +535,9 @@ function ProfileRoute() {
                   )}
                 </div>
                 <div className="mt-8 min-w-0">
-                  <p className="text-[17px] text-muted-foreground">Account Provider</p>
+                  <p className="text-[17px] text-muted-foreground">{t("Account Provider")}</p>
                   <p className="mt-1 truncate font-display text-[24px] font-semibold tracking-[-0.02em] text-foreground">
-                    {profile.provider === "google.com" || profile.provider === "google" ? "Google" : "Email"}
+                    {profile.provider === "google.com" || profile.provider === "google" ? "Google" : t("Email")}
                   </p>
                 </div>
                 <ChevronRight className="hidden" strokeWidth={2.4} />
@@ -553,18 +553,18 @@ function ProfileRoute() {
       {isEditingName && (
         <div className="fade-in fixed inset-0 z-[60] flex items-end justify-center bg-black/40 px-4 pb-[max(env(safe-area-inset-bottom),16px)] sm:items-center md:hidden">
           <div className="w-full max-w-sm rounded-[28px] bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.3)] animate-in fade-in zoom-in-95 slide-in-from-bottom-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
-            <h3 className="mb-4 font-display text-[20px] font-semibold tracking-tight text-foreground">Edit Name</h3>
+            <h3 className="mb-4 font-display text-[20px] font-semibold tracking-tight text-foreground">{t("Edit Name")}</h3>
             <Input
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
               className="mb-5 h-12 rounded-xl border-0 bg-secondary/60 px-4 text-[16px] shadow-none focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:shadow-[0_0_0_1px_var(--primary)] dark:bg-white/5"
-              placeholder="Enter full name"
+              placeholder={t("Enter full name")}
               autoFocus
               onKeyDown={(e) => e.key === "Enter" && saveName()}
             />
             <div className="grid grid-cols-2 gap-2.5">
               <Button variant="outline" size="sm" onClick={() => setIsEditingName(false)} className="h-12 rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground">
-                Cancel
+                {t("Cancel")}
               </Button>
               <Button
                 size="sm"
@@ -572,7 +572,7 @@ function ProfileRoute() {
                 className="h-12 rounded-full bg-primary text-[16px] font-semibold text-primary-foreground shadow-none transition-[background-color,scale] duration-200 hover:bg-primary/90 hover:shadow-none hover:brightness-100 active:scale-[0.97]"
                 disabled={updateNameMutation.isPending}
               >
-                {updateNameMutation.isPending ? "Saving..." : "Save"}
+                {updateNameMutation.isPending ? t("Saving...") : t("Save")}
               </Button>
             </div>
           </div>

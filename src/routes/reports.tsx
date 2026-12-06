@@ -48,6 +48,7 @@ import {
   getEligibleReportMonths,
   getReportDateRange,
 } from "@/lib/report-dates";
+import { dateLocale, t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/reports")({
   component: ReportsPage,
@@ -74,7 +75,7 @@ function formatINRSpaced(amount: number): string {
 function formatShortMonthLabel(monthKey: string): string {
   const [y, m] = monthKey.split("-").map(Number);
   if (!y || !m) return monthKey;
-  return new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  return new Date(y, m - 1, 1).toLocaleDateString(dateLocale(), { month: "short", year: "numeric" });
 }
 
 // 3D Emerald Wallet Emblem
@@ -358,10 +359,10 @@ function ReportsPage() {
         familyData: targetFamilyData,
       });
 
-      toast.success(`${range.monthLabel} statement downloaded successfully!`);
+      toast.success(t("{month} statement downloaded successfully!", { month: monthLabel(targetMonth) }));
     } catch (err: any) {
       console.error("PDF generation error:", err);
-      toast.error("Failed to generate PDF statement. Please try again.");
+      toast.error(t("Failed to generate PDF statement. Please try again."));
     } finally {
       setIsGeneratingPDF(false);
     }
@@ -384,7 +385,7 @@ function ReportsPage() {
                 }
               }}
               className="group grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
-              aria-label="Back"
+              aria-label={t("Back")}
             >
               <ArrowLeft className="size-[19px] stroke-[2.3] transition-[translate] duration-200 group-hover:-translate-x-0.5" />
             </button>
@@ -395,7 +396,7 @@ function ReportsPage() {
                   <button
                     type="button"
                     className="group pop-in grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[scale,background-color,color] duration-200 hover:bg-secondary/80 active:scale-90 data-[state=open]:bg-foreground data-[state=open]:text-background"
-                    aria-label="Select Statement Month"
+                    aria-label={t("Select Statement Month")}
                   >
                     <Calendar className="size-[18px] stroke-[2]" />
                   </button>
@@ -409,7 +410,7 @@ function ReportsPage() {
                         onClick={() => setSelectedMonth(m)}
                         className={selectedMonth === m ? "bg-primary/10 font-medium text-primary" : ""}
                       >
-                        {range.monthLabel} {range.isCurrentMonth ? "(Current)" : ""}
+                        {monthLabel(m)} {range.isCurrentMonth ? t("(Current)") : ""}
                       </DropdownMenuItem>
                     );
                   })}
@@ -421,10 +422,10 @@ function ReportsPage() {
           {/* Header Title */}
           <div className="slide-down relative mt-4 md:mt-10 md:text-center">
             <h1 className="font-display text-[34px] font-semibold leading-tight tracking-tight text-foreground sm:text-[40px] md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">
-              Reports
+              {t("Reports")}
             </h1>
             <p className="mt-0.5 text-[15px] text-muted-foreground md:mt-3 md:text-[21px] md:leading-[1.38]">
-              Your Financial Insights
+              {t("Your Financial Insights")}
             </p>
           </div>
         </div>
@@ -447,11 +448,11 @@ function ReportsPage() {
               <div className="mb-0.5 flex items-center gap-1.5">
                 <BarChart3 className="size-4 stroke-[2.5] text-primary" />
                 <span className="truncate font-display text-[14px] font-semibold tracking-tight text-foreground">
-                  Monthly Financial Report
+                  {t("Monthly Financial Report")}
                 </span>
               </div>
               <p className="line-clamp-2 text-[12.5px] leading-snug text-muted-foreground">
-                Detailed insights of your income, expenses, budget and family spending.
+                {t("Detailed insights of your income, expenses, budget and family spending.")}
               </p>
             </div>
           </div>
@@ -464,11 +465,10 @@ function ReportsPage() {
               </div>
               <div className="space-y-1.5">
                 <h3 className="font-display text-[19px] font-semibold tracking-tight text-foreground">
-                  No Expense Records Found
+                  {t("No Expense Records Found")}
                 </h3>
                 <p className="mx-auto max-w-sm text-[14px] leading-relaxed text-muted-foreground">
-                  Monthly financial statements and reports are generated from your actual expense activity.
-                  Record your first expense to unlock automated monthly reports.
+                  {t("Monthly financial statements and reports are generated from your actual expense activity. Record your first expense to unlock automated monthly reports.")}
                 </p>
               </div>
               <button
@@ -477,7 +477,7 @@ function ReportsPage() {
                 className="group btn-pill btn-primary h-12 cursor-pointer px-6 text-[16px] font-semibold"
               >
                 <PlusCircle className="size-[18px]" />
-                <span>Record First Expense</span>
+                <span>{t("Record First Expense")}</span>
               </button>
             </div>
           ) : (
@@ -486,7 +486,7 @@ function ReportsPage() {
               <div className="mt-8 space-y-3 md:mt-14 md:space-y-5">
                 <div className="flex items-center justify-between px-1">
                   <h2 className="section-title text-[20px] md:text-[32px] md:leading-[1.125] md:tracking-[-0.02em]">
-                    This Month at a Glance
+                    {t("This Month at a Glance")}
                   </h2>
 
                   <DropdownMenu>
@@ -505,7 +505,7 @@ function ReportsPage() {
                             onClick={() => setSelectedMonth(m)}
                             className={selectedMonth === m ? "bg-primary/10 font-medium text-primary" : ""}
                           >
-                            {range.monthLabel} {range.isCurrentMonth ? "(Current)" : ""}
+                            {monthLabel(m)} {range.isCurrentMonth ? t("(Current)") : ""}
                           </DropdownMenuItem>
                         );
                       })}
@@ -519,7 +519,7 @@ function ReportsPage() {
                   {/* Row 1: 3 Financial Metrics */}
                   <div className="stagger grid grid-cols-3 gap-1.5 xs:gap-2 md:grid-cols-1 md:gap-3">
                     <div className="min-w-0 rounded-2xl bg-secondary/70 px-2.5 py-3 dark:bg-white/5 xs:px-3 md:rounded-[22px] md:px-6 md:py-5">
-                      <p className="truncate whitespace-nowrap text-[11px] text-muted-foreground xs:text-[11.5px] md:text-[15px]">Total Income</p>
+                      <p className="truncate whitespace-nowrap text-[11px] text-muted-foreground xs:text-[11.5px] md:text-[15px]" title={t("Total Income")}>{t("Total Income")}</p>
                       <div className="mt-1.5 flex items-center gap-1.5">
                         <span key={`inc-${income}`} className="value-pop num origin-left truncate text-[15px] font-semibold tracking-tight text-foreground sm:text-[17px] md:text-[40px] md:font-bold md:tracking-[-0.025em]">
                           {formatINRSpaced(income)}
@@ -531,7 +531,7 @@ function ReportsPage() {
                     </div>
 
                     <div className="min-w-0 rounded-2xl bg-secondary/70 px-2.5 py-3 dark:bg-white/5 xs:px-3 md:rounded-[22px] md:px-6 md:py-5">
-                      <p className="truncate whitespace-nowrap text-[11px] text-muted-foreground xs:text-[11.5px] md:text-[15px]">Total Expenses</p>
+                      <p className="truncate whitespace-nowrap text-[11px] text-muted-foreground xs:text-[11.5px] md:text-[15px]" title={t("Total Expenses")}>{t("Total Expenses")}</p>
                       <div className="mt-1.5 flex items-center gap-1.5">
                         <span key={`exp-${spent}`} className="value-pop num origin-left truncate text-[15px] font-semibold tracking-tight text-foreground sm:text-[17px] md:text-[40px] md:font-bold md:tracking-[-0.025em]">
                           {formatINRSpaced(spent)}
@@ -543,7 +543,7 @@ function ReportsPage() {
                     </div>
 
                     <div className="min-w-0 rounded-2xl bg-primary/10 px-2.5 py-3 text-primary xs:px-3 md:rounded-[22px] md:px-6 md:py-5">
-                      <p className="truncate whitespace-nowrap text-[11px] text-primary/80 xs:text-[11.5px] md:text-[15px]">Net Savings</p>
+                      <p className="truncate whitespace-nowrap text-[11px] text-primary/80 xs:text-[11.5px] md:text-[15px]" title={t("Net Savings")}>{t("Net Savings")}</p>
                       <div className="mt-1.5 flex items-center gap-1.5">
                         <span key={`net-${netSavings}`} className="value-pop num origin-left truncate text-[15px] font-semibold tracking-tight text-primary sm:text-[17px] md:text-[40px] md:font-bold md:tracking-[-0.025em]">
                           {formatINRSpaced(netSavings)}
@@ -564,10 +564,10 @@ function ReportsPage() {
                       <BudgetDonutRing percent={budgetPercent} />
                       <div>
                         <p className="font-display text-[15px] font-semibold tracking-tight text-foreground">
-                          Budget Utilisation
+                          {t("Budget Utilisation")}
                         </p>
                         <p className="num mt-0.5 text-[13px] text-muted-foreground">
-                          {budget > 0 ? `${formatINRSpaced(budgetSpent)} of ${formatINRSpaced(budget)}` : "No budget set — tap to set one"}
+                          {budget > 0 ? t("{spent} of {budget}", { spent: formatINRSpaced(budgetSpent), budget: formatINRSpaced(budget) }) : t("No budget set — tap to set one")}
                         </p>
                       </div>
                     </div>
@@ -581,7 +581,7 @@ function ReportsPage() {
               <div className="mt-8 space-y-3 md:mt-14 md:space-y-5">
                 <div className="flex items-center justify-between px-1">
                   <h2 className="section-title text-[20px] md:text-[32px] md:leading-[1.125] md:tracking-[-0.02em]">
-                    Monthly Reports
+                    {t("Monthly Reports")}
                   </h2>
 
                   {eligibleMonths.length > 4 && (
@@ -590,7 +590,7 @@ function ReportsPage() {
                       onClick={() => setShowAllMonths(!showAllMonths)}
                       className="group -mr-2 flex min-h-10 cursor-pointer items-center gap-0.5 rounded-full px-3 text-[15px] text-primary transition-[background-color,scale] duration-200 hover:bg-primary/10 active:scale-95"
                     >
-                      <span>{showAllMonths ? "Show Less" : "View All"}</span>
+                      <span>{showAllMonths ? t("Show Less") : t("View All")}</span>
                       <ChevronRight className="size-3.5 stroke-[2.5] transition-[translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:translate-x-0.5" />
                     </button>
                   )}
@@ -600,7 +600,6 @@ function ReportsPage() {
                 <div className="stagger group-list md:rounded-[28px] md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.05)]">
                   {visibleMonths.map((m) => {
                     const isSelected = selectedMonth === m;
-                    const range = getReportDateRange(m);
 
                     return (
                       <div
@@ -625,10 +624,10 @@ function ReportsPage() {
 
                           <div className="min-w-0">
                             <p className="truncate text-[16px] font-medium tracking-[-0.012em] text-foreground">
-                              {range.monthLabel}
+                              {monthLabel(m)}
                             </p>
                             <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
-                              Income • Expense • Budget • Family
+                              {t("Income • Expense • Budget • Family")}
                             </p>
                           </div>
                         </div>
@@ -641,7 +640,7 @@ function ReportsPage() {
                                 : "bg-primary/10 text-primary"
                             }`}
                           >
-                            Ready
+                            {t("Ready")}
                           </span>
                           <ChevronRight
                             className={`size-[17px] stroke-[2.4] transition-[translate] duration-200 group-hover:translate-x-0.5 ${
@@ -671,12 +670,12 @@ function ReportsPage() {
                 {isGeneratingPDF ? (
                   <>
                     <Loader2 className="size-5 animate-spin" />
-                    <span>Generating Report…</span>
+                    <span>{t("Generating Report…")}</span>
                   </>
                 ) : (
                   <>
                     <Download className="size-[18px] stroke-[2.2]" />
-                    <span className="truncate">Generate & Download Report (PDF)</span>
+                    <span className="truncate">{t("Generate & Download Report (PDF)")}</span>
                   </>
                 )}
               </button>

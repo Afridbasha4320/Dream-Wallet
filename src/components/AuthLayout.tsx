@@ -1,5 +1,35 @@
-import { Wallet } from "lucide-react";
-import type { ReactNode } from "react";
+import { Languages, Wallet } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { languageInfo, t } from "@/lib/i18n";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { LanguageSettings } from "@/components/settings/LanguageSettings";
+
+/** Language choice before sign-in, for people who don't read English. */
+function LanguageButton() {
+  const [open, setOpen] = useState(false);
+  const lang = languageInfo();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t("Language")}
+        className="press absolute end-4 top-[calc(env(safe-area-inset-top)+0.75rem)] inline-flex h-10 items-center gap-1.5 rounded-full bg-secondary/80 px-3.5 text-[15px] font-medium text-foreground transition-colors hover:bg-secondary md:end-8 md:top-8"
+      >
+        <Languages className="size-[17px] text-primary" strokeWidth={2.2} />
+        <span lang={lang.code}>{lang.native}</span>
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-[1.75rem] border-0 bg-background p-0 pb-4 sm:max-w-md">
+          <DialogHeader className="px-5 pt-6 text-start">
+            <DialogTitle className="font-display text-[22px] font-semibold tracking-tight">{t("Language")}</DialogTitle>
+          </DialogHeader>
+          <LanguageSettings />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 export function AuthLayout({
   title,
@@ -13,12 +43,13 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-background px-4 pb-10 md:justify-center md:py-20 pt-[calc(env(safe-area-inset-top)+3rem)] sm:justify-center sm:py-14">
+    <div className="relative flex min-h-dvh flex-col items-center bg-background px-4 pb-10 md:justify-center md:py-20 pt-[calc(env(safe-area-inset-top)+3rem)] sm:justify-center sm:py-14">
+      <LanguageButton />
       <div className="stagger w-full max-w-[440px] md:max-w-[560px]">
         {/* Brand + title — Apple ID sign-in style */}
         <div className="mb-8 flex flex-col items-center text-center md:mb-12">
           <div className="group mb-6 grid size-[72px] place-items-center rounded-[20px] bg-card p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-10px_rgb(0_0_0/0.2)]">
-            <img src="/logo.png" alt="DreamPocket Logo" className="size-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]" />
+            <img src="/logo.png" alt={t("DreamPocket Logo")} className="size-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]" />
           </div>
           <img src="/logo-text.png" alt="DreamPocket" className="mb-5 h-[18px] object-contain opacity-90 dark:hidden" />
           <h1 className="font-display text-[32px] font-semibold leading-[1.1] tracking-tight text-foreground sm:text-[40px] md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">{title}</h1>
@@ -35,7 +66,7 @@ export function AuthLayout({
 export function GoogleButton({
   onClick,
   loading,
-  label = "Continue with Google",
+  label = t("Continue with Google"),
 }: {
   onClick: () => void;
   loading?: boolean;
@@ -71,7 +102,7 @@ export function GoogleButton({
 export function AppleButton({
   onClick,
   loading,
-  label = "Continue with Apple",
+  label = t("Continue with Apple"),
 }: {
   onClick: () => void;
   loading?: boolean;

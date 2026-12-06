@@ -8,6 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { fetchAllUsers, createFamilyInvitation, fetchFamilyMembers, fetchFamilyById, getOrCreateInviteLink, resetInviteLink, inviteLinkUrl } from "@/lib/data";
 import { useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -56,20 +57,20 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
 
   const addMutation = useMutation({
     mutationFn: async (userId: string) => {
-      if (!user) throw new Error("Not authenticated");
+      if (!user) throw new Error(t("Not authenticated"));
       const fam = await fetchFamilyById(familyId);
-      if (!fam) throw new Error("Family not found");
+      if (!fam) throw new Error(t("Family not found"));
       await createFamilyInvitation(familyId, fam.familyName, userId, user.uid);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["family", familyId] });
-      toast.success("Invitation sent successfully!");
+      toast.success(t("Invitation sent successfully!"));
       setIsOpen(false);
       setSearch("");
     },
     onError: (err: any) => {
       console.error("Failed to add member:", err);
-      toast.error(err.message || "Failed to add member");
+      toast.error(err.message || t("Failed to add member"));
     },
   });
 
@@ -78,26 +79,26 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
       <DialogTrigger asChild>
         {customTrigger ? customTrigger : (
           <Button variant="outline" size="sm" className="btn-pill btn-secondary h-10 rounded-full border-0 bg-secondary px-4 text-[14px] font-medium text-primary shadow-none hover:border-0 hover:bg-secondary/80 hover:text-primary">
-            <UserPlus className="size-4" /> Add Member
+            <UserPlus className="size-4" /> {t("Add Member")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[92vh] gap-5 overflow-y-auto rounded-[1.75rem] border-0 p-5 sm:max-w-[425px] sm:p-6 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:rounded-t-[1.75rem] max-sm:pb-[max(env(safe-area-inset-bottom),1.5rem)] md:max-w-[560px] md:gap-7 md:rounded-[28px] md:p-10">
         <div aria-hidden className="mx-auto -mt-1 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
         <DialogHeader className="space-y-1 text-left">
-          <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">Add Family Member</DialogTitle>
+          <DialogTitle className="text-xl font-semibold tracking-tight md:text-[28px]">{t("Add Family Member")}</DialogTitle>
           <DialogDescription className="text-[13px] leading-relaxed md:text-[15px]">
-            Search and select registered users to add to your family.
+            {t("Search and select registered users to add to your family.")}
           </DialogDescription>
         </DialogHeader>
         {user && family && <InviteLinkPanel familyId={familyId} familyName={family.familyName} uid={user.uid} isOwner={family.ownerId === user.uid} />}
 
         <div className="space-y-3">
-          <p className="px-1 text-[13px] font-medium text-muted-foreground">Or invite someone already on DreamPocket</p>
+          <p className="px-1 text-[13px] font-medium text-muted-foreground">{t("Or invite someone already on DreamPocket")}</p>
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
-              placeholder="Search by name or email..."
+              placeholder={t("Search by name or email...")}
               className="h-11 rounded-xl border-0 bg-secondary/80 pl-10 text-[16px] shadow-none hover:border-0 focus-visible:bg-card focus-visible:ring-4 focus-visible:ring-primary/15"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -105,9 +106,9 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
           </div>
 
           <div className="stagger group-list max-h-[320px] overflow-x-hidden overflow-y-auto md:max-h-[420px]">
-            {isLoading && <p className="animate-pulse py-5 text-center text-[15px] text-muted-foreground">Searching...</p>}
+            {isLoading && <p className="animate-pulse py-5 text-center text-[15px] text-muted-foreground">{t("Searching...")}</p>}
             {!isLoading && searchResults.length === 0 && (
-              <p className="flex flex-col items-center gap-2 py-7 text-center text-[15px] text-muted-foreground"><User className="size-5 opacity-60" />No users found.</p>
+              <p className="flex flex-col items-center gap-2 py-7 text-center text-[15px] text-muted-foreground"><User className="size-5 opacity-60" />{t("No users found.")}</p>
             )}
             {searchResults.map((u: any) => {
               const isPending = pendingMemberIds.has(u["uid"]);
@@ -116,7 +117,7 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
                   <div className="flex min-w-0 items-center gap-3">
                     <Avatar name={u["username"] || u["email"]} photoURL={u["photoURL"]} size={40} />
                     <div className="min-w-0">
-                      <p className="truncate text-[15px] font-medium tracking-tight">{u["username"] || "User"}</p>
+                      <p className="truncate text-[15px] font-medium tracking-tight">{u["username"] || t("User")}</p>
                       <p className="truncate text-[13px] text-muted-foreground">{u["email"]}</p>
                     </div>
                   </div>
@@ -128,8 +129,8 @@ export function AddFamilyMemberDialog({ familyId, customTrigger }: { familyId: s
                     disabled={addMutation.isPending || isPending}
                   >
                     {isPending 
-                      ? "Pending" 
-                      : (addMutation.isPending && addMutation.variables === u["uid"] ? "Inviting..." : "Invite")
+                      ? t("Pending")
+                      : (addMutation.isPending && addMutation.variables === u["uid"] ? t("Inviting...") : t("Invite"))
                     }
                   </Button>
                 </div>
@@ -154,25 +155,25 @@ function InviteLinkPanel({ familyId, familyName, uid, isOwner }: { familyId: str
     mutationFn: () => resetInviteLink(familyId, uid),
     onSuccess: (next) => {
       queryClient.setQueryData(["inviteLink", familyId], next);
-      toast.success("New link made. The old link no longer works.");
+      toast.success(t("New link made. The old link no longer works."));
     },
-    onError: () => toast.error("Could not reset the link"),
+    onError: () => toast.error(t("Could not reset the link")),
   });
   const url = code ? inviteLinkUrl(code) : "";
-  const message = `Join our "${familyName}" family budget on DreamPocket: ${url}`;
+  const message = t("Join our \"{family}\" family budget on DreamPocket: {url}", { family: familyName, url });
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success(t("Link copied"));
     } catch {
-      toast.error("Could not copy. Press and hold the link to copy it.");
+      toast.error(t("Could not copy. Press and hold the link to copy it."));
     }
   }
   async function share() {
     if (navigator.share) {
       try {
-        await navigator.share({ title: "DreamPocket family invite", text: message, url });
+        await navigator.share({ title: t("DreamPocket family invite"), text: message, url });
         return;
       } catch {
         /* closed the share sheet */
@@ -189,8 +190,8 @@ function InviteLinkPanel({ familyId, familyName, uid, isOwner }: { familyId: str
           <Link2 className="size-5" />
         </span>
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold tracking-tight">Invite with a link</p>
-          <p className="truncate text-[12.5px] text-muted-foreground">{isLoading ? "Making your link…" : isError ? "Could not make the link" : url.replace(/^https?:\/\//, "")}</p>
+          <p className="text-[15px] font-semibold tracking-tight">{t("Invite with a link")}</p>
+          <p className="truncate text-[12.5px] text-muted-foreground">{isLoading ? t("Making your link…") : isError ? t("Could not make the link") : url.replace(/^https?:\/\//, "")}</p>
         </div>
       </div>
       <div className="mt-3.5 grid grid-cols-2 gap-2">
@@ -209,12 +210,12 @@ function InviteLinkPanel({ familyId, familyName, uid, isOwner }: { familyId: str
           disabled={!code}
           className="flex h-11 items-center justify-center gap-2 rounded-full bg-background text-[14px] font-medium transition-[scale] active:scale-[0.98] disabled:opacity-50 dark:bg-white/10"
         >
-          <Share2 className="size-4" /> Share
+          <Share2 className="size-4" /> {t("Share")}
         </button>
       </div>
       <div className="mt-2 flex items-center justify-between">
         <button type="button" onClick={copy} disabled={!code} className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-primary disabled:opacity-50">
-          <Copy className="size-[15px]" /> Copy link
+          <Copy className="size-[15px]" /> {t("Copy link")}
         </button>
         {isOwner && (
           <button
@@ -223,7 +224,7 @@ function InviteLinkPanel({ familyId, familyName, uid, isOwner }: { familyId: str
             disabled={!code || reset.isPending}
             className="flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-medium text-muted-foreground disabled:opacity-50"
           >
-            <RefreshCw className={`size-[14px] ${reset.isPending ? "animate-spin" : ""}`} /> Reset link
+            <RefreshCw className={`size-[14px] ${reset.isPending ? "animate-spin" : ""}`} /> {t("Reset link")}
           </button>
         )}
       </div>

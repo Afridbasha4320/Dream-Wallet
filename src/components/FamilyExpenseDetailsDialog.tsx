@@ -8,6 +8,7 @@ import {
 import { formatDisplayDate, formatINR, categoryMeta } from "@/lib/expense-utils";
 import { Download, Receipt } from "lucide-react";
 import type { FamilyExpense } from "@/lib/expense-utils";
+import { t, tCategory } from "@/lib/i18n";
 
 interface FamilyExpenseDetailsDialogProps {
   expense: FamilyExpense;
@@ -37,7 +38,7 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
         <div className="hero-card !rounded-none px-6 pt-6 pb-7 !shadow-none md:px-10 md:pt-10 md:pb-12">
           <div aria-hidden className="mx-auto -mt-2 mb-3 h-1.5 w-9 rounded-full bg-foreground/15 sm:hidden" />
           <DialogHeader>
-            <DialogTitle className="text-center text-[13px] font-normal tracking-normal text-muted-foreground">Expense Details</DialogTitle>
+            <DialogTitle className="text-center text-[13px] font-normal tracking-normal text-muted-foreground">{t("Expense Details")}</DialogTitle>
           </DialogHeader>
 
           <div className="stagger mt-5 flex flex-col items-center text-center">
@@ -51,7 +52,7 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
             <p className="num mt-1 text-[40px] leading-none font-bold tracking-tight text-foreground md:mt-2 md:text-[56px]">{formatINR(expense.amount)}</p>
 
             <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-secondary/70 px-3 py-1 text-[13px] text-muted-foreground dark:bg-white/5">
-              <span>{expense.category}</span>
+              <span>{tCategory(expense.category)}</span>
               <span className="size-1 rounded-full bg-muted-foreground/50" />
               <span>{formatDisplayDate(expense.date)}</span>
             </div>
@@ -62,12 +63,12 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
         <div className="space-y-5 bg-background p-5 sm:p-6 max-sm:pb-[max(env(safe-area-inset-bottom),1.5rem)] md:space-y-6 md:p-10">
           <div className="stagger group-list">
             <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-3">
-              <span className="text-[15px] text-muted-foreground">Added By</span>
+              <span className="text-[15px] text-muted-foreground">{t("Added By")}</span>
               <span className="truncate text-[15px] font-medium text-foreground">{username}</span>
             </div>
             {expense.description && (
               <div className="px-4 py-3">
-                <span className="mb-1 block text-[13px] text-muted-foreground">Notes</span>
+                <span className="mb-1 block text-[13px] text-muted-foreground">{t("Notes")}</span>
                 <p className="text-[15px] leading-relaxed text-foreground">{expense.description}</p>
               </div>
             )}
@@ -77,18 +78,18 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
           {expense.imageUrl ? (
             <div className="space-y-2">
               <p className="flex items-center gap-2 px-1 text-[13px] text-muted-foreground">
-                <Receipt className="size-3.5" /> Attached Receipt
+                <Receipt className="size-3.5" /> {t("Attached Receipt")}
               </p>
               <div className="fade-in group relative flex aspect-video items-center justify-center overflow-hidden rounded-[1.25rem] bg-card shadow-[var(--shadow-card)]">
                 <img
                   src={expense.imageUrl}
-                  alt="Receipt"
+                  alt={t("Receipt")}
                   className="h-full w-full object-contain transition-[scale] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
                 />
                 <button
                   onClick={handleDownload}
                   className="absolute right-3 bottom-3 grid size-10 place-items-center rounded-full bg-card text-primary shadow-[0_2px_10px_rgb(0_0_0/0.15)] transition-[scale] duration-200 ease-[cubic-bezier(0.34,1.56,0.64,1)] hover:scale-105 active:scale-90 dark:bg-secondary"
-                  title="Download / View Receipt"
+                  title={t("Download / View Receipt")}
                 >
                   <Download className="size-[18px]" />
                 </button>
@@ -97,7 +98,7 @@ export function FamilyExpenseDetailsDialog({ expense, username, children }: Fami
           ) : (
             <div className="flex flex-col items-center rounded-[1.25rem] bg-secondary/50 py-5 text-center dark:bg-white/5">
               <Receipt className="mb-1.5 size-5 text-muted-foreground" />
-              <p className="text-[13px] text-muted-foreground">No receipt attached</p>
+              <p className="text-[13px] text-muted-foreground">{t("No receipt attached")}</p>
             </div>
           )}
         </div>

@@ -8,6 +8,7 @@ import { fetchExpense, saveExpense, removeExpense } from "@/lib/data";
 import { CATEGORY_NAMES } from "@/lib/expense-utils";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { FullPageLoader } from "@/components/Loader";
+import { t, tk } from "@/lib/i18n";
 import { ExpenseForm, UPI_APPS, PAYMENT_METHODS, type ExpenseFormValues } from "@/components/ExpenseForm";
 
 export const Route = createFileRoute("/edit-expense/$id")({
@@ -33,7 +34,7 @@ function EditExpenseRoute() {
 
   useEffect(() => {
     if (expense && expense.userId !== user?.uid) {
-      toast.error("You do not have permission to edit this expense");
+      toast.error(t("You do not have permission to edit this expense"));
       navigate({ to: "/expenses" });
     }
   }, [expense, user, navigate]);
@@ -75,7 +76,7 @@ function EditExpenseRoute() {
           const res = await uploadToCloudinary(file, setUploadProgress);
           imageUrl = res.url;
         } catch (err) {
-          throw new Error("Failed to upload image. Please try again.");
+          throw new Error(t("Failed to upload image. Please try again."));
         }
       }
 
@@ -120,11 +121,11 @@ function EditExpenseRoute() {
       queryClient.invalidateQueries({ queryKey: ["expenses", user?.uid] });
       queryClient.invalidateQueries({ queryKey: ["expense", id] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
-      toast.success("Expense updated successfully!");
+      toast.success(t("Expense updated successfully!"));
       navigate({ to: backTo });
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to update expense");
+      toast.error(error.message || t("Failed to update expense"));
     },
   });
 
@@ -134,27 +135,26 @@ function EditExpenseRoute() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["expenses", user?.uid] });
-      toast.success("Expense deleted successfully!");
+      toast.success(t("Expense deleted successfully!"));
       navigate({ to: backTo });
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to delete expense");
+      toast.error(error.message || t("Failed to delete expense"));
     },
   });
 
-  if (isLoading) return <FullPageLoader label="Loading expense..." />;
-  if (!expense) return <div className="fade-in py-20 text-center text-muted-foreground">Expense not found</div>;
+  if (isLoading) return <FullPageLoader label={t("Loading expense...")} />;
+  if (!expense) return <div className="fade-in py-20 text-center text-muted-foreground">{t("Expense not found")}</div>;
 
   return (
     <ExpenseForm
       key={expense.id}
-      titlePrefix="Edit"
-      titleAccent={expense.isBudgetExpense ? "Budget Expense" : "Expense"}
-      subtitle="Update transaction details"
+      titleKey={expense.isBudgetExpense ? tk("Edit <accent>Budget Expense</accent>") : tk("Edit <accent>Expense</accent>")}
+      subtitle={t("Update transaction details")}
       defaultValues={initialValues}
       existingImageUrl={expense.imageUrl ?? null}
-      submitLabel="Save Changes"
-      pendingLabel="Saving..."
+      submitLabel={t("Save Changes")}
+      pendingLabel={t("Saving...")}
       isPending={updateMutation.isPending}
       uploadProgress={uploadProgress}
       onBack={() => {

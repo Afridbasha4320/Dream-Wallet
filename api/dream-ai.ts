@@ -535,7 +535,21 @@ Rules:
 - You are read-only: you cannot add, edit or delete anything yet. If asked to, say that is coming soon and tell them where in the app to do it.
 - Pick one chart that best supports the answer: "category" (asked month by category), "trend" (last 6 months), "daily" (asked month day by day), "budget" (asked month's budget), "family" (family groups), or "none".`;
 
-async function askGemini(question: string, history: { role: string; text: string }[], facts: unknown) {
+/** App languages (Settings > Language) by code; Dream AI replies in the chosen one. */
+const LANG_NAMES: Record<string, string> = {
+  te: "Telugu", hi: "Hindi", ta: "Tamil", kn: "Kannada", ml: "Malayalam", mr: "Marathi", bn: "Bengali",
+  gu: "Gujarati", pa: "Punjabi", ur: "Urdu", es: "Spanish", fr: "French", de: "German", pt: "Portuguese",
+  ar: "Arabic", zh: "Simplified Chinese", ja: "Japanese", ru: "Russian", id: "Indonesian",
+};
+
+function languageRule(lang: unknown) {
+  const name = typeof lang === "string" ? LANG_NAMES[lang] : undefined;
+  if (!name) return "";
+  return `
+- The user chose ${name} as the app language: reply in ${name}, in its own script, unless the user clearly writes in another language (then match them). Keep amounts as ₹12,500 with these digits; keep expense titles and category names as they appear in FACTS.`;
+}
+
+async function askGemini(question: string, history: { role: string; text: string }[], facts: unknown, lang?: unknown) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
   const model = process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
@@ -553,7 +567,7 @@ async function askGemini(question: string, history: { role: string; text: string
         signal: ctrl.signal,
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM }] },
+          systemInstruction: { parts: [{ text: SYSTEM + languageRule(lang) }] },
           contents,
           generationConfig: {
             temperature: 0.2,
@@ -619,7 +633,7 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: "Could not read your data right now. Try again." }, 502);
   }
 
-  const ai = await askGemini(question, history, built.facts);
+  const ai = await askGemini(question, history, built.facts, body.lang);
   const result = ai ?? fallbackAnswer(built.facts, question);
   const chart = result.chart !== "none" ? built.charts[result.chart] ?? null : null;
   return json({ answer: result.answer, chart, source: ai ? "ai" : "app" });

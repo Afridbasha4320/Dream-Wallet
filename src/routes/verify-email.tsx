@@ -4,12 +4,13 @@ import { Mail, CheckCircle2, RefreshCw, LogOut, ArrowRight, ShieldCheck, Sparkle
 import { toast } from "sonner";
 
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
+import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/verify-email")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Verify Your Email — Dream Pocket" },
+      { title: t("Verify Your Email — Dream Pocket") },
       {
         name: "description",
         content: "Verify your email address to access Dream Pocket personal finance dashboard.",
@@ -87,10 +88,10 @@ function VerifyEmailPage() {
       try {
         const verified = await checkVerification();
         if (verified) {
-          toast.success("Email verified successfully! Welcome to Dream Pocket.");
+          toast.success(t("Email verified successfully! Welcome to Dream Pocket."));
           navigate({ to: "/", replace: true });
         } else if (!isBackgroundCheck) {
-          toast.error("Email not verified yet. Please click the link in your inbox and try again.");
+          toast.error(t("Email not verified yet. Please click the link in your inbox and try again."));
         }
       } catch (err) {
         if (!isBackgroundCheck) {
@@ -123,7 +124,7 @@ function VerifyEmailPage() {
       await sendVerification();
       setCooldown(60);
       setCooldownSeconds(60);
-      toast.success("Verification email resent! Please check your inbox and spam folder.");
+      toast.success(t("Verification email resent! Please check your inbox and spam folder."));
     } catch (err) {
       toast.error(friendlyAuthError(err));
     } finally {
@@ -145,13 +146,13 @@ function VerifyEmailPage() {
       <div className="flex min-h-screen items-center justify-center bg-background p-4">
         <div className="fade-in flex flex-col items-center gap-4">
           <div className="size-8 rounded-full border-[3px] border-primary border-t-transparent animate-spin" />
-          <p className="text-[15px] text-muted-foreground">Checking authentication status...</p>
+          <p className="text-[15px] text-muted-foreground">{t("Checking authentication status...")}</p>
         </div>
       </div>
     );
   }
 
-  const userEmail = user?.email || "your registered email";
+  const userEmail = user?.email || t("your registered email");
 
   return (
     <div className="flex min-h-dvh flex-col items-center bg-background px-4 pb-10 md:justify-center md:py-20 pt-[calc(env(safe-area-inset-top)+3rem)] sm:justify-center sm:py-14">
@@ -159,18 +160,18 @@ function VerifyEmailPage() {
         {/* Dream Pocket Branding */}
         <div className="mb-8 flex flex-col items-center text-center md:mb-12">
           <div className="group mb-6 grid size-[72px] place-items-center rounded-[20px] bg-card p-3 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_10px_30px_-10px_rgb(0_0_0/0.2)]">
-            <img src="/logo.png" alt="Dream Pocket Logo" className="size-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]" />
+            <img src="/logo.png" alt={t("Dream Pocket Logo")} className="size-full object-contain transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]" />
           </div>
           <img src="/logo-text.png" alt="Dream Pocket" className="mb-5 h-[18px] object-contain opacity-90 dark:hidden" />
           <span className="slide-down inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-[12px] font-medium text-primary">
             <ShieldCheck className="size-3.5" />
-            Step 2 of 2: Security Verification
+            {t("Step 2 of 2: Security Verification")}
           </span>
           <h1 className="mt-4 font-display text-[32px] font-semibold leading-[1.1] tracking-tight text-foreground sm:text-[40px] md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">
-            Verify Your Email
+            {t("Verify Your Email")}
           </h1>
           <p className="mt-2.5 max-w-sm text-[17px] leading-snug text-muted-foreground md:mt-4 md:max-w-[480px] md:text-[21px] md:leading-[1.38]">
-            We sent a verification link to your email address. Please click the link to confirm your account and get started.
+            {t("We sent a verification link to your email address. Please click the link to confirm your account and get started.")}
           </p>
         </div>
 
@@ -206,12 +207,12 @@ function VerifyEmailPage() {
               {checking ? (
                 <>
                   <RefreshCw className="size-4 animate-spin" />
-                  <span>Checking status...</span>
+                  <span>{t("Checking status...")}</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="size-[18px]" />
-                  <span>I've Verified My Email</span>
+                  <span>{t("I've Verified My Email")}</span>
                 </>
               )}
             </button>
@@ -226,14 +227,14 @@ function VerifyEmailPage() {
               {resending ? (
                 <>
                   <RefreshCw className="size-3.5 animate-spin text-primary" />
-                  <span>Sending email...</span>
+                  <span>{t("Sending email...")}</span>
                 </>
               ) : cooldown > 0 ? (
-                <span className="num tabular-nums">Resend verification email in {cooldown}s</span>
+                <span className="num tabular-nums">{t("Resend verification email in {n}s", { n: cooldown })}</span>
               ) : (
                 <>
                   <RefreshCw className="size-3.5 text-muted-foreground transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-180" />
-                  <span>Resend Verification Email</span>
+                  <span>{t("Resend Verification Email")}</span>
                 </>
               )}
             </button>
@@ -242,30 +243,30 @@ function VerifyEmailPage() {
           {/* Helpful Information Box */}
           <div className="mt-6 space-y-1 rounded-2xl bg-secondary/60 p-4 text-[13px] text-muted-foreground dark:bg-white/5">
             <p className="font-medium text-foreground">
-              💡 Didn't receive an email?
+              💡 {t("Didn't receive an email?")}
             </p>
             <p className="leading-relaxed">
-              Check your Spam, Junk, or Promotions folder. It typically takes less than a minute to arrive.
+              {t("Check your Spam, Junk, or Promotions folder. It typically takes less than a minute to arrive.")}
             </p>
           </div>
 
           {/* Sign Out Option */}
           <div className="mt-5 flex items-center justify-between border-t border-border pt-4 text-[14px]">
-            <span className="text-muted-foreground">Wrong email address?</span>
+            <span className="min-w-0 text-muted-foreground">{t("Wrong email address?")}</span>
             <button
               type="button"
               onClick={handleSignOut}
               className="group -my-2 -mr-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-3 font-medium text-destructive transition-[background-color,scale] duration-200 hover:bg-destructive/10 active:scale-95"
             >
               <LogOut className="size-3.5 transition-[translate] duration-200 group-hover:translate-x-0.5" />
-              <span>Sign out</span>
+              <span>{t("Sign out")}</span>
             </button>
           </div>
         </div>
 
         {/* Footer Note */}
         <p className="mt-6 text-center text-[13px] text-muted-foreground">
-          Dream Pocket keeps your household expenses secure and private.
+          {t("Dream Pocket keeps your household expenses secure and private.")}
         </p>
       </div>
     </div>

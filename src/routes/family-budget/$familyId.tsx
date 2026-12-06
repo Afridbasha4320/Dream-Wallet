@@ -16,6 +16,7 @@ import {
 
 import { AppShell, Avatar } from "@/components/AppShell";
 import { useAuth } from "@/lib/auth";
+import { dateLocale, formatDate, t, tCategory, tRich } from "@/lib/i18n";
 import { fetchFamilyById, fetchFamilyMembers, fetchFamilyBudgets, fetchFamilyExpenses, fetchUsersByIds, subscribeFamilyLive } from "@/lib/data";
 import { currentMonthKey, categoryMeta, formatDisplayDate, formatINR, budgetStatus, type FamilyMember } from "@/lib/expense-utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,7 +32,7 @@ import { BackButton } from "@/components/BackButton";
 import { historyCutoff, visibleExpenses } from "@/lib/family-history";
 import { chatOrder, runningTotals, dayTotals, addedOnAnotherDay, shortDate } from "@/lib/family-chat";
 import { todayISO } from "@/lib/expense-utils";
-import { buildWeeks, dateGuard, isPayer, isTravelOn, weekStart, type TravelWeekDoc } from "@/lib/travel";
+import { buildWeeks, dateGuard, isPayer, isTravelOn, weekLabel, weekStart, type TravelWeekDoc } from "@/lib/travel";
 import { TravelSettingsSection, TravelWeeksSheet, WeekActivity, WeekSummaryCard } from "@/components/TravelTracker";
 
 export const Route = createFileRoute("/family-budget/$familyId")({
@@ -147,7 +148,7 @@ function FamilyDetailsRoute() {
     const spent = memExps.reduce((sum, e) => sum + Number(e.amount), 0);
     const u = usersInfo.find(ui => ui["uid"] === member.userId);
     return {
-      name: u?.["username"] || "Member",
+      name: u?.["username"] || t("Member"),
       value: spent,
       color: COLORS[i % COLORS.length]
     };
@@ -158,7 +159,7 @@ function FamilyDetailsRoute() {
   const d = new Date();
   for (let i = 0; i < 6; i++) {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const label = d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     monthsList.push({ key, label });
     d.setMonth(d.getMonth() - 1);
   }
@@ -166,7 +167,7 @@ function FamilyDetailsRoute() {
   // A back-dated expense can open an older month than the list shows.
   if (!monthsList.some(m => m.key === selectedMonth)) {
     const [yy, mm] = selectedMonth.split("-").map(Number);
-    monthsList.push({ key: selectedMonth, label: new Date(yy, mm - 1, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" }) });
+    monthsList.push({ key: selectedMonth, label: new Date(yy, mm - 1, 1).toLocaleDateString(dateLocale(), { month: "long", year: "numeric" }) });
     monthsList.sort((a, b) => (a.key < b.key ? 1 : -1));
   }
 
@@ -223,14 +224,14 @@ function FamilyDetailsRoute() {
 
   useEffect(() => {
     if (!justAdded) return;
-    const t = window.setTimeout(() => setJustAdded(null), 2600);
-    return () => window.clearTimeout(t);
+    const timer = window.setTimeout(() => setJustAdded(null), 2600);
+    return () => window.clearTimeout(timer);
   }, [justAdded, justAddedShown]);
 
   if (familyLoading) {
     return (
       <AppShell>
-        <div className="fade-in py-12 text-center text-muted-foreground animate-pulse">Loading family details...</div>
+        <div className="fade-in py-12 text-center text-muted-foreground animate-pulse">{t("Loading family details...")}</div>
       </AppShell>
     );
   }
@@ -238,13 +239,13 @@ function FamilyDetailsRoute() {
   if (!family) {
     return (
       <AppShell>
-        <div className="fade-in py-12 text-center text-destructive">Family not found.</div>
+        <div className="fade-in py-12 text-center text-destructive">{t("Family not found.")}</div>
       </AppShell>
     );
   }
 
   // ---- Chat presentation (display only) ----
-  const memberName = (uid: string) => usersInfo.find(ui => ui["uid"] === uid)?.["username"] || "Member";
+  const memberName = (uid: string) => usersInfo.find(ui => ui["uid"] === uid)?.["username"] || t("Member");
   const memberPhoto = (uid: string) => usersInfo.find(ui => ui["uid"] === uid)?.["photoURL"];
   const NAME_COLORS = ["#06a77d", "#3b82f6", "#d97706", "#db2777", "#7c3aed", "#0891b2", "#dc2626"];
   const nameColor = (uid: string) => {
@@ -256,26 +257,27 @@ function FamilyDetailsRoute() {
   const dayTotal = dayTotals(chatMessages);
   const shownTotal = chatMessages.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const isFiltered = !!searchQuery.trim() || memberFilter !== "all";
-  const monthShort = selectedMonthLabel.split(" ")[0];
+  const [msYear, msMonth] = selectedMonth.split("-").map(Number);
+  const monthShort = new Date(msYear, msMonth - 1, 1).toLocaleDateString(dateLocale(), { month: "long" });
   // The weekly summary card goes right after the last travel expense of each week in view.
   const lastOfWeek = new Map<string, string>();
   if (travelOn && !isFiltered) for (const e of chatMessages) if (e.travel) lastOfWeek.set(weekStart(e.date), e.id);
-  const payerNames = (travel?.payerIds ?? []).map((u) => (u === user?.uid ? "You" : memberName(u)));
+  const payerNames = (travel?.payerIds ?? []).map((u) => (u === user?.uid ? t("You") : memberName(u)));
   const dayLabel = (iso: string) => {
     const dt = new Date(`${iso}T00:00:00`);
     if (isNaN(dt.getTime())) return iso;
     const today = new Date();
     const y = new Date();
     y.setDate(today.getDate() - 1);
-    if (dt.toDateString() === today.toDateString()) return "Today";
-    if (dt.toDateString() === y.toDateString()) return "Yesterday";
-    return `${String(dt.getDate()).padStart(2, "0")} ${dt.toLocaleDateString("en-US", { month: "short" })} ${dt.getFullYear()}`;
+    if (dt.toDateString() === today.toDateString()) return t("Today");
+    if (dt.toDateString() === y.toDateString()) return t("Yesterday");
+    return formatDate(dt, { day: "2-digit", month: "short", year: "numeric" });
   };
   const timeLabel = (secs?: number) =>
-    secs ? new Date(secs * 1000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "";
+    secs ? new Date(secs * 1000).toLocaleTimeString(dateLocale(), { hour: "numeric", minute: "2-digit" }) : "";
   const subtitleNames = activeMembers
-    .map(m => (m.userId === user?.uid ? "You" : memberName(m.userId).split(" ")[0]))
-    .sort((a, b) => (a === "You" ? -1 : b === "You" ? 1 : 0))
+    .map(m => (m.userId === user?.uid ? t("You") : memberName(m.userId).split(" ")[0]))
+    .sort((a, b) => (a === t("You") ? -1 : b === t("You") ? 1 : 0))
     .join(", ");
   const familyInitials = (family.familyName || "F")
     .split(/\s+/)
@@ -283,6 +285,14 @@ function FamilyDetailsRoute() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
+  const filterNote = (() => {
+    const q = searchQuery.trim();
+    if (memberFilter === "all") return q ? t("Showing matching expenses for “{query}”", { query: q }) : t("Showing matching expenses");
+    if (memberFilter === user?.uid) return q ? t("Showing your expenses for “{query}”", { query: q }) : t("Showing your expenses");
+    const name = memberName(memberFilter);
+    return q ? t("Showing {name}'s expenses for “{query}”", { name, query: q }) : t("Showing {name}'s expenses", { name });
+  })();
+  const memberCount = (n: number) => t(n === 1 ? "{n} member" : "{n} members", { n });
 
   return (
     <AppShell>
@@ -298,7 +308,7 @@ function FamilyDetailsRoute() {
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[16.5px] font-semibold leading-tight text-[#1d1d1f] dark:text-white">{family.familyName}</span>
-                  <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{subtitleNames || `${activeMembers.length} members`}</span>
+                  <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{subtitleNames || memberCount(activeMembers.length)}</span>
                 </span>
               </button>
             </SheetTrigger>
@@ -307,29 +317,29 @@ function FamilyDetailsRoute() {
             <SheetContent side="right" className="w-full overflow-y-auto border-0 bg-[#f4f5f8] p-0 sm:max-w-[420px] dark:bg-[#111113] [&>button:first-child]:hidden">
               <SheetHeader className="sticky top-0 z-10 flex-row items-center gap-1 space-y-0 border-b border-black/[0.06] bg-white px-1.5 pt-[env(safe-area-inset-top)] text-left dark:border-white/[0.08] dark:bg-[#1c1c1e]">
                 <SheetClose asChild>
-                  <button type="button" aria-label="Back to chat" className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] active:scale-95 dark:text-white dark:hover:bg-white/10">
+                  <button type="button" aria-label={t("Back to chat")} className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] active:scale-95 dark:text-white dark:hover:bg-white/10">
                     <ArrowLeft className="size-[22px]" />
                   </button>
                 </SheetClose>
-                <SheetTitle className="flex h-[60px] items-center text-[18px] font-semibold">Group info</SheetTitle>
+                <SheetTitle className="flex h-[60px] items-center text-[18px] font-semibold">{t("Group info")}</SheetTitle>
               </SheetHeader>
               <div className="flex flex-col items-center bg-white px-6 pb-6 pt-8 text-center dark:bg-[#1c1c1e]">
                 <span className="grid size-24 place-items-center rounded-full bg-[#fbd5d5] text-[30px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]">
                   {familyInitials}
                 </span>
                 <h2 className="mt-4 text-[22px] font-semibold tracking-tight">{family.familyName}</h2>
-                <p className="mt-1 text-[14px] text-muted-foreground">Family · {activeMembers.length} {activeMembers.length === 1 ? "member" : "members"}</p>
+                <p className="mt-1 text-[14px] text-muted-foreground">{t(activeMembers.length === 1 ? "Family · {n} member" : "Family · {n} members", { n: activeMembers.length })}</p>
               </div>
 
               <div className="mt-2 bg-white pb-2 dark:bg-[#1c1c1e]">
-                <p className="px-5 pb-1 pt-4 text-[13px] font-medium text-muted-foreground">{activeMembers.length} {activeMembers.length === 1 ? "member" : "members"}</p>
+                <p className="px-5 pb-1 pt-4 text-[13px] font-medium text-muted-foreground">{memberCount(activeMembers.length)}</p>
                 {isOwner && (
                   <AddFamilyMemberDialog familyId={familyId} customTrigger={
                     <button type="button" className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5">
                       <span className="grid size-11 place-items-center rounded-full bg-[#0a8a5f] text-white">
                         <UserPlus className="size-5" />
                       </span>
-                      <span className="text-[15.5px] font-medium">Add member</span>
+                      <span className="text-[15.5px] font-medium">{t("Add member")}</span>
                     </button>
                   } />
                 )}
@@ -344,12 +354,12 @@ function FamilyDetailsRoute() {
                     <Avatar name={memberName(member.userId)} photoURL={memberPhoto(member.userId)} size={44} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15.5px] font-medium">
-                        {member.userId === user?.uid ? "You" : memberName(member.userId)}
+                        {member.userId === user?.uid ? t("You") : memberName(member.userId)}
                       </span>
-                      <span className="block truncate text-[13px] text-muted-foreground">Tap to view profile & expenses</span>
+                      <span className="block truncate text-[13px] text-muted-foreground">{t("Tap to view profile & expenses")}</span>
                     </span>
                     {member.role === "owner" ? (
-                      <span className="rounded-md bg-[#0a8a5f]/10 px-2 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]">Owner</span>
+                      <span className="rounded-md bg-[#0a8a5f]/10 px-2 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]">{t("Owner")}</span>
                     ) : (
                       <ChevronRight className="size-4 text-muted-foreground" />
                     )}
@@ -362,7 +372,7 @@ function FamilyDetailsRoute() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15.5px] font-medium text-muted-foreground">{memberName(userId)}</span>
-                      <span className="block text-[13px] text-muted-foreground">Invitation pending</span>
+                      <span className="block text-[13px] text-muted-foreground">{t("Invitation pending")}</span>
                     </span>
                   </div>
                 ))}
@@ -381,20 +391,20 @@ function FamilyDetailsRoute() {
 
               <div className="mt-2 bg-white px-5 py-5 dark:bg-[#1c1c1e]">
                 <div className="flex items-center justify-between">
-                  <p className="text-[14px] font-semibold">Expense Contributions</p>
+                  <p className="text-[14px] font-semibold">{t("Expense Contributions")}</p>
                   <span className="text-[12px] text-muted-foreground">{selectedMonthLabel}</span>
                 </div>
 
                 {/* Family overview — combined figures (shown once) */}
                 <div className="mt-4 flex items-end justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[12px] text-muted-foreground">Total Expenses</p>
+                    <p className="text-[12px] text-muted-foreground">{t("Total Expenses")}</p>
                     <p key={totalFamilySpent} className="value-pop num origin-left truncate text-[26px] font-bold leading-tight tracking-tight">{formatINR(totalFamilySpent)}</p>
                   </div>
                   {status.percent < 100 ? (
-                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0a8a5f]/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]"><Leaf className="size-3" /> On Track</span>
+                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-[#0a8a5f]/10 px-2.5 py-0.5 text-[11.5px] font-medium text-[#0a8a5f]"><Leaf className="size-3" /> {t("On Track")}</span>
                   ) : (
-                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive"><AlertCircle className="size-3" /> Exceeded!</span>
+                    <span className="mb-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-0.5 text-[11.5px] font-medium text-destructive"><AlertCircle className="size-3" /> {t("Exceeded!")}</span>
                   )}
                 </div>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10">
@@ -405,15 +415,15 @@ function FamilyDetailsRoute() {
                 </div>
                 <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-[#f4f5f8] px-3 py-2.5 text-[12px] dark:bg-white/5">
                   <div className="min-w-0">
-                    <p className="text-muted-foreground">Budget</p>
+                    <p className="text-muted-foreground">{t("Budget")}</p>
                     <p className="num truncate text-[13.5px] font-semibold">{formatINR(totalFamilyBudget)}</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-muted-foreground">Remaining</p>
+                    <p className="text-muted-foreground">{t("Remaining")}</p>
                     <p className={`num truncate text-[13.5px] font-semibold ${status.state === "exceeded" ? "text-destructive" : "text-[#0a8a5f]"}`}>{formatINR(status.remaining)}</p>
                   </div>
                   <div className="min-w-0 text-right">
-                    <p className="text-muted-foreground">Used</p>
+                    <p className="text-muted-foreground">{t("Used")}</p>
                     <p className="num text-[13.5px] font-semibold">{status.percent.toFixed(1)}%</p>
                   </div>
                 </div>
@@ -448,7 +458,7 @@ function FamilyDetailsRoute() {
                     </div>
                   </>
                 ) : (
-                  <p className="mt-4 text-center text-[12.5px] text-muted-foreground">No contributions yet in {selectedMonthLabel}.</p>
+                  <p className="mt-4 text-center text-[12.5px] text-muted-foreground">{t("No contributions yet in {month}.", { month: selectedMonthLabel })}</p>
                 )}
               </div>
             </SheetContent>
@@ -457,12 +467,12 @@ function FamilyDetailsRoute() {
           {/* Month */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" aria-label="Choose month" className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10">
+              <button type="button" aria-label={t("Choose month")} className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10">
                 <CalendarDays className="size-[21px]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="max-h-[320px] overflow-y-auto">
-              <DropdownMenuLabel>Month</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("Month")}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={selectedMonth} onValueChange={setSelectedMonth}>
                 {monthsList.map(m => (
                   <DropdownMenuRadioItem key={m.key} value={m.key}>{m.label}</DropdownMenuRadioItem>
@@ -474,29 +484,29 @@ function FamilyDetailsRoute() {
           {/* More */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button type="button" aria-label="More options" className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10">
+              <button type="button" aria-label={t("More options")} className="grid size-10 shrink-0 place-items-center rounded-full text-[#1d1d1f] transition-colors hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10">
                 <MoreVertical className="size-[21px]" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[220px]">
               <DropdownMenuItem onClick={() => setInfoOpen(true)}>
-                <Users className="size-4" /> Group info
+                <Users className="size-4" /> {t("Group info")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setSearchOpen(true)}>
-                <Search className="size-4" /> Search
+                <Search className="size-4" /> {t("Search")}
               </DropdownMenuItem>
               {travelOn && (
                 <DropdownMenuItem onClick={() => { setFocusWeek(null); setWeeksOpen(true); }}>
-                  <Luggage className="size-4" /> Travel weeks
+                  <Luggage className="size-4" /> {t("Travel weeks")}
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Show expenses from</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("Show expenses from")}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={memberFilter} onValueChange={setMemberFilter}>
-                <DropdownMenuRadioItem value="all">All Members</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="all">{t("All Members")}</DropdownMenuRadioItem>
                 {activeMembers.map(m => (
                   <DropdownMenuRadioItem key={m.userId} value={m.userId}>
-                    {m.userId === user?.uid ? "You" : memberName(m.userId)}
+                    {m.userId === user?.uid ? t("You") : memberName(m.userId)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -510,14 +520,14 @@ function FamilyDetailsRoute() {
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <Input
               autoFocus
-              placeholder="Search expenses..."
+              placeholder={t("Search expenses...")}
               className="h-9 border-0 bg-transparent px-1 text-[15px] shadow-none focus-visible:ring-0"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
             <button
               type="button"
-              aria-label="Close search"
+              aria-label={t("Close search")}
               onClick={() => { setSearchQuery(""); setSearchOpen(false); }}
               className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-black/[0.05]"
             >
@@ -531,10 +541,12 @@ function FamilyDetailsRoute() {
           <div className="mx-auto flex max-w-[860px] items-center justify-between gap-3 px-4 py-2 md:px-8">
             <div className="min-w-0">
               <p className="truncate text-[12px] font-medium text-muted-foreground">
-                {isFiltered ? "Showing" : `${monthShort} total`} · {chatMessages.length} {chatMessages.length === 1 ? "expense" : "expenses"}
+                {isFiltered
+                  ? t(chatMessages.length === 1 ? "Showing · {n} expense" : "Showing · {n} expenses", { n: chatMessages.length })
+                  : t(chatMessages.length === 1 ? "{month} total · {n} expense" : "{month} total · {n} expenses", { month: monthShort, n: chatMessages.length })}
               </p>
               {isFiltered && (
-                <p className="truncate text-[11.5px] text-muted-foreground/80">of {formatINR(totalFamilySpent)} in {monthShort}</p>
+                <p className="truncate text-[11.5px] text-muted-foreground/80">{t("of {amount} in {month}", { amount: formatINR(totalFamilySpent), month: monthShort })}</p>
               )}
               {travelOn && (
                 <button
@@ -544,8 +556,9 @@ function FamilyDetailsRoute() {
                 >
                   <Luggage className="size-3.5 shrink-0" />
                   <span className="truncate">
-                    This week <span className="num">{formatINR(thisWeek?.total ?? 0)}</span>
-                    {travelPending > 0 && <> · pending <span className="num">{formatINR(travelPending)}</span></>}
+                    {travelPending > 0
+                      ? tRich("This week <n>{week}</n> · pending <n>{pending}</n>", { n: (c) => <span className="num">{c}</span> }, { week: formatINR(thisWeek?.total ?? 0), pending: formatINR(travelPending) })
+                      : tRich("This week <n>{week}</n>", { n: (c) => <span className="num">{c}</span> }, { week: formatINR(thisWeek?.total ?? 0) })}
                   </span>
                 </button>
               )}
@@ -577,26 +590,28 @@ function FamilyDetailsRoute() {
               <div className="mb-3 flex justify-center">
                 <span className="max-w-[340px] rounded-lg bg-[#fff6d6] px-3 py-1.5 text-center text-[12px] leading-snug text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
                   <Lock className="mb-0.5 mr-1 inline size-3" />
-                  You joined on {new Date(historyFrom * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}.
-                  {hiddenHistory > 0 ? " Expenses from before that are not shown." : " Only expenses added after that are shown."} The group owner can share earlier history with you.
+                  {hiddenHistory > 0
+                    ? t("You joined on {date}. Expenses from before that are not shown. The group owner can share earlier history with you.", { date: formatDate(historyFrom * 1000, { day: "2-digit", month: "short", year: "numeric" }) })
+                    : t("You joined on {date}. Only expenses added after that are shown. The group owner can share earlier history with you.", { date: formatDate(historyFrom * 1000, { day: "2-digit", month: "short", year: "numeric" }) })}
                 </span>
               </div>
             )}
             {(searchQuery.trim() || memberFilter !== "all") && (
               <div className="mb-3 flex justify-center">
                 <span className="rounded-lg bg-[#fff6d6] px-3 py-1 text-center text-[12px] text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
-                  Showing {memberFilter !== "all" ? `${memberFilter === user?.uid ? "your" : `${memberName(memberFilter)}'s`} expenses` : "matching expenses"}
-                  {searchQuery.trim() ? ` for “${searchQuery.trim()}”` : ""}
+                  {filterNote}
                 </span>
               </div>
             )}
 
             {expensesLoading ? (
-              <div className="py-10 text-center text-[13px] text-muted-foreground">Loading expenses…</div>
+              <div className="py-10 text-center text-[13px] text-muted-foreground">{t("Loading expenses…")}</div>
             ) : chatMessages.length === 0 ? (
               <div className="flex justify-center py-8">
                 <div className="max-w-[300px] rounded-xl bg-[#fff6d6] px-4 py-3 text-center text-[12.5px] leading-snug text-[#6b5a1e] shadow-[0_1px_1px_rgb(0_0_0/0.06)] dark:bg-[#3a3320] dark:text-[#f1e3b0]">
-                  <Lock className="mb-1 inline size-3.5" /> No expenses found for {selectedMonthLabel}. Tap “{travelOn ? "Add Travel Expense" : "Add Family Expense"}” to share the first one with your {travelOn ? "group" : "family"}.
+                  <Lock className="mb-1 inline size-3.5" /> {travelOn
+                    ? t("No expenses found for {month}. Tap “Add Travel Expense” to share the first one with your group.", { month: selectedMonthLabel })
+                    : t("No expenses found for {month}. Tap “Add Family Expense” to share the first one with your family.", { month: selectedMonthLabel })}
                 </div>
               </div>
             ) : (
@@ -653,14 +668,14 @@ function FamilyDetailsRoute() {
                                 <BadgeCheck className="size-7 shrink-0 fill-[#22b573] text-white" />
                               </div>
                               <p className="mt-3 truncate text-[17px] text-[#1d1d1f] dark:text-white/90">
-                                {mine ? "Paid by you" : "Paid"} · {exp.title}
+                                {mine ? t("Paid by you") : t("Paid")} · {exp.title}
                               </p>
                               <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
                                 <CalendarDays className="size-3.5 shrink-0" />
                                 <span className="truncate">
-                                  {shortDate(exp.date)}
+                                  {shortDate(exp.date, undefined, dateLocale())}
                                   {addedOnAnotherDay(exp) && exp.createdAt?.seconds
-                                    ? ` · added ${shortDate(new Date(exp.createdAt.seconds * 1000).toLocaleDateString("en-CA"))}`
+                                    ? ` · ${t("added {date}", { date: shortDate(new Date(exp.createdAt.seconds * 1000).toLocaleDateString("en-CA"), undefined, dateLocale()) })}`
                                     : ""}
                                 </span>
                               </p>
@@ -670,7 +685,7 @@ function FamilyDetailsRoute() {
                                   style={{ backgroundColor: `color-mix(in oklab, ${meta.color} 14%, transparent)`, color: meta.color }}
                                 >
                                   <meta.icon className="size-3 shrink-0" />
-                                  <span className="truncate">{exp.category}</span>
+                                  <span className="truncate">{tCategory(exp.category)}</span>
                                 </span>
                                 <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
                                   {exp.imageUrl && <Paperclip className="size-3" />}
@@ -682,7 +697,7 @@ function FamilyDetailsRoute() {
                                   <>
                                     <span className="flex min-w-0 items-center gap-1 text-[#1546a8] dark:text-[#9db8ff]">
                                       <Luggage className="size-3.5 shrink-0" />
-                                      <span className="truncate">Week total so far</span>
+                                      <span className="truncate">{t("Week total so far")}</span>
                                     </span>
                                     <span className="num font-semibold text-[#1d1d1f] dark:text-white/90">
                                       {formatINR(weekById.get(weekStart(exp.date))?.running.get(exp.id) ?? 0)}
@@ -690,7 +705,7 @@ function FamilyDetailsRoute() {
                                   </>
                                 ) : (
                                   <>
-                                    <span className="text-muted-foreground">{isFiltered ? "Shown so far" : `${monthShort} total so far`}</span>
+                                    <span className="text-muted-foreground">{isFiltered ? t("Shown so far") : t("{month} total so far", { month: monthShort })}</span>
                                     <span className="num font-semibold text-[#1d1d1f] dark:text-white/90">{formatINR(runningTotal.get(exp.id) ?? 0)}</span>
                                   </>
                                 )}
@@ -728,7 +743,7 @@ function FamilyDetailsRoute() {
           <div className="mx-auto max-w-[860px] md:px-5">
             <AddFamilyExpenseDialog
               familyId={familyId}
-              travel={travelOn ? { guard: (d) => dateGuard(d, weekDocs, isOwner) } : undefined}
+              travel={travelOn ? { guard: (d) => dateGuard(d, weekDocs, isOwner, (id) => t("The week of {week} is already paid. Pick a date in an unpaid week, or ask the group admin to add it.", { week: weekLabel(id, dateLocale()) })) } : undefined}
               onAdded={({ id, date }) => {
                 setSelectedMonth(date.slice(0, 7));
                 setSearchQuery("");
@@ -741,7 +756,7 @@ function FamilyDetailsRoute() {
                   className="flex h-[56px] w-full items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#1546a8] to-[#0b3489] text-[17px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(11_52_137/0.7)] transition-[scale,filter] duration-200 hover:brightness-110 active:scale-[0.98]"
                 >
                   {travelOn ? <Luggage className="size-5" /> : <ShieldCheck className="size-5" />}
-                  {travelOn ? "Add Travel Expense" : "Add Family Expense"}
+                  {travelOn ? t("Add Travel Expense") : t("Add Family Expense")}
                 </button>
               }
             />

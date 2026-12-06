@@ -10,6 +10,7 @@ import { historyCutoff, historyLimited, visibleExpenses } from "@/lib/family-his
 import { AppShell, Avatar } from "@/components/AppShell";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/lib/auth";
+import { dateLocale, formatDate, t, tCategory } from "@/lib/i18n";
 import { fetchFamilyById, fetchFamilyMembers, fetchFamilyBudgets, fetchFamilyExpenses, fetchUsersByIds, setMemberHistory } from "@/lib/data";
 import { currentMonthKey, categoryMeta, formatDisplayDate, formatINR, budgetStatus } from "@/lib/expense-utils";
 import { Card, CardContent } from "@/components/ui/card";
@@ -66,7 +67,7 @@ function MemberProfileRoute() {
   if (familyLoading) {
     return (
       <AppShell>
-        <div className="fade-in py-12 text-center text-muted-foreground animate-pulse">Loading member profile...</div>
+        <div className="fade-in py-12 text-center text-muted-foreground animate-pulse">{t("Loading member profile...")}</div>
       </AppShell>
     );
   }
@@ -74,7 +75,7 @@ function MemberProfileRoute() {
   if (!family || !memberInfo || !userInfo) {
     return (
       <AppShell>
-        <div className="fade-in py-12 text-center text-destructive">Member not found in this family.</div>
+        <div className="fade-in py-12 text-center text-destructive">{t("Member not found in this family.")}</div>
       </AppShell>
     );
   }
@@ -95,9 +96,9 @@ function MemberProfileRoute() {
       queryClient.setQueryData(["familyMembers", familyId], (old: any[] = []) =>
         old.map((m) => (m.userId === memberId ? { ...m, historyFrom: share ? "all" : null } : m)),
       );
-      toast.success(share ? `${userInfo?.["username"] || "Member"} can now see the earlier history` : "Earlier history hidden again");
+      toast.success(share ? t("{name} can now see the earlier history", { name: userInfo?.["username"] || t("Member") }) : t("Earlier history hidden again"));
     } catch {
-      toast.error("Could not save. Check your internet and try again.");
+      toast.error(t("Could not save. Check your internet and try again."));
     } finally {
       setHistorySaving(false);
     }
@@ -123,7 +124,7 @@ function MemberProfileRoute() {
   const d = new Date();
   for (let i = 0; i < 6; i++) {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    const label = d.toLocaleDateString(dateLocale(), { month: "long", year: "numeric" });
     monthsList.push({ key, label });
     d.setMonth(d.getMonth() - 1);
   }
@@ -154,11 +155,11 @@ function MemberProfileRoute() {
         {/* Person-centric profile header (contact card) */}
         <div className="flex flex-col items-center text-center md:pt-6">
           <div className="pop-in rounded-full bg-card p-1 shadow-[var(--shadow-card)] md:mb-4 md:scale-[1.3]">
-            <Avatar name={userInfo["username"] || "User"} photoURL={userInfo["photoURL"]} size={92} />
+            <Avatar name={userInfo["username"] || t("User")} photoURL={userInfo["photoURL"]} size={92} />
           </div>
           <div className="mt-4 min-w-0 max-w-full">
             <h1 className="truncate text-[28px] leading-tight font-semibold tracking-tight md:text-[56px] md:leading-[1.07] md:tracking-[-0.025em] lg:text-[64px]">{userInfo["username"]}</h1>
-            <p className="mt-1.5 inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] md:mt-4 md:px-4 md:py-1 md:text-[15px] font-medium text-muted-foreground capitalize">{memberInfo.role}</p>
+            <p className="mt-1.5 inline-flex rounded-full bg-secondary px-2.5 py-0.5 text-[12px] md:mt-4 md:px-4 md:py-1 md:text-[15px] font-medium text-muted-foreground capitalize">{memberInfo.role === "owner" ? t("Owner") : memberInfo.role === "member" ? t("Member") : memberInfo.role}</p>
           </div>
           {isMe && (
             <SetFamilyMemberBudgetDialog familyId={familyId} month={selectedMonth} currentBudget={memberBudgetAmount} />
@@ -174,18 +175,16 @@ function MemberProfileRoute() {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-3">
-                  <label htmlFor="share-history" className="text-[15px] font-semibold md:text-[18px]">Share earlier history</label>
+                  <label htmlFor="share-history" className="text-[15px] font-semibold md:text-[18px]">{t("Share earlier history")}</label>
                   <Switch id="share-history" checked={historyShared} disabled={historySaving} onCheckedChange={(v) => void toggleHistory(v)} />
                 </div>
                 <p className="mt-1 text-[13px] leading-snug text-muted-foreground md:text-[15px]">
-                  {userInfo["username"]} joined on{" "}
                   {memberInfo.joinedAt?.seconds
-                    ? new Date(memberInfo.joinedAt.seconds * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })
-                    : "a later date"}
-                  .{" "}
+                    ? t("{name} joined on {date}.", { name: userInfo["username"], date: formatDate(memberInfo.joinedAt.seconds * 1000, { day: "2-digit", month: "short", year: "numeric" }) })
+                    : t("{name} joined on a later date.", { name: userInfo["username"] })}{" "}
                   {historyShared
-                    ? "They can see all expenses, including the ones added before they joined."
-                    : "They only see expenses added after that. Turn this on to show them the earlier ones too. Other members are not affected."}
+                    ? t("They can see all expenses, including the ones added before they joined.")
+                    : t("They only see expenses added after that. Turn this on to show them the earlier ones too. Other members are not affected.")}
                 </p>
               </div>
             </div>
@@ -195,14 +194,14 @@ function MemberProfileRoute() {
         {/* Budget meter — the screen's light hero */}
         <section className="hero-card p-5 xs:p-6 md:rounded-[36px] md:p-12 md:shadow-[4px_12px_40px_6px_rgb(0_0_0/0.09)]">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="truncate text-[15px] font-semibold tracking-tight md:text-[28px]">{selectedMonthLabel} Overview</h2>
+            <h2 className="truncate text-[15px] font-semibold tracking-tight md:text-[28px]">{t("{month} Overview", { month: selectedMonthLabel })}</h2>
             <p className="num shrink-0 rounded-full bg-secondary/70 px-2.5 py-0.5 text-[13px] md:px-4 md:py-1.5 md:text-[15px] font-medium dark:bg-white/5">
-              {status.percent.toFixed(1)}% <span className="font-normal text-muted-foreground">Used</span>
+              {status.percent.toFixed(1)}% <span className="font-normal text-muted-foreground">{t("Used")}</span>
             </p>
           </div>
 
           <div className="mt-6 md:mt-12">
-            <p className="text-[13px] text-muted-foreground md:text-[17px]">Remaining</p>
+            <p className="text-[13px] text-muted-foreground md:text-[17px]">{t("Remaining")}</p>
             <p className={`num mt-1 truncate text-[38px] leading-none font-bold tracking-tight xs:text-[42px] md:mt-2 md:text-[64px] lg:text-[72px] ${status.state === "exceeded" ? "text-destructive" : "text-foreground"}`}>{formatINR(status.remaining)}</p>
           </div>
 
@@ -216,13 +215,13 @@ function MemberProfileRoute() {
           <div className="mt-5 grid grid-cols-2 gap-2 md:mt-8 md:gap-3">
             <div className="min-w-0 rounded-2xl bg-secondary/70 px-4 py-3 dark:bg-white/5 md:rounded-[22px] md:px-6 md:py-5">
               <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground md:text-[14px]">
-                <Target className="size-3.5 text-primary" /> My Budget
+                <Target className="size-3.5 text-primary" /> {t("My Budget")}
               </p>
               <p className="num mt-0.5 truncate text-[17px] font-semibold md:mt-1 md:text-[28px]">{formatINR(memberBudgetAmount)}</p>
             </div>
             <div className="min-w-0 rounded-2xl bg-secondary/70 px-4 py-3 dark:bg-white/5 md:rounded-[22px] md:px-6 md:py-5">
               <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground md:text-[14px]">
-                <ArrowDownCircle className="size-3.5 text-chart-3" /> Total Spent
+                <ArrowDownCircle className="size-3.5 text-chart-3" /> {t("Total Spent")}
               </p>
               <p key={totalSpent} className="value-pop num mt-0.5 origin-left truncate text-[17px] font-semibold md:mt-1 md:text-[28px]">{formatINR(totalSpent)}</p>
             </div>
@@ -231,7 +230,7 @@ function MemberProfileRoute() {
           {status.percent >= 100 && (
             <div className="slide-down mt-4 flex items-start gap-2 rounded-2xl bg-destructive/10 p-3 text-[13px] font-medium text-destructive">
               <Info className="mt-0.5 size-4 shrink-0" />
-              <p>Budget exceeded by {formatINR(totalSpent - memberBudgetAmount)}</p>
+              <p>{t("Budget exceeded by {amount}", { amount: formatINR(totalSpent - memberBudgetAmount) })}</p>
             </div>
           )}
         </section>
@@ -239,7 +238,7 @@ function MemberProfileRoute() {
         {/* Personal timeline */}
         <section>
           <div className="mb-2.5 flex items-center justify-between gap-3 px-1 md:mb-6">
-            <h2 className="section-title min-w-0 truncate md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">{userInfo["username"]}'s Expenses</h2>
+            <h2 className="section-title min-w-0 truncate md:text-[40px] md:leading-[1.1] md:tracking-[-0.02em]">{t("{name}'s Expenses", { name: userInfo["username"] })}</h2>
             <Calendar className="size-4 shrink-0 text-muted-foreground" />
           </div>
 
@@ -248,7 +247,7 @@ function MemberProfileRoute() {
               <div className="mb-3 grid size-12 place-items-center rounded-2xl bg-secondary text-muted-foreground">
                 <ArrowDownCircle className="size-6 stroke-[1.8]" />
               </div>
-              <p className="max-w-[260px] text-[15px] text-muted-foreground">No expenses added by {userInfo["username"]} for this month.</p>
+              <p className="max-w-[260px] text-[15px] text-muted-foreground">{t("No expenses added by {name} for this month.", { name: userInfo["username"] })}</p>
             </div>
           ) : (
             <div className="surface relative p-1.5 md:rounded-[28px] md:p-3">
@@ -257,7 +256,7 @@ function MemberProfileRoute() {
               {monthExpenses.map((exp) => {
                 const meta = categoryMeta(exp.category);
                 return (
-                  <FamilyExpenseDetailsDialog key={exp.id} expense={exp} username={userInfo["username"] || "Member"}>
+                  <FamilyExpenseDetailsDialog key={exp.id} expense={exp} username={userInfo["username"] || t("Member")}>
                     <div className="flex min-h-[64px] items-center gap-3 px-2.5 py-2.5 md:min-h-[80px] md:gap-4 md:px-4">
                       <div className="relative z-[1] shrink-0 rounded-xl bg-card">
                         <div
@@ -270,10 +269,10 @@ function MemberProfileRoute() {
                       <div className="min-w-0 flex-1 text-left">
                         <p className="truncate text-[15px] font-medium tracking-tight text-foreground md:text-[17px]">{exp.title}</p>
                         <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
-                          {exp.category} • {formatDisplayDate(exp.date)}
+                          {tCategory(exp.category)} • {formatDisplayDate(exp.date)}
                         </p>
                         <p className="mt-0.5 truncate text-[12px] text-primary">
-                          Added by {userInfo["username"]}
+                          {t("Added by {name}", { name: userInfo["username"] })}
                         </p>
                       </div>
                       <p className="num shrink-0 text-right text-[15px] font-semibold text-foreground md:text-[19px]">{formatINR(exp.amount)}</p>
