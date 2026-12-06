@@ -668,10 +668,11 @@ export async function setMemberHistory(
 }
 
 /** Owner only (checked by the caller): turn Travel Tracker Mode on/off and choose who pays. */
-export async function saveTravelSettings(familyId: string, uid: string, next: { enabled: boolean; payerIds: string[] }, prev?: TravelSettings) {
+export async function saveTravelSettings(familyId: string, uid: string, next: { enabled: boolean; payerIds: string[]; upiId?: string }, prev?: TravelSettings) {
   const travel: TravelSettings = {
     enabled: next.enabled,
     payerIds: next.payerIds,
+    upiId: (next.upiId ?? prev?.upiId ?? "").trim(),
     enabledAt: next.enabled ? (prev?.enabled && prev.enabledAt ? prev.enabledAt : new Date().toISOString()) : (prev?.enabledAt ?? ""),
     enabledBy: next.enabled ? uid : (prev?.enabledBy ?? uid),
   };
@@ -688,11 +689,13 @@ export async function markTravelWeekPaid(
   weekId: string,
   items: Pick<TravelExpense, "id" | "amount" | "addedBy">[],
   by: string,
+  /** The payment screenshot (uploaded first). */
+  proof?: string,
 ): Promise<TravelPayment> {
   const ref = doc(firebaseDb(), `families/${familyId}/travelWeeks`, weekId);
   return runTransaction(firebaseDb(), async (tx) => {
     const snap = await tx.get(ref);
-    const next = applyPayment(snap.exists() ? (snap.data() as TravelWeekDoc) : null, items, by, new Date().toISOString());
+    const next = applyPayment(snap.exists() ? (snap.data() as TravelWeekDoc) : null, items, by, new Date().toISOString(), proof);
     if (!next) throw new Error("already-paid");
     tx.set(ref, { weekId, paidIds: next.paidIds, payments: next.payments, updatedAt: serverTimestamp() }, { merge: true });
     return next.payment;

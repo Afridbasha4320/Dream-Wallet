@@ -35,7 +35,7 @@ import { historyCutoff, visibleExpenses } from "@/lib/family-history";
 import { chatOrder, runningTotals, dayTotals, addedOnAnotherDay, shortDate } from "@/lib/family-chat";
 import { todayISO } from "@/lib/expense-utils";
 import { buildWeeks, dateGuard, isPayer, isTravelOn, weekLabel, weekStart, type TravelWeekDoc } from "@/lib/travel";
-import { TravelSettingsSection, TravelWeeksSheet, WeekActivity, WeekSummaryCard } from "@/components/TravelTracker";
+import { PaymentProofSheet, TravelSettingsSection, TravelWeeksSheet, WeekActivity, WeekSummaryCard } from "@/components/TravelTracker";
 
 export const Route = createFileRoute("/family-budget/$familyId")({
   // ?week=<monday> (from a travel notification) opens that week's summary
@@ -60,6 +60,26 @@ function FamilyDetailsRoute() {
   const [justAdded, setJustAdded] = useState<string | null>(null);
   const [weekDocs, setWeekDocs] = useState<Record<string, TravelWeekDoc>>({});
   const [weeksOpen, setWeeksOpen] = useState(false);
+  // Travel payer: the "+" sheet to upload the payment screenshot. After tapping Pay (the UPI app
+  // opens), coming back to the app opens it by itself for that week.
+  const [proofOpen, setProofOpen] = useState(false);
+  const [proofWeek, setProofWeek] = useState<string | null>(null);
+  const awaitingProof = useRef<string | null>(null);
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== "visible" || !awaitingProof.current) return;
+      setProofWeek(awaitingProof.current);
+      awaitingProof.current = null;
+      setProofOpen(true);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+  const onPay = (weekId: string) => {
+    awaitingProof.current = weekId;
+    setProofWeek(weekId);
+    setWeeksOpen(false);
+  };
   const [focusWeek, setFocusWeek] = useState<string | null>(null);
 
   // Queries
@@ -745,6 +765,8 @@ function FamilyDetailsRoute() {
                           canPay={canPay}
                           payerNames={payerNames}
                           nameOf={memberName}
+                          upiId={travel?.upiId}
+                          onPay={onPay}
                         />
                         <WeekActivity week={weekById.get(weekStart(exp.date))!} meUid={user.uid} nameOf={memberName} />
                       </div>
@@ -758,7 +780,19 @@ function FamilyDetailsRoute() {
 
         {/* ===== Composer ===== */}
         <div className="relative z-20 shrink-0 bg-gradient-to-t from-[#eef0f4] via-[#eef0f4] to-[#eef0f4]/0 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2 dark:from-[#0b0b0d] dark:via-[#0b0b0d] dark:to-transparent">
-          <div className="mx-auto max-w-[860px] md:px-5">
+          <div className="mx-auto flex max-w-[860px] items-center gap-2.5 md:px-5">
+            {travelOn && canPay && (
+              <button
+                type="button"
+                onClick={() => setProofOpen(true)}
+                aria-label={t("Upload payment proof")}
+                title={t("Upload payment proof")}
+                className="grid size-[56px] shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#0e9b6b] to-[#0a7d55] text-white shadow-[0_10px_24px_-10px_rgb(10_125_85/0.8)] transition-[scale,filter] duration-200 hover:brightness-110 active:scale-[0.94]"
+              >
+                <Plus className="size-7" strokeWidth={2.4} />
+              </button>
+            )}
+            <div className="min-w-0 flex-1">
             <AddFamilyExpenseDialog
               familyId={familyId}
               travel={travelOn ? { guard: travelGuard } : undefined}
@@ -778,6 +812,7 @@ function FamilyDetailsRoute() {
                 </button>
               }
             />
+            </div>
           </div>
         </div>
       </div>
@@ -792,6 +827,21 @@ function FamilyDetailsRoute() {
           payerNames={payerNames}
           nameOf={memberName}
           focusWeek={focusWeek}
+          upiId={travel?.upiId}
+          onPay={onPay}
+        />
+      )}
+      {travelOn && canPay && user && (
+        <PaymentProofSheet
+          open={proofOpen}
+          onOpenChange={(o) => {
+            setProofOpen(o);
+            if (!o) setProofWeek(null);
+          }}
+          familyId={familyId}
+          weeks={weeks}
+          meUid={user.uid}
+          weekId={proofWeek}
         />
       )}
     </AppShell>

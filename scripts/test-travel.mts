@@ -99,5 +99,13 @@ eq("shared history: sees all", H.historyCutoff("late", famH, [mem[0], { ...mem[1
 eq("sharing with one member leaves others limited", H.historyCutoff("late", famH, [mem[0], mem[1], { userId: "x", historyFrom: "all" }]), J);
 eq("historyLimited", [H.historyLimited(mem[1] as any, "own"), H.historyLimited(mem[2] as any, "own"), H.historyLimited(mem[0] as any, "own")], [true, false, false]);
 
+// UPI pay link + payment proof
+eq("upi link has the amount and INR", T.upiPayLink("9121055512@ybl", 1250, "Travel 1–7 Dec"), "upi://pay?pa=9121055512%40ybl&am=1250.00&cu=INR&tn=Travel%201%E2%80%937%20Dec");
+eq("upi link rounds paise", T.upiPayLink(" a.b@okhdfcbank ", 99.999), "upi://pay?pa=a.b%40okhdfcbank&am=100.00&cu=INR");
+eq("upi ids", ["9121055512@ybl", "name.surname@okhdfcbank", "bad", "a@", "@ybl", "x y@ybl", "9121055512@ybl "].map(T.isUpiId), [true, true, false, false, false, false, true]);
+const proofPay = T.applyPayment(null, [{ id: "p1", amount: 100, addedBy: "u" }], "sir", "z", "https://res.cloudinary.com/x/proof.png")!;
+eq("payment keeps the screenshot", proofPay.payment.proof, "https://res.cloudinary.com/x/proof.png");
+eq("payment without a screenshot has no proof field", "proof" in T.applyPayment(null, [{ id: "p1", amount: 100, addedBy: "u" }], "sir", "z")!.payment, false);
+
 console.log(fails ? `${fails} FAILED` : "ALL PASS");
 if (fails) process.exit(1);

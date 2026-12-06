@@ -18,6 +18,8 @@ export type TravelSettings = {
   payerIds: string[];
   enabledAt?: string;
   enabledBy?: string;
+  /** UPI ID that receives the weekly payment (owner sets it). The payer's Pay button opens it. */
+  upiId?: string;
 };
 
 export type TravelPayment = {
@@ -26,6 +28,8 @@ export type TravelPayment = {
   amount: number;
   ids: string[]; // expense ids this payment covered
   perMember: Record<string, number>; // claimant uid -> amount
+  /** Payment screenshot the payer uploaded (https URL). */
+  proof?: string;
 };
 
 export type TravelWeekDoc = {
@@ -87,6 +91,21 @@ export function weekLabel(weekId: string, locale = "en-IN"): string {
   return a.getUTCMonth() === b.getUTCMonth()
     ? `${a.getUTCDate()}–${b.getUTCDate()} ${mon(b)}`
     : `${a.getUTCDate()} ${mon(a)} – ${b.getUTCDate()} ${mon(b)}`;
+}
+
+/** A UPI ID such as 9121055512@ybl or name.surname@okhdfcbank. */
+export const isUpiId = (x: string) => /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,63}$/.test(x.trim());
+
+/**
+ * UPI payment link with the amount filled in (any UPI app: PhonePe, Google Pay, Paytm…).
+ * `upi://pay?pa=<id>&am=<amount>&cu=INR` plus a payee name and a note when given.
+ */
+export function upiPayLink(upiId: string, amount: number, note?: string, name?: string): string {
+  const q = [`pa=${encodeURIComponent(upiId.trim())}`];
+  if (name) q.push(`pn=${encodeURIComponent(name.slice(0, 40))}`);
+  q.push(`am=${(Math.round(Math.max(0, amount) * 100) / 100).toFixed(2)}`, "cu=INR");
+  if (note) q.push(`tn=${encodeURIComponent(note.slice(0, 60))}`);
+  return `upi://pay?${q.join("&")}`;
 }
 
 export const isTravelOn = (t: Partial<TravelSettings> | null | undefined): t is TravelSettings => !!t?.enabled;
@@ -172,6 +191,7 @@ export function applyPayment(
   items: Pick<TravelExpense, "id" | "amount" | "addedBy">[],
   by: string,
   at: string,
+  proof?: string,
 ): { paidIds: string[]; payments: TravelPayment[]; payment: TravelPayment } | null {
   const paid = new Set(doc?.paidIds ?? []);
   const fresh = items.filter((e) => !paid.has(e.id));
@@ -184,6 +204,7 @@ export function applyPayment(
     amount: fresh.reduce((s, e) => s + num(e.amount), 0),
     ids: fresh.map((e) => e.id),
     perMember,
+    ...(proof ? { proof } : {}), // Firestore rejects undefined fields
   };
   return {
     paidIds: [...paid, ...payment.ids],
