@@ -295,52 +295,79 @@ class GeminiError extends Error {
   }
 }
 
+/** Backups when the main model is busy (Google answers 503 "overloaded" at peak times). */
+const FALLBACK_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+/** Busy / rate-limited / server-side errors: worth trying again or on another model. */
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
+/**
+ * One Gemini call with a safety net: the main model, a quick second try on it, then the
+ * backup models, all inside one time budget. A 400 from the main model means the audio
+ * itself was refused, so that stops at once. Returns the parsed JSON and the model used.
+ */
 async function callGemini(system: string, parts: Json[], schema: Json, maxTokens: number, timeoutMs: number) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new GeminiError("not-configured", 503);
-  const model = process.env.VOICE_AI_MODEL || process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts }],
-        generationConfig: {
-          temperature: 0.1,
-          maxOutputTokens: maxTokens,
-          thinkingConfig: { thinkingBudget: 0 },
-          responseMimeType: "application/json",
-          responseSchema: schema,
-        },
-      }),
-    });
-    if (!res.ok) {
-      const detail = (await res.text().catch(() => "")).slice(0, 300);
-      console.error("voice-expense gemini", res.status, detail);
-      throw new GeminiError(res.status === 400 ? "bad-audio" : "ai-failed", res.status === 400 ? 422 : 502, `gemini ${res.status}`);
-    }
-    const body = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
-    };
-    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+  const primary = process.env.VOICE_AI_MODEL || process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
+  const plan = [primary, primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
+  const deadline = Date.now() + timeoutMs;
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: [{ role: "user", parts }],
+    generationConfig: {
+      temperature: 0.1,
+      maxOutputTokens: maxTokens,
+      thinkingConfig: { thinkingBudget: 0 },
+      responseMimeType: "application/json",
+      responseSchema: schema,
+    },
+  });
+  let last = new GeminiError("ai-failed", 502, "no attempt");
+
+  for (let i = 0; i < plan.length; i++) {
+    const model = plan[i]!;
+    const left = deadline - Date.now();
+    if (left < 1500) break;
+    if (i === 1) await new Promise((r) => setTimeout(r, 350));
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), left);
     try {
-      return JSON.parse(text) as Json;
-    } catch {
-      const finish = body.candidates?.[0]?.finishReason ?? "none";
-      console.error("voice-expense parse", finish, text.length);
-      throw new GeminiError("ai-failed", 502, `parse ${finish}`);
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        signal: ctrl.signal,
+        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        body,
+      });
+      if (!res.ok) {
+        const detail = (await res.text().catch(() => "")).slice(0, 300);
+        console.error("voice-expense gemini", model, res.status, detail);
+        if (res.status === 400 && model === primary) throw new GeminiError("bad-audio", 422, `gemini 400 ${model}`);
+        last = new GeminiError("ai-failed", 502, `gemini ${res.status} ${model}`);
+        if (RETRYABLE.has(res.status) || model !== primary) continue;
+        throw last;
+      }
+      const out = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+      };
+      const text = out.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      try {
+        return { data: JSON.parse(text) as Json, model };
+      } catch {
+        const finish = out.candidates?.[0]?.finishReason ?? "none";
+        console.error("voice-expense parse", model, finish, text.length);
+        last = new GeminiError("ai-failed", 502, `parse ${finish} ${model}`);
+        continue;
+      }
+    } catch (err) {
+      if (err instanceof GeminiError) throw err;
+      const aborted = (err as Error).name === "AbortError";
+      last = new GeminiError(aborted ? "timeout" : "ai-failed", 504, aborted ? `timeout ${model}` : `fetch ${(err as Error).name}`);
+      if (aborted) break;
+    } finally {
+      clearTimeout(timer);
     }
-  } catch (err) {
-    if (err instanceof GeminiError) throw err;
-    const aborted = (err as Error).name === "AbortError";
-    throw new GeminiError(aborted ? "timeout" : "ai-failed", 504, aborted ? "timeout" : `fetch ${(err as Error).name}`);
-  } finally {
-    clearTimeout(timer);
   }
+  throw last;
 }
 
 /* ---------------------------------------------------------------- handler */
@@ -383,14 +410,14 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     if (mode === "partial") {
-      const raw = await callGemini(
+      const { data: raw, model } = await callGemini(
         PARTIAL_SYSTEM + (hint ? ` The user said they speak ${hint} (other languages may be mixed in).` : ""),
         audioPart,
         { type: "OBJECT", properties: { transcript: { type: "STRING" } }, required: ["transcript"] },
         1024,
         15_000,
       );
-      return json({ transcript: typeof raw.transcript === "string" ? raw.transcript.trim().slice(0, 2000) : "" });
+      return json({ transcript: typeof raw.transcript === "string" ? raw.transcript.trim().slice(0, 2000) : "", model });
     }
 
     const today = realDate(body.today) ?? new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -420,8 +447,8 @@ export async function POST(request: Request): Promise<Response> {
       .filter(Boolean)
       .join("\n");
 
-    const raw = await callGemini(FINAL_SYSTEM, [...audioPart, { text: facts }], FINAL_SCHEMA, 2048, 25_000);
-    return json(normalizeVoiceResult(raw, ctx));
+    const { data: raw, model } = await callGemini(FINAL_SYSTEM, [...audioPart, { text: facts }], FINAL_SCHEMA, 2048, 25_000);
+    return json({ ...normalizeVoiceResult(raw, ctx), model });
   } catch (err) {
     const e = err instanceof GeminiError ? err : new GeminiError("ai-failed");
     return json({ error: ERRORS[e.message] ?? ERRORS["ai-failed"], code: e.message, why: e.why || undefined }, e.status);
