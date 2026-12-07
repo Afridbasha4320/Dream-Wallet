@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-07 19:10 IST (Chat C login redesign + change password pushed 103be42; Chat E voice live)
+Last updated: 2026-12-07 20:05 IST (Chat C login redesign + change password pushed 103be42; Chat E voice live)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore (project `expensemanager-36736`, in another Google account, not in this laptop's Chrome), Cloudinary, Vercel (`main` = Production https://dream-pocket.vercel.app, auto-deploys), Capacitor android/ios (bundles `dist`, so native builds run old code).
@@ -14,13 +14,13 @@ Last updated: 2026-12-07 19:10 IST (Chat C login redesign + change password push
 
 
 - Older "Also live" notes (delete group, long-press edit/delete, Travel Tracker payer flow, Toaster, Chat A details): `docs/archive/2026-12-07-handoff-history.md`.
-- **Chat E voice entry LIVE (pushed 2026-12-07 16:10, f23685c).** Real Gemini test with a throwaway QA account (deleted): Telugu + English, `audio/webm` and `audio/mp4` all correct (2 expenses from one Telugu sentence, "yesterday" -> right date). "partial" (live words) was flaky (502/504); 103be42 gives it 1024 tokens / 15 s and errors now return `why` (e.g. "parse MAX_TOKENS", "gemini 429"). Live check script: scratch `live-voice.mjs` pattern = identitytoolkit signUp with the web key -> POST /api/voice-expense -> accounts:delete.
+- **Chat E voice entry LIVE (pushed 2026-12-07 16:10, f23685c).** Real Gemini test with a throwaway QA account (deleted): Telugu + English, `audio/webm` and `audio/mp4` all correct (2 expenses from one Telugu sentence, "yesterday" -> right date). From ~18:30 IST Google returned 503 for `gemini-3.1-flash-lite` for 1 h+. Fix (7f9c621): main model + one retry, then ALL backups raced in parallel (`FALLBACK_MODELS`: gemini-3-flash-preview with thinkingLevel minimal, gemini-flash-latest, gemini-flash-lite-latest with no thinkingConfig; `thinkingBudget: 0` makes the -latest alias answer 400). Errors return `why` listing every attempt; success returns `model`. Live after fix: 7/8 calls OK during the outage (1 = every model busy). `gemini-2.5-*` = 404 (gone). Live check script pattern: identitytoolkit signUp with the web key -> POST /api/voice-expense -> accounts:delete.
 - **Chat C (2026-12-07, 103be42, pushed):** login/sign-up/forgot redesigned after `docs/design/login-reference.png` (`AuthLayout.tsx`, `auth/MoneyScene.tsx` animated SVG, styles.css "Auth screens" block, violet theme scoped to `.dp-auth`). Apple sign-in removed. Sign-up password steps + common/personal password block (`lib/passwordStrength.ts`, `auth/PasswordSteps.tsx`). Change password = email reset link (`settings/ChangePassword.tsx`, must equal the account email). Hero = existing `public/hero-mountains.jpg` + own SVG (no paid image; founder may later drop a ChatGPT/Flow picture). Checked: Chrome 360/390/412/430/1024/1440 + WebKit 390/1440, light + dark.
   - Gotcha: MoneyScene renders twice (phone + laptop), so SVG ids come from `useId()`; shared ids made the laptop gradients resolve to the hidden copy (rock/leaves invisible).
 
 ## Next steps
 00. **Chat A leftovers (skipped 2026-12-07, do first):** (a) WebKit/iPhone engine + 360/412/430 checks of the changed screens (join page without install gate, paste-link box, Group info list, logout dialog, theme cards, budget date hint); (b) E2E for a NEW email user who opens the link → signs up → verifies → lands back on /join (code kept); (c) live click-through on dream-pocket.vercel.app with QA accounts (then delete them); (d) `requesting-code-review` on commit 3378289; (e) cleanup: unused `queryClient`/`logout` in `profile.tsx`, unused `AddBudgetExpenseDialog.tsx`; (f) move `.qa/e2e-link-multi.mts` checks into a tracked script or keep as QA; (g) native-speaker check of the 13 new strings; (h) done 2026-12-07.
-0a. Re-run the live voice partial test after 103be42 (expect 200s; if not, read `why`).
+0a. `api/dream-ai.ts` uses the same `gemini-3.1-flash-lite` with no backup (falls back to app-written answers): port the voice backup race (`callGemini` in `api/voice-expense.ts`).
 0. **Founder's list (2026-12-07) → `docs/BACKLOG-2026-12-07.md`: Chats A, C, E done; next Chat B (items 5, 6, 7), then Chat D (11b). Item 13 still unknown. Progress page: https://claude.ai/artifact/D3oJJaxLsfe4cRTyHwLznZ**
 1. `joinWrites` (data.ts) still has the rules-v1 fallback (two writes on permission-denied). Safe to delete after a few days (v2 refuses it anyway).
 2. Leftover test data: two deleted QA families left orphan sub-docs (members/expenses) that nobody can read; old QA invitations. Harmless; delete in Firebase console Data tab if wanted.
