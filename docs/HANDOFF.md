@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-07 16:05 IST (Chat A done: items 1, 2, 3, 8, 9, 10, 12)
+Last updated: 2026-12-07 (Chat E voice entry: built + tested locally, commit 738361d, NOT pushed yet)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore (project `expensemanager-36736`, in another Google account, not in this laptop's Chrome), Cloudinary, Vercel (`main` = Production https://dream-pocket.vercel.app, auto-deploys), Capacitor android/ios (bundles `dist`, so native builds run old code).
@@ -21,8 +21,13 @@ Last updated: 2026-12-07 16:05 IST (Chat A done: items 1, 2, 3, 8, 9, 10, 12)
 
 quired`). Own money data needs only sign-in.
 
+- **Chat E (2026-12-07, commit 738361d, local only):** voice expense entry. Mic button in `ExpenseForm` → `VoiceExpenseSheet` → `api/voice-expense.ts` (Gemini audio, same `GEMINI_API_KEY`; optional `VOICE_AI_MODEL`). Add screens save through their own save fn (`voiceSave`), edit screens fill only. Details: `docs/specs/2026-12-07-voice-expense-entry.md` "Built". Tests: `scripts/test-voice.mts`, `.qa/e2e-voice.mts <pw> <shots> <speech.wav>` 14/14 (fake mic + mocked API), family 27/27.
+  - NOT yet checked: the real Gemini call (does it accept `audio/webm` / Safari `audio/mp4`, does flash-lite transcribe Telugu well). Push needs the founder's OK (the push to `main` was blocked), then test live with a QA account + a spoken clip and fix if Gemini refuses the format (fallback: send WAV).
+  - Founder's spec section 8 text never arrived (only "<paste>"); built with sensible defaults.
+
 ## Next steps
 00. **Chat A leftovers (skipped 2026-12-07, do first):** (a) WebKit/iPhone engine + 360/412/430 checks of the changed screens (join page without install gate, paste-link box, Group info list, logout dialog, theme cards, budget date hint); (b) E2E for a NEW email user who opens the link → signs up → verifies → lands back on /join (code kept); (c) live click-through on dream-pocket.vercel.app with QA accounts (then delete them); (d) `requesting-code-review` on commit 3378289; (e) cleanup: unused `queryClient`/`logout` in `profile.tsx`, unused `AddBudgetExpenseDialog.tsx`; (f) move `.qa/e2e-link-multi.mts` checks into a tracked script or keep as QA; (g) native-speaker check of the 13 new strings; (h) trim this file under 6 KB (old "Also live" lines → `docs/archive/`).
+0a. **Chat E: get push OK → push both branches → live voice test (real Gemini) → tick item 14.**
 0. **Founder's list (2026-12-07) → `docs/BACKLOG-2026-12-07.md`: Chat A done; next Chats B, C, D, E (E = voice expense entry, `docs/specs/2026-12-07-voice-expense-entry.md`). Item 13 still unknown.**
 1. `joinWrites` (data.ts) still has the rules-v1 fallback (two writes on permission-denied). Safe to delete after a few days (v2 refuses it anyway).
 2. Leftover test data: two deleted QA families left orphan sub-docs (members/expenses) that nobody can read; old QA invitations. Harmless; delete in Firebase console Data tab if wanted.
