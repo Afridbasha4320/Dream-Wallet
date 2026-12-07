@@ -1785,7 +1785,7 @@ body { letter-spacing: -0.011em; }
 .dp-hero-drop {
   position: absolute; top: 0; translate: -50% -50%;
   opacity: 0;
-  animation: dp-drop 0.72s cubic-bezier(0.5, 0, 0.9, 0.55) both;
+  animation: dp-drop 0.95s cubic-bezier(0.5, 0, 0.9, 0.55) both;
 }
 .dp-hero-coin {
   display: block; width: var(--coin); height: var(--coin); border-radius: 9999px;
@@ -1805,6 +1805,12 @@ body { letter-spacing: -0.011em; }
   mix-blend-mode: screen; opacity: 0;
   animation: dp-jarglow 1.5s ease-out 0.45s both;
 }
+.dp-hero-catch {
+  position: absolute; translate: -50% -50%; width: 11%; aspect-ratio: 1; border-radius: 9999px; pointer-events: none;
+  background: radial-gradient(circle, rgb(255 236 170 / 0.7) 0%, rgb(255 205 110 / 0.3) 40%, rgb(255 205 110 / 0) 70%);
+  mix-blend-mode: screen; opacity: 0;
+  animation: dp-jarglow 0.9s ease-out both;
+}
 .dp-hero-glint-once { animation: dp-glint-once 0.9s ease-out both; }
 @keyframes dp-drop {
   0% { top: 0%; opacity: 0; scale: 0.9; }
@@ -1817,5 +1823,7 @@ body { letter-spacing: -0.011em; }
 @keyframes dp-jarglow { 0% { opacity: 0; scale: 0.6; } 35% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 1.35; } }
 @keyframes dp-glint-once { 0% { opacity: 0; scale: 0.3; rotate: 0deg; } 45% { opacity: 1; scale: 1.25; rotate: 45deg; } 100% { opacity: 0; scale: 0.4; rotate: 90deg; } }
 @media (prefers-reduced-motion: reduce) {
-  .dp-hero-chute, .dp-hero-plink, .dp-hero-jarglow, .dp-hero-glint-once { display: none; }
+  /* Reduced motion: only a slow coin into the jar now and then (HeroPhoto), no flashes. */
+  .dp-hero-plink, .dp-hero-catch, .dp-hero-jarglow, .dp-hero-glint-once { display: none; }
+  .dp-hero-coin { animation: none; }
 }

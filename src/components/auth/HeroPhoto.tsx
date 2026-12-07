@@ -4,7 +4,9 @@
  * with light motion drawn ON the photo: a breathing sun, twinkling coins, a glowing arrow tip and
  * drifting light specks. The photo and its effects sit in one box with the photo's own aspect
  * ratio that covers the area (like object-fit: cover), so every effect stays on its spot at any
- * screen size. Points are % of the picture. Reduced motion: still picture.
+ * screen size. Points are % of the picture. Coins keep falling into the jar every few seconds
+ * (founder 2026-12-07: the money going into the jar must be easy to see); reduced motion keeps
+ * only a slow coin now and then.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -47,8 +49,8 @@ const VARIANTS: Record<"wide" | "phone", Variant> = {
     specks: 36,
     mouth: { x: 58, y: 65.5 },
     jar: { x: 58, y: 77 },
-    coin: "3.2cqh",
-    fall: 34,
+    coin: "4.4cqh",
+    fall: 30,
   },
   phone: {
     src: "/auth-hero-phone.webp",
@@ -64,8 +66,8 @@ const VARIANTS: Record<"wide" | "phone", Variant> = {
     specks: 20,
     mouth: { x: 48.7, y: 63.5 },
     jar: { x: 48.7, y: 75 },
-    coin: "6cqh",
-    fall: 21,
+    coin: "8.4cqh",
+    fall: 30,
   },
 };
 
@@ -96,14 +98,13 @@ export function HeroPhoto({ variant, className = "" }: { variant: "wide" | "phon
   const nextId = useRef(1);
 
   useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
-    const drop = (kind: HeroAction) => {
+    const reduced = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const drop = (kind: HeroAction, override?: { n: number; gap: number; spread: number }) => {
       if (kind === "type") {
-        setSparkle((n) => n + 1);
+        if (!reduced) setSparkle((n) => n + 1);
         return;
       }
-      const plan = PLAN[kind];
+      const plan = override ?? PLAN[kind];
       const fresh: Drop[] = Array.from({ length: plan.n }, (_, i) => ({
         id: nextId.current++,
         dx: (Math.random() * 2 - 1) * plan.spread,
@@ -116,13 +117,19 @@ export function HeroPhoto({ variant, className = "" }: { variant: "wide" | "phon
       const ids = new Set(fresh.map((f) => f.id));
       window.setTimeout(() => setDrops((d) => d.filter((x) => !ids.has(x.id))), 1600 + plan.n * plan.gap * 1000);
     };
-    const off = onHeroAction(drop);
-    // Now and then a coin drops in by itself, so the jar keeps "saving" while the page is open.
+    const off = onHeroAction((kind) => drop(kind));
+    // The jar keeps "saving" while the page is open: a little burst when the page opens, then one or
+    // two coins every few seconds (slower, single coins with reduced motion).
+    let beat = 0;
+    const first = window.setTimeout(() => drop("tap", reduced ? PLAN.tap : { n: 3, gap: 0.16, spread: 1.6 }), 700);
     const idle = window.setInterval(() => {
-      if (document.visibilityState === "visible") drop("tap");
-    }, 6500);
+      if (document.visibilityState !== "visible") return;
+      beat += 1;
+      drop("tap", !reduced && beat % 3 === 0 ? { n: 2, gap: 0.2, spread: 1.4 } : PLAN.tap);
+    }, reduced ? 5200 : 2400);
     return () => {
       off();
+      window.clearTimeout(first);
       window.clearInterval(idle);
     };
   }, []);
@@ -160,7 +167,11 @@ export function HeroPhoto({ variant, className = "" }: { variant: "wide" | "phon
           ))}
         </span>
         {drops.map((d) => (
-          <span key={`p${d.id}`} className="dp-hero-plink" style={{ left: `${v.mouth.x}%`, top: `${v.mouth.y}%`, animationDelay: `${d.delay + 0.62}s` }} />
+          <span key={`p${d.id}`} className="dp-hero-plink" style={{ left: `${v.mouth.x}%`, top: `${v.mouth.y}%`, animationDelay: `${d.delay + 0.82}s` }} />
+        ))}
+        {/* Each coin that lands lights the jar up a little. */}
+        {drops.map((d) => (
+          <span key={`c${d.id}`} className="dp-hero-catch" style={{ left: `${v.jar.x}%`, top: `${v.jar.y}%`, animationDelay: `${d.delay + 0.85}s` }} />
         ))}
         {glow > 0 && <span key={glow} className="dp-hero-jarglow" style={{ left: `${v.jar.x}%`, top: `${v.jar.y}%` }} />}
         {sparkle > 0 &&
