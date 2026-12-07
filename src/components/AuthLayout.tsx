@@ -3,7 +3,8 @@ import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { languageInfo, t, tk, tRich } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { LanguageSettings } from "@/components/settings/LanguageSettings";
-import { MoneyScene } from "@/components/auth/MoneyScene";
+import { HeroPhoto } from "@/components/auth/HeroPhoto";
+import { heroAction } from "@/components/auth/heroEvents";
 
 /*
  * Sign-in screens (login, sign-up, forgot password), after docs/design/login-reference.png:
@@ -114,6 +115,8 @@ function TitleWithEmoji({ title, emoji }: { title: string; emoji: string }) {
   );
 }
 
+let lastTypeSparkle = 0;
+
 export function AuthLayout({
   title,
   emoji,
@@ -129,24 +132,39 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   return (
-    <div className="dp-auth relative min-h-dvh overflow-x-clip bg-[var(--auth-bg)] text-[var(--auth-ink)]">
+    <div
+      className="dp-auth relative min-h-dvh overflow-x-clip bg-[var(--auth-bg)] text-[var(--auth-ink)]"
+      // Every action on the page moves the money picture: a tap drops a coin in the jar, typing
+      // makes the coins sparkle, sending a form drops a few coins (submit buttons count as submit).
+      onClickCapture={(e) => {
+        const el = (e.target as HTMLElement).closest("button, a, [role='button']");
+        if (el && !(el instanceof HTMLButtonElement && el.type === "submit")) heroAction("tap");
+      }}
+      onSubmitCapture={() => heroAction("submit")}
+      onInputCapture={() => {
+        const now = Date.now();
+        if (now - lastTypeSparkle > 450) {
+          lastTypeSparkle = now;
+          heroAction("type");
+        }
+      }}
+    >
       <LanguageButton />
 
-      {/* Laptop: the sunrise photo fills the whole screen */}
+      {/* Laptop: the hero picture fills the whole screen */}
       <div aria-hidden className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block">
-        <img src="/hero-mountains.jpg" alt="" className="dp-auth-photo size-full object-cover object-[78%_62%]" />
+        <HeroPhoto variant="wide" className="absolute inset-0" />
         <div className="dp-auth-wash absolute inset-0" />
       </div>
 
       <div className="relative z-10 mx-auto flex min-h-dvh max-w-[1360px] flex-col lg:flex-row lg:gap-10 lg:px-10 xl:gap-16 xl:px-16">
         {/* Phone/tablet hero */}
         <div className="relative h-[clamp(330px,50dvh,460px)] shrink-0 overflow-hidden lg:hidden">
-          <img src="/hero-mountains.jpg" alt="" aria-hidden className="dp-auth-photo absolute inset-0 size-full object-cover object-[76%_58%]" />
+          <HeroPhoto variant="phone" className="absolute inset-0" />
           <div aria-hidden className="dp-auth-wash-top absolute inset-0" />
           <div className="dp-rise relative z-10 flex justify-center pt-[calc(env(safe-area-inset-top)+3.75rem)]">
             <Brand size="sm" center />
           </div>
-          <MoneyScene className="absolute bottom-7 left-1/2 aspect-[560/470] h-[calc(100%-178px-env(safe-area-inset-top))] w-auto max-w-[88vw] -translate-x-1/2" />
         </div>
 
         {/* Laptop story column */}
@@ -157,7 +175,6 @@ export function AuthLayout({
           <div className="mt-[clamp(40px,9dvh,96px)]">
             <Story />
           </div>
-          <MoneyScene className="absolute -end-16 bottom-0 w-[min(640px,80%)] xl:-end-20" />
         </section>
 
         {/* Card: glass card on laptop, white sheet on phone */}
@@ -274,7 +291,7 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
         onClick={() => setShow((s) => !s)}
         aria-label={show ? t("Hide password") : t("Show password")}
         aria-pressed={show}
-        className="absolute end-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-[var(--auth-muted)] transition-colors hover:text-primary"
+        className="absolute end-1.5 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-[var(--auth-muted)] transition-colors hover:text-primary"
       >
         {show ? <EyeOff className="size-[19px]" /> : <Eye className="size-[19px]" />}
       </button>

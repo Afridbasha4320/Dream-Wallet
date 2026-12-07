@@ -1,3 +1,4 @@
+import { heroCelebrate, isCelebrating } from "@/components/auth/heroEvents";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -47,7 +48,7 @@ function LoginPage() {
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && !isCelebrating()) {
       if (isUserEmailVerificationRequired(user)) {
         navigate({ to: "/verify-email", replace: true });
       } else {
@@ -76,6 +77,7 @@ function LoginPage() {
     setBusy(true);
     try {
       const loggedUser = await loginWithEmail(email.trim(), password);
+      await heroCelebrate();
       if (isUserEmailVerificationRequired(loggedUser)) {
         navigate({ to: "/verify-email", replace: true });
       } else {
@@ -93,6 +95,7 @@ function LoginPage() {
     setBusy(true);
     try {
       await loginWithGoogle();
+      await heroCelebrate();
       navigate({ to: "/", replace: true });
     } catch (err) {
       setError(friendlyAuthError(err));

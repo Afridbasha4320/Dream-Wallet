@@ -1,3 +1,4 @@
+import { heroAction } from "@/components/auth/heroEvents";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
 import { useState } from "react";
@@ -39,6 +40,7 @@ function ForgotPasswordPage() {
     setBusy(true);
     try {
       await sendReset(email.trim());
+      heroAction("success");
       setSent(true);
     } catch (err) {
       setError(friendlyAuthError(err));
