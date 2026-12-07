@@ -308,58 +308,50 @@ function thinkingFor(model: string): Json {
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
 /**
- * One Gemini call with a safety net: the main model, a quick second try on it, then the
- * backup models, all inside one time budget. A 400 from the main model means the audio
+ * One Gemini call with a safety net, inside one time budget: the main model (and one quick
+ * second try when Google says it is busy), then ALL backup models at the same time; the first
+ * good answer wins and the others are cancelled. A 400 from the main model means the audio
  * itself was refused, so that stops at once. Returns the parsed JSON and the model used.
  */
 async function callGemini(system: string, parts: Json[], schema: Json, maxTokens: number, timeoutMs: number) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new GeminiError("not-configured", 503);
   const primary = process.env.VOICE_AI_MODEL || process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
-  const plan = [primary, primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
   const deadline = Date.now() + timeoutMs;
-  const bodyFor = (model: string) => {
-    const thinking = thinkingFor(model);
-    return JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: [{ role: "user", parts }],
-      generationConfig: {
-        temperature: 0.1,
-        maxOutputTokens: maxTokens,
-        ...(Object.keys(thinking).length ? { thinkingConfig: thinking } : {}),
-        responseMimeType: "application/json",
-        responseSchema: schema,
-      },
-    });
-  };
-  let last = new GeminiError("ai-failed", 502, "no attempt");
   const tried: string[] = [];
   const fail = (code: string, status: number, why: string) => {
     tried.push(why);
     return new GeminiError(code, status, tried.join(", "));
   };
 
-  for (let i = 0; i < plan.length; i++) {
-    const model = plan[i]!;
-    const left = deadline - Date.now();
-    if (left < 1500) break;
-    if (i === 1) await new Promise((r) => setTimeout(r, 350));
+  async function attempt(model: string, ms: number, outer?: AbortSignal): Promise<{ data: Json; model: string }> {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), left);
+    const timer = setTimeout(() => ctrl.abort(), Math.max(1000, ms));
+    const stop = () => ctrl.abort();
+    outer?.addEventListener("abort", stop);
+    const thinking = thinkingFor(model);
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         signal: ctrl.signal,
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: bodyFor(model),
+        headers: { "content-type": "application/json", "x-goog-api-key": key! },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: maxTokens,
+            ...(Object.keys(thinking).length ? { thinkingConfig: thinking } : {}),
+            responseMimeType: "application/json",
+            responseSchema: schema,
+          },
+        }),
       });
       if (!res.ok) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
         console.error("voice-expense gemini", model, res.status, detail);
         if (res.status === 400 && model === primary) throw fail("bad-audio", 422, `${model} 400`);
-        last = fail("ai-failed", 502, `${model} ${res.status}`);
-        if (RETRYABLE.has(res.status) || model !== primary) continue;
-        throw last;
+        throw fail(RETRYABLE.has(res.status) ? "busy" : "ai-failed", 502, `${model} ${res.status}`);
       }
       const out = (await res.json()) as {
         candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
@@ -370,19 +362,47 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
       } catch {
         const finish = out.candidates?.[0]?.finishReason ?? "none";
         console.error("voice-expense parse", model, finish, text.length);
-        last = fail("ai-failed", 502, `${model} parse ${finish}`);
-        continue;
+        throw fail("ai-failed", 502, `${model} parse ${finish}`);
       }
     } catch (err) {
       if (err instanceof GeminiError) throw err;
       const aborted = (err as Error).name === "AbortError";
-      last = fail(aborted ? "timeout" : "ai-failed", 504, aborted ? `${model} timeout` : `${model} fetch ${(err as Error).name}`);
-      if (aborted) break;
+      throw fail(aborted ? "timeout" : "ai-failed", 504, aborted ? `${model} timeout` : `${model} fetch ${(err as Error).name}`);
     } finally {
       clearTimeout(timer);
+      outer?.removeEventListener("abort", stop);
     }
   }
-  throw last;
+
+  // 1. Main model, plus one quick second try if Google says it is busy.
+  for (let i = 0; i < 2; i++) {
+    const left = deadline - Date.now();
+    if (left < 2000) break;
+    try {
+      return await attempt(primary, Math.min(left, i === 0 ? timeoutMs * 0.5 : 5000));
+    } catch (err) {
+      const e = err as GeminiError;
+      if (e.message === "bad-audio") throw e;
+      if (e.message !== "busy") break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+
+  // 2. Every backup model at once; first good answer wins, the rest are cancelled.
+  const left = deadline - Date.now();
+  const backups = FALLBACK_MODELS.filter((m) => m !== primary);
+  if (left >= 1500 && backups.length) {
+    const race = new AbortController();
+    try {
+      const won = await Promise.any(backups.map((m) => attempt(m, left, race.signal)));
+      race.abort();
+      return won;
+    } catch {
+      /* all failed: fall through with the collected reasons */
+    }
+  }
+  const timedOut = tried.some((t) => t.endsWith("timeout"));
+  throw new GeminiError(timedOut ? "timeout" : "ai-failed", timedOut ? 504 : 502, tried.join(", ") || "no attempt");
 }
 
 /* ---------------------------------------------------------------- handler */
