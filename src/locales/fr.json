@@ -1127,7 +1127,7 @@
   "Not in travel total · long-press to add": "Hors total des déplacements · appui long pour ajouter",
   "Not in travel total": "Hors total des déplacements",
   "Budget expense added to {month}.": "Dépense ajoutée au budget de {month}.",
-  "Counts in the {month} budget.": "Compte dans le budget de {month}.",
+  "Counts in the {month} budget.": "Compté dans le budget de {month}.",
   "One link for everyone: anyone you send it to can join, until you reset it.": "Un seul lien pour tous : toute personne à qui vous l'envoyez peut rejoindre, jusqu'à ce que vous le réinitialisiez.",
   "Log out?": "Se déconnecter ?",
   "You will need to sign in again to see your expenses.": "Vous devrez vous reconnecter pour voir vos dépenses.",
@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "Vous avez une dépense non terminée.",
   "Continue": "Continuer",
   "We kept what you were typing.": "Nous avons gardé ce que vous saisissiez.",
-  "Start fresh": "Recommencer"
+  "Start fresh": "Recommencer",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "Notre IA n'a pas pu répondre pour le moment, le montant a donc été lu dans vos mots. Ajoutez un nom et vérifiez le reste.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "L'IA est occupée pour le moment. Attendez quelques secondes et réessayez.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "La saisie vocale a atteint sa limite d'IA pour le moment. Saisissez votre dépense, ou réessayez plus tard.",
+  "Could not log out. Try again.": "Impossible de se déconnecter. Réessayez."
 }

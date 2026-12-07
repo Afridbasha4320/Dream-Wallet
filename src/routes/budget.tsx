@@ -70,7 +70,7 @@ import {
 export const Route = createFileRoute("/budget")({
   // ?month=YYYY-MM opens that month (after adding a budget expense dated in another month).
   validateSearch: (search: Record<string, unknown>): { month?: string } =>
-    typeof search.month === "string" && /^\d{4}-\d{2}$/.test(search.month) ? { month: search.month } : {},
+    typeof search.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(search.month) ? { month: search.month } : {},
   component: BudgetRoute,
 });
 

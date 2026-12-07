@@ -17,11 +17,10 @@ export function AppearanceSettings() {
     <div className="stagger animate-in fade-in slide-in-from-right-4 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]">
       {/* Decorative theme preview (iOS Display & Brightness style) */}
       {/* Theme cards (iOS Display & Brightness style): tap a card to switch */}
-      <div role="radiogroup" aria-label={t("Theme")} className="mb-7 grid grid-cols-2 gap-3">
+      <div role="group" aria-label={t("Theme")} className="mb-7 grid grid-cols-2 gap-3">
         <button
           type="button"
-          role="radio"
-          aria-checked={!isDark}
+          aria-pressed={!isDark}
           aria-label={t("Light")}
           onClick={() => setTheme("light")}
           className="surface flex cursor-pointer flex-col items-center gap-3 px-4 pb-4 pt-5 transition-[scale] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-primary"
@@ -39,8 +38,7 @@ export function AppearanceSettings() {
         </button>
         <button
           type="button"
-          role="radio"
-          aria-checked={isDark}
+          aria-pressed={isDark}
           aria-label={t("Dark")}
           onClick={() => setTheme("dark")}
           className="surface flex cursor-pointer flex-col items-center gap-3 px-4 pb-4 pt-5 transition-[scale] duration-150 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-primary"

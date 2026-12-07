@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "আপনার একটি খরচ লেখা শেষ হয়নি।",
   "Continue": "চালিয়ে যান",
   "We kept what you were typing.": "আপনি যা লিখছিলেন তা আমরা রেখে দিয়েছি।",
-  "Start fresh": "নতুন করে শুরু করুন"
+  "Start fresh": "নতুন করে শুরু করুন",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "আমাদের AI এখন উত্তর দিতে পারেনি, তাই আপনার কথা থেকে টাকার অঙ্ক নেওয়া হয়েছে। একটি নাম দিন এবং বাকিটা দেখে নিন।",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI এখন ব্যস্ত। কয়েক সেকেন্ড অপেক্ষা করে আবার চেষ্টা করুন।",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "ভয়েস এন্ট্রির AI সীমা এখন শেষ। খরচটি টাইপ করুন, অথবা পরে আবার চেষ্টা করুন।",
+  "Could not log out. Try again.": "লগ আউট করা যায়নি। আবার চেষ্টা করুন।"
 }

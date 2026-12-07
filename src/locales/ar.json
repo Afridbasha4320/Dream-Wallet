@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "لديك مصروف لم تُكمله.",
   "Continue": "متابعة",
   "We kept what you were typing.": "احتفظنا بما كنت تكتبه.",
-  "Start fresh": "ابدأ من جديد"
+  "Start fresh": "ابدأ من جديد",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "لم يتمكن الذكاء الاصطناعي من الرد الآن، لذا أُخذ المبلغ من كلماتك. أضف اسمًا وتحقق من الباقي.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "الذكاء الاصطناعي مشغول الآن. انتظر بضع ثوانٍ ثم حاول مرة أخرى.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "بلغ الإدخال الصوتي حدّ الذكاء الاصطناعي حاليًا. اكتب مصروفك، أو حاول لاحقًا.",
+  "Could not log out. Try again.": "تعذّر تسجيل الخروج. حاول مرة أخرى."
 }

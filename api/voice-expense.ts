@@ -403,7 +403,11 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
     }
   }
   const timedOut = tried.some((t) => t.endsWith("timeout"));
-  throw new GeminiError(timedOut ? "timeout" : "ai-failed", timedOut ? 504 : 502, tried.join(", ") || "no attempt");
+  // Google refused every model for load or quota (not our input): say "busy" / "limit", not "could not understand".
+  const allLimit = tried.length > 0 && tried.every((t) => t.endsWith(" 429"));
+  const allBusy = tried.length > 0 && tried.every((t) => / (429|500|502|503|504)$| timeout$/.test(t));
+  const code = allLimit ? "limit" : allBusy && !timedOut ? "busy" : timedOut ? "timeout" : "ai-failed";
+  throw new GeminiError(code, code === "limit" || code === "busy" ? 503 : timedOut ? 504 : 502, tried.join(", ") || "no attempt");
 }
 
 /* ---------------------------------------------------------------- handler */
@@ -412,6 +416,8 @@ const ERRORS: Record<string, string> = {
   "not-configured": "Voice entry is not switched on yet. Please type your expense.",
   "bad-audio": "Could not read that recording. Please try again.",
   timeout: "That took too long. Please try again.",
+  busy: "The AI is busy right now. Wait a few seconds and tap Try again.",
+  limit: "Voice entry reached its AI limit for now. Please type your expense, or try again later.",
   "ai-failed": "Could not understand that right now. Please try again.",
 };
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
@@ -26,9 +27,17 @@ export function LogoutConfirm({ open, onOpenChange }: { open: boolean; onOpenCha
     setBusy(true);
     try {
       await queryClient.cancelQueries();
-      queryClient.clear();
       await logout();
+      // Only after a real sign-out: drop cached money data and any invite code left on this phone.
+      queryClient.clear();
+      try {
+        localStorage.removeItem("dp-join-code");
+      } catch {
+        /* storage blocked */
+      }
       navigate({ to: "/login", replace: true });
+    } catch {
+      toast.error(t("Could not log out. Try again."));
     } finally {
       setBusy(false);
       onOpenChange(false);

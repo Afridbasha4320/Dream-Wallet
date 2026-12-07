@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "നിങ്ങൾ പൂർത്തിയാക്കാത്ത ഒരു ചെലവ് ഉണ്ട്.",
   "Continue": "തുടരുക",
   "We kept what you were typing.": "നിങ്ങൾ ടൈപ്പ് ചെയ്തുകൊണ്ടിരുന്നത് ഞങ്ങൾ സൂക്ഷിച്ചിട്ടുണ്ട്.",
-  "Start fresh": "പുതുതായി തുടങ്ങുക"
+  "Start fresh": "പുതുതായി തുടങ്ങുക",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "ഞങ്ങളുടെ AI ഇപ്പോൾ മറുപടി നൽകിയില്ല, അതിനാൽ തുക നിങ്ങളുടെ വാക്കുകളിൽ നിന്ന് എടുത്തു. പേര് ചേർത്ത് ബാക്കി പരിശോധിക്കുക.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI ഇപ്പോൾ തിരക്കിലാണ്. കുറച്ച് സെക്കൻഡ് കാത്ത് വീണ്ടും ശ്രമിക്കുക.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "വോയ്സ് എൻട്രിയുടെ AI പരിധി ഇപ്പോൾ കഴിഞ്ഞു. ചെലവ് ടൈപ്പ് ചെയ്യുക, അല്ലെങ്കിൽ പിന്നീട് ശ്രമിക്കുക.",
+  "Could not log out. Try again.": "ലോഗ് ഔട്ട് ചെയ്യാനായില്ല. വീണ്ടും ശ്രമിക്കുക."
 }

@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "У вас есть незавершённый расход.",
   "Continue": "Продолжить",
   "We kept what you were typing.": "Мы сохранили то, что вы вводили.",
-  "Start fresh": "Начать заново"
+  "Start fresh": "Начать заново",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "Наш ИИ сейчас не ответил, поэтому сумма взята из ваших слов. Добавьте название и проверьте остальное.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "ИИ сейчас занят. Подождите несколько секунд и попробуйте ещё раз.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "Голосовой ввод пока достиг лимита ИИ. Введите расход вручную или попробуйте позже.",
+  "Could not log out. Try again.": "Не удалось выйти. Попробуйте ещё раз."
 }

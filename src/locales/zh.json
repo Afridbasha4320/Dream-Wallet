@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "你有一笔支出还没填完。",
   "Continue": "继续",
   "We kept what you were typing.": "我们保留了你正在输入的内容。",
-  "Start fresh": "重新开始"
+  "Start fresh": "重新开始",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "我们的 AI 暂时无法回应，所以金额是从你的话中读取的。请填写名称并检查其余内容。",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI 正忙，请稍等几秒后重试。",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "语音输入暂时达到 AI 上限。请手动输入支出，或稍后再试。",
+  "Could not log out. Try again.": "无法退出登录，请重试。"
 }

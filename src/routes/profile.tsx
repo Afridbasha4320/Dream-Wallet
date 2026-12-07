@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import {
   LogOut,
   User,
@@ -50,9 +50,8 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfileRoute() {
-  const { user, profile, logout, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const [showLogout, setShowLogout] = useState(false);
 
@@ -361,9 +360,10 @@ function ProfileRoute() {
 
         {/* Logout */}
         <section className="group-list">
-          <div
+          <button
+            type="button"
             onClick={() => setShowLogout(true)}
-            className="group flex min-h-[56px] cursor-pointer items-center justify-between px-4 py-2.5 transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80"
+            className="group flex min-h-[56px] w-full cursor-pointer items-center justify-between px-4 py-2.5 text-left transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80 focus-visible:outline-2 focus-visible:outline-primary"
           >
             <div className="flex min-w-0 items-center gap-3.5">
               <div className="grid size-[30px] shrink-0 place-items-center rounded-[8px] bg-[#ff3b30] text-white">
@@ -375,7 +375,7 @@ function ProfileRoute() {
               </div>
             </div>
             <ChevronRight className="ml-3 size-[17px] shrink-0 text-muted-foreground/45 transition-[translate] duration-200 group-hover:translate-x-0.5" strokeWidth={2.4} />
-          </div>
+          </button>
         </section>
       </div>
 

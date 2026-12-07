@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "நீங்கள் முடிக்காத ஒரு செலவு உள்ளது.",
   "Continue": "தொடரவும்",
   "We kept what you were typing.": "நீங்கள் தட்டச்சு செய்ததை நாங்கள் சேமித்து வைத்துள்ளோம்.",
-  "Start fresh": "புதிதாகத் தொடங்கு"
+  "Start fresh": "புதிதாகத் தொடங்கு",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "எங்கள் AI இப்போது பதில் தரவில்லை, எனவே தொகை உங்கள் வார்த்தைகளிலிருந்து எடுக்கப்பட்டது. பெயரைச் சேர்த்து மற்றவற்றைச் சரிபார்க்கவும்.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI இப்போது பிஸியாக உள்ளது. சில வினாடிகள் காத்திருந்து மீண்டும் முயலவும்.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "குரல் பதிவுக்கான AI வரம்பு இப்போது முடிந்தது. செலவைத் தட்டச்சு செய்யவும், அல்லது பிறகு முயலவும்.",
+  "Could not log out. Try again.": "வெளியேற முடியவில்லை. மீண்டும் முயலவும்."
 }

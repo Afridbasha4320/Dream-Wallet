@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "ನೀವು ಪೂರ್ಣಗೊಳಿಸದ ಒಂದು ಖರ್ಚು ಇದೆ.",
   "Continue": "ಮುಂದುವರಿಸಿ",
   "We kept what you were typing.": "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದುದನ್ನು ನಾವು ಉಳಿಸಿದ್ದೇವೆ.",
-  "Start fresh": "ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಿ"
+  "Start fresh": "ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಿ",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "ನಮ್ಮ AI ಈಗ ಉತ್ತರಿಸಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಮೊತ್ತವನ್ನು ನಿಮ್ಮ ಮಾತುಗಳಿಂದ ತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ. ಹೆಸರು ಸೇರಿಸಿ ಉಳಿದದ್ದನ್ನು ಪರಿಶೀಲಿಸಿ.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI ಈಗ ಬ್ಯುಸಿಯಾಗಿದೆ. ಕೆಲವು ಸೆಕೆಂಡು ಕಾಯ್ದು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "ಧ್ವನಿ ನಮೂದಿನ AI ಮಿತಿ ಈಗ ಮುಗಿದಿದೆ. ಖರ್ಚನ್ನು ಟೈಪ್ ಮಾಡಿ, ಅಥವಾ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.",
+  "Could not log out. Try again.": "ಲಾಗ್ ಔಟ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
 }

@@ -228,7 +228,8 @@ function FamilyBudgetRoute() {
               className="mt-4 flex gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
-                const m = linkText.trim().match(/(?:\/join\/)?([A-Za-z0-9]{12,40})\/?$/);
+                const text = linkText.trim();
+                const m = text.match(/\/join\/([A-Za-z0-9]{6,32})(?![A-Za-z0-9])/) ?? text.match(/^([A-Za-z0-9]{12,32})$/);
                 if (!m) {
                   toast.error(t("That doesn't look like an invite link."));
                   return;

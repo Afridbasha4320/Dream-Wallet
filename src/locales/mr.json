@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "तुमचा एक खर्च अपूर्ण राहिला आहे.",
   "Continue": "पुढे चला",
   "We kept what you were typing.": "तुम्ही जे टाइप करत होता ते आम्ही जपून ठेवले आहे.",
-  "Start fresh": "नव्याने सुरू करा"
+  "Start fresh": "नव्याने सुरू करा",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "आमचा AI आत्ता उत्तर देऊ शकला नाही, म्हणून रक्कम तुमच्या शब्दांतून घेतली आहे. नाव लिहा आणि बाकी तपासा.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI आत्ता व्यस्त आहे. काही सेकंद थांबून पुन्हा प्रयत्न करा.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "व्हॉइस एंट्रीची AI मर्यादा आत्ता संपली आहे. खर्च टाइप करा, किंवा नंतर पुन्हा प्रयत्न करा.",
+  "Could not log out. Try again.": "लॉग आउट होऊ शकले नाही. पुन्हा प्रयत्न करा."
 }

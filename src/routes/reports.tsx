@@ -33,6 +33,7 @@ import {
   inMonth,
   monthLabel,
   sumAmount,
+  BUDGET_RED_AT,
   type Expense,
 } from "@/lib/expense-utils";
 import { AppShell } from "@/components/AppShell";
@@ -129,7 +130,7 @@ function BudgetDonutRing({ percent }: { percent: number }) {
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          className="text-primary transition-[stroke-dashoffset] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]"
+          className={`${percent >= BUDGET_RED_AT ? "text-destructive" : percent >= 80 ? "text-chart-3" : "text-primary"} transition-[stroke-dashoffset] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
           fill="none"
         />
       </svg>

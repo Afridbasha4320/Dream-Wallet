@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { guessAmount } from "@/lib/voiceLocal";
 import { AlertCircle, Check, Keyboard, Languages, Loader2, Mic, PenLine, RotateCcw, Sparkles, Square, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -90,7 +91,8 @@ export function VoiceExpenseSheet({
   base: ExpenseFormValues;
   saveOne?: (values: ExpenseFormValues) => Promise<void>;
   onSavedAll?: (saved: ExpenseFormValues[]) => void;
-  onFill: (values: ExpenseFormValues) => void;
+  /** Puts one expense into the page's own form; `said` = the user's words, `question` = what the AI could not tell. */
+  onFill: (values: ExpenseFormValues, info?: { said: string; question: string }) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("recording");
   const [hint, setHint] = useState(readHint);
@@ -99,6 +101,8 @@ export function VoiceExpenseSheet({
   const [result, setResult] = useState<VoiceResult | null>(null);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [error, setError] = useState("");
+  /** Short technical reason under the error (from the server), so a screenshot tells us what failed. */
+  const [errorWhy, setErrorWhy] = useState("");
   const [typed, setTyped] = useState("");
   const [saving, setSaving] = useState(false);
   const [correcting, setCorrecting] = useState(false);
@@ -158,8 +162,9 @@ export function VoiceExpenseSheet({
     speechRef.current = null;
   }, []);
 
-  const fail = useCallback((msg: string) => {
+  const fail = useCallback((msg: string, why = "") => {
     setError(msg);
+    setErrorWhy(why);
     setPhase("error");
   }, []);
 
@@ -191,17 +196,49 @@ export function VoiceExpenseSheet({
           signal: ctrl.signal,
         });
         if (ctrl.signal.aborted) return;
+        // One expense (the usual case): straight into the page's own form, where the user checks it and taps
+        // the form's button (founder, 2026-12-07). Several expenses or none keep the list here.
+        if (res.expenses.length === 1) {
+          fillDirectRef.current(res.expenses[0]!, res.transcript || input.text || "", res.question);
+          return;
+        }
         setResult(res);
         setDrafts(res.expenses.map(toDraft));
         setCorrecting(false);
         setPhase("review");
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
+        // The words were heard but the AI step failed (busy, limit, network): fill the form anyway with the
+        // amount read on the phone and the words as the note, so voice still works however it was said.
+        const signedOut = err instanceof VoiceApiError && err.status === 401;
+        if (input.text?.trim() && !signedOut && !correctingRef.current) {
+          console.warn("voice AI failed, filled from the words on the phone:", err instanceof VoiceApiError ? err.why : err);
+          fillDirectRef.current(
+            {
+              title: "",
+              amount: guessAmount(input.text),
+              category: base.category,
+              customCategory: base.category === "Other" ? base.customCategory ?? "" : "",
+              date: base.date || todayISO(),
+              dateSaid: false,
+              paymentType: null,
+              upiApp: null,
+              notes: input.text.trim().slice(0, 200),
+              kind: "expense",
+            },
+            input.text,
+            t("Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest."),
+          );
+          return;
+        }
         if (input.text) {
           retryRef.current = { text: input.text, spoken: input.spoken };
           setTyped(input.text); // "Type instead" opens with the words, ready to fix
         }
-        fail(err instanceof VoiceApiError ? err.message : t("Could not understand that right now. Please try again."));
+        fail(
+          err instanceof VoiceApiError ? err.message : t("Could not understand that right now. Please try again."),
+          err instanceof VoiceApiError ? err.why : String((err as Error)?.message ?? "").slice(0, 120),
+        );
       }
     },
     [base.date, budget, categories, fail, hint, toDraft],
@@ -435,7 +472,8 @@ export function VoiceExpenseSheet({
     return {
       ...base,
       title: d.title.trim(),
-      amount: Number(d.amount) as number,
+      // Amount not said / unclear: leave the field empty so the form asks for it (never 0).
+      amount: (Number(d.amount) > 0 ? Number(d.amount) : "") as number,
       category: d.category,
       customCategory: d.category === "Other" ? d.customCategory.trim() : "",
       date: d.date,
@@ -502,10 +540,17 @@ export function VoiceExpenseSheet({
     onSavedAll?.(saved);
   }
 
+  // Latest render's values (base, budget, callbacks) for the async AI step.
+  const fillDirectRef = useRef<(e: VoiceExpense, said: string, question: string) => void>(() => {});
+  fillDirectRef.current = (e, said, question) => {
+    onFill(toValues(toDraft(e)), { said, question });
+    close();
+  };
+
   function fillForm() {
     const first = drafts[0];
     if (!first) return;
-    onFill(toValues(first));
+    onFill(toValues(first), { said: result?.transcript ?? "", question: drafts.length === 1 ? result?.question ?? "" : "" });
     close();
   }
 
@@ -677,6 +722,11 @@ export function VoiceExpenseSheet({
               {retryRef.current && (
                 <p dir="auto" className="mt-3 max-w-sm break-words rounded-2xl bg-secondary/60 px-3.5 py-2.5 text-[14px] leading-snug text-muted-foreground dark:bg-white/5">
                   “{retryRef.current.text}”
+                </p>
+              )}
+              {errorWhy && (
+                <p dir="ltr" className="mt-2 max-w-sm break-words font-mono text-[10.5px] leading-snug text-muted-foreground/70">
+                  {errorWhy}
                 </p>
               )}
             </div>

@@ -117,6 +117,7 @@ export function ExpenseForm({
   deletePending = false,
   quickDates = false,
   noFutureDates = false,
+  budgetMonth,
   dateLabel = t("Date"),
   voiceSave,
   draftKey,
@@ -152,6 +153,8 @@ export function ExpenseForm({
    * app in Recents, an app update) fills the form back in. Cleared on save and on Back.
    */
   draftKey?: string;
+  /** Budget entries: the month the user came from (yyyy-MM); the date hint shows when the date is in another month. */
+  budgetMonth?: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -263,19 +266,24 @@ export function ExpenseForm({
     ...(otherIdx < 0 ? [] : CATEGORIES.slice(otherIdx)),
   ];
 
+  const [voiceNote, setVoiceNote] = useState<{ said: string; question: string } | null>(null);
+  const voiceNoteRef = useRef<HTMLDivElement>(null);
+
   function openVoice() {
     setVoiceBase({ ...defaultValues, ...form.getValues() });
     setVoiceOpen(true);
   }
 
   /** Voice details → this form (edit screens, or "Open in the full form"); the user still taps the form's own button. */
-  function fillFromVoice(v: ExpenseFormValues) {
+  function fillFromVoice(v: ExpenseFormValues, info?: { said: string; question: string }) {
     const opts = { shouldDirty: true, shouldValidate: true } as const;
     (["title", "amount", "category", "customCategory", "date", "paymentType", "upiApp", "description"] as const).forEach((k) =>
       form.setValue(k, v[k] as never, opts),
     );
     if (defaultValues.isBudgetExpense && v.entryType) form.setValue("entryType", v.entryType, opts);
-    toast.success(t("Details filled in. Check them and tap {button}.", { button: submitLabel }));
+    // The check happens right here in this form: a card on top shows what was said, the user taps the form's button.
+    setVoiceNote({ said: info?.said ?? "", question: info?.question ?? "" });
+    requestAnimationFrame(() => voiceNoteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
 
   const filteredCategories = allCategories.filter(
@@ -391,6 +399,45 @@ export function ExpenseForm({
           </span>
           {voiceSave ? t("Speak your expense") : t("Speak the changes")}
         </button>
+        {voiceNote && (
+          <div
+            ref={voiceNoteRef}
+            role="status"
+            className="pop-in mt-4 rounded-[1.25rem] bg-primary/[0.07] px-4 py-3 ring-1 ring-primary/15 dark:bg-primary/10"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <Mic className="size-3.5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                {voiceNote.said && (
+                  <>
+                    <p className="text-[12px] font-medium text-muted-foreground">{t("You said")}</p>
+                    <p dir="auto" className="mt-0.5 break-words text-[14.5px] leading-snug text-foreground">
+                      “{voiceNote.said}”
+                    </p>
+                  </>
+                )}
+                {voiceNote.question && (
+                  <p dir="auto" className="mt-1.5 text-[14px] font-medium leading-snug text-amber-700 dark:text-amber-400">
+                    {voiceNote.question}
+                  </p>
+                )}
+                <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-primary">
+                  {t("Details filled in. Check them and tap {button}.", { button: submitLabel })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVoiceNote(null)}
+                aria-label={t("Close")}
+                className="-mr-1.5 -mt-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-black/5 dark:hover:bg-white/10"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ========================================================================= */}
@@ -490,7 +537,7 @@ export function ExpenseForm({
               </Popover>
             </div>
             {/* Budget entries may use any date (e.g. last month's leftover spend); say which month they count in. */}
-            {defaultValues.isBudgetExpense && form.watch("date") && form.watch("date").slice(0, 7) !== currentMonthKey() && (
+            {defaultValues.isBudgetExpense && form.watch("date") && form.watch("date").slice(0, 7) !== (budgetMonth ?? currentMonthKey()) && (
               <p className="mt-2 text-right text-[12.5px] text-muted-foreground">
                 {t("Counts in the {month} budget.", { month: monthLabel(form.watch("date").slice(0, 7)) })}
               </p>

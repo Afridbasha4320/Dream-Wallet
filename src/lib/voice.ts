@@ -184,7 +184,17 @@ function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-export class VoiceApiError extends Error {}
+export class VoiceApiError extends Error {
+  constructor(
+    message: string,
+    /** Server's short reason ("gemini-3.1-flash-lite 429, ..."), shown small so a screenshot tells us why. */
+    readonly why = "",
+    readonly code = "",
+    readonly status = 0,
+  ) {
+    super(message);
+  }
+}
 
 function apiMessage(status: number, code: unknown): string {
   if (status === 401) return t("Please sign in again.");
@@ -192,6 +202,8 @@ function apiMessage(status: number, code: unknown): string {
   if (status === 413) return t("The recording is too long. Keep it under a minute.");
   if (status === 415 || code === "bad-audio") return t("Could not read that recording. Please try again.");
   if (code === "timeout") return t("That took too long. Please try again.");
+  if (code === "busy") return t("The AI is busy right now. Wait a few seconds and tap Try again.");
+  if (code === "limit") return t("Voice entry reached its AI limit for now. Please type your expense, or try again later.");
   return t("Could not understand that right now. Please try again.");
 }
 
@@ -215,7 +227,14 @@ async function post(body: Record<string, unknown>, signal?: AbortSignal): Promis
     throw new VoiceApiError(t("You seem to be offline. Check your internet and try again."));
   }
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) throw new VoiceApiError(apiMessage(res.status, data.code));
+  if (!res.ok) {
+    throw new VoiceApiError(
+      apiMessage(res.status, data.code),
+      typeof data.why === "string" ? data.why.slice(0, 160) : `HTTP ${res.status}`,
+      typeof data.code === "string" ? data.code : "",
+      res.status,
+    );
+  }
   return data;
 }
 
@@ -237,8 +256,7 @@ export async function understandExpense(input: {
   previous?: VoiceExpense[];
   signal?: AbortSignal;
 }): Promise<VoiceResult> {
-  const data = await post(
-    {
+  const body = {
       mode: "final",
       ...(input.blob
         ? { audio: { data: await blobToBase64(input.blob), mime: input.blob.type } }
@@ -262,9 +280,17 @@ export async function understandExpense(input: {
             })),
           }
         : {}),
-    },
-    input.signal,
-  );
+  };
+  let data: Record<string, unknown>;
+  try {
+    data = await post(body, input.signal);
+  } catch (err) {
+    // Google busy for every model: one quiet second try after a short pause before showing an error.
+    if (!(err instanceof VoiceApiError) || err.code !== "busy" || input.signal?.aborted) throw err;
+    await new Promise((r) => setTimeout(r, 2500));
+    if (input.signal?.aborted) throw err;
+    data = await post(body, input.signal);
+  }
   return {
     transcript: String(data.transcript ?? ""),
     language: String(data.language ?? ""),

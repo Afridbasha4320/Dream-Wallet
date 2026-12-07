@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "入力途中の支出があります。",
   "Continue": "続ける",
   "We kept what you were typing.": "入力中の内容を保存しておきました。",
-  "Start fresh": "最初からやり直す"
+  "Start fresh": "最初からやり直す",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "AIが今は応答できなかったため、金額はあなたの言葉から読み取りました。名前を入力し、残りを確認してください。",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AIが混み合っています。数秒待ってからもう一度お試しください。",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "音声入力のAI上限に達しました。支出を入力するか、しばらくしてからお試しください。",
+  "Could not log out. Try again.": "ログアウトできませんでした。もう一度お試しください。"
 }

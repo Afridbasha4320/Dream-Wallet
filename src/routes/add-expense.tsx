@@ -142,7 +142,7 @@ function AddExpenseRoute() {
 
   function handleBack() {
     if (isBudgetMode) {
-      navigate({ to: "/budget", search: {} });
+      navigate({ to: "/budget", search: targetMonth ? { month: targetMonth } : {} });
     } else if (window.history.length > 1) {
       window.history.back();
     } else {
@@ -153,6 +153,7 @@ function AddExpenseRoute() {
   return (
     <ExpenseForm
       draftKey={isBudgetMode ? "add-budget" : "add"}
+      budgetMonth={isBudgetMode ? targetMonth : undefined}
       titleKey={isBudgetMode ? tk("Add <accent>Budget Expense</accent>") : tk("Add <accent>Expense</accent>")}
       subtitle={isBudgetMode ? undefined : t("Track your spending in seconds")}
       defaultValues={{

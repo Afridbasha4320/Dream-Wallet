@@ -3,7 +3,6 @@ import { LogOut, Trash2, Mail, Key, UserCircle, ChevronRight, Shield } from "luc
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { t } from "@/lib/i18n";
@@ -11,7 +10,6 @@ import { LogoutConfirm } from "@/components/LogoutConfirm";
 
 export function AccountSettings() {
   const { user, profile, logout } = useAuth();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const router = useRouter();
   

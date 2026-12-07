@@ -1239,5 +1239,9 @@
   "You have an expense you didn't finish.": "Ada pengeluaran yang belum selesai Anda isi.",
   "Continue": "Lanjutkan",
   "We kept what you were typing.": "Kami menyimpan yang sedang Anda ketik.",
-  "Start fresh": "Mulai baru"
+  "Start fresh": "Mulai baru",
+  "Our AI could not answer just now, so the amount was read from your words. Add a name and check the rest.": "AI kami belum bisa menjawab sekarang, jadi jumlahnya diambil dari kata-kata Anda. Tambahkan nama dan periksa sisanya.",
+  "The AI is busy right now. Wait a few seconds and tap Try again.": "AI sedang sibuk. Tunggu beberapa detik lalu coba lagi.",
+  "Voice entry reached its AI limit for now. Please type your expense, or try again later.": "Input suara mencapai batas AI untuk saat ini. Ketik pengeluaran Anda, atau coba lagi nanti.",
+  "Could not log out. Try again.": "Gagal keluar. Coba lagi."
 }
