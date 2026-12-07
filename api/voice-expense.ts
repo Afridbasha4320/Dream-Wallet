@@ -296,7 +296,14 @@ class GeminiError extends Error {
 }
 
 /** Backups when the main model is busy (Google answers 503 "overloaded" at peak times). */
-const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"];
+const FALLBACK_MODELS = ["gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-lite-latest"];
+
+/** Thinking off/minimal so answers come fast: 3.1 Flash-Lite takes a 0 budget, other Gemini 3 models a "minimal" level. */
+function thinkingFor(model: string): Json {
+  if (model.includes("flash-lite") && model.startsWith("gemini-3")) return { thinkingBudget: 0 };
+  if (model.startsWith("gemini-3")) return { thinkingLevel: "minimal" };
+  return {};
+}
 /** Busy / rate-limited / server-side errors: worth trying again or on another model. */
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
@@ -311,17 +318,20 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
   const primary = process.env.VOICE_AI_MODEL || process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
   const plan = [primary, primary, ...FALLBACK_MODELS.filter((m) => m !== primary)];
   const deadline = Date.now() + timeoutMs;
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: [{ role: "user", parts }],
-    generationConfig: {
-      temperature: 0.1,
-      maxOutputTokens: maxTokens,
-      thinkingConfig: { thinkingBudget: 0 },
-      responseMimeType: "application/json",
-      responseSchema: schema,
-    },
-  });
+  const bodyFor = (model: string) => {
+    const thinking = thinkingFor(model);
+    return JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts }],
+      generationConfig: {
+        temperature: 0.1,
+        maxOutputTokens: maxTokens,
+        ...(Object.keys(thinking).length ? { thinkingConfig: thinking } : {}),
+        responseMimeType: "application/json",
+        responseSchema: schema,
+      },
+    });
+  };
   let last = new GeminiError("ai-failed", 502, "no attempt");
   const tried: string[] = [];
   const fail = (code: string, status: number, why: string) => {
@@ -341,7 +351,7 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
         method: "POST",
         signal: ctrl.signal,
         headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body,
+        body: bodyFor(model),
       });
       if (!res.ok) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
