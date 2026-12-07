@@ -1125,5 +1125,18 @@
   "Added to the travel total": "യാത്രാ ആകെത്തുകയിൽ ചേർത്തു",
   "Count in travel total": "യാത്രാ ആകെത്തുകയിൽ ഉൾപ്പെടുത്തുക",
   "Not in travel total · long-press to add": "യാത്രാ ആകെത്തുകയിൽ ഇല്ല · ചേർക്കാൻ അമർത്തിപ്പിടിക്കുക",
-  "Not in travel total": "യാത്രാ ആകെത്തുകയിൽ ഇല്ല"
+  "Not in travel total": "യാത്രാ ആകെത്തുകയിൽ ഇല്ല",
+  "Budget expense added to {month}.": "{month} ബജറ്റിൽ ചെലവ് ചേർത്തു.",
+  "Counts in the {month} budget.": "{month} ബജറ്റിൽ കണക്കാക്കും.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "എല്ലാവർക്കും ഒരേ ലിങ്ക്: നിങ്ങൾ അയയ്ക്കുന്ന ആർക്കും ചേരാം, നിങ്ങൾ റീസെറ്റ് ചെയ്യുന്നതുവരെ.",
+  "Log out?": "ലോഗ് ഔട്ട് ചെയ്യണോ?",
+  "You will need to sign in again to see your expenses.": "നിങ്ങളുടെ ചെലവുകൾ കാണാൻ വീണ്ടും സൈൻ ഇൻ ചെയ്യണം.",
+  "Log out": "ലോഗ് ഔട്ട്",
+  "Light": "ലൈറ്റ്",
+  "Dark": "ഡാർക്ക്",
+  "Total": "ആകെ",
+  "That doesn't look like an invite link.": "ഇത് ഒരു ക്ഷണ ലിങ്ക് പോലെ തോന്നുന്നില്ല.",
+  "Paste a group invite link": "ഗ്രൂപ്പ് ക്ഷണ ലിങ്ക് ഒട്ടിക്കുക",
+  "Verify your email first. You'll come back here to join.": "ആദ്യം നിങ്ങളുടെ ഇമെയിൽ സ്ഥിരീകരിക്കുക. ചേരാൻ ഇവിടേക്ക് തന്നെ തിരികെ വരും.",
+  "Verify email": "ഇമെയിൽ സ്ഥിരീകരിക്കുക"
 }

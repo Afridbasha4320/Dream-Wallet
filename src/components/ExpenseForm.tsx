@@ -20,7 +20,7 @@ import {
 import { toast } from "sonner";
 import { format } from "date-fns";
 
-import { CATEGORIES } from "@/lib/expense-utils";
+import { CATEGORIES, currentMonthKey, monthLabel } from "@/lib/expense-utils";
 import { formatDate, t, tCategory, tRich, tk } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
@@ -393,6 +393,12 @@ export function ExpenseForm({
                 </PopoverContent>
               </Popover>
             </div>
+            {/* Budget entries may use any date (e.g. last month's leftover spend); say which month they count in. */}
+            {defaultValues.isBudgetExpense && form.watch("date") && form.watch("date").slice(0, 7) !== currentMonthKey() && (
+              <p className="mt-2 text-right text-[12.5px] text-muted-foreground">
+                {t("Counts in the {month} budget.", { month: monthLabel(form.watch("date").slice(0, 7)) })}
+              </p>
+            )}
             {quickDates && (
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 {[

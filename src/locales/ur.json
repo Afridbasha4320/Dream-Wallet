@@ -1125,5 +1125,18 @@
   "Added to the travel total": "سفری کل میں شامل کر دیا",
   "Count in travel total": "سفری کل میں شمار کریں",
   "Not in travel total · long-press to add": "سفری کل میں نہیں · شامل کرنے کے لیے دبائے رکھیں",
-  "Not in travel total": "سفری کل میں نہیں"
+  "Not in travel total": "سفری کل میں نہیں",
+  "Budget expense added to {month}.": "{month} کے بجٹ میں خرچ شامل کر دیا گیا۔",
+  "Counts in the {month} budget.": "{month} کے بجٹ میں شمار ہوگا۔",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "سب کے لیے ایک ہی لنک: جسے بھی آپ بھیجیں وہ شامل ہو سکتا ہے، جب تک آپ اسے ری سیٹ نہ کریں۔",
+  "Log out?": "لاگ آؤٹ کریں؟",
+  "You will need to sign in again to see your expenses.": "اپنے اخراجات دیکھنے کے لیے دوبارہ سائن ان کرنا ہوگا۔",
+  "Log out": "لاگ آؤٹ",
+  "Light": "لائٹ",
+  "Dark": "ڈارک",
+  "Total": "کل",
+  "That doesn't look like an invite link.": "یہ دعوتی لنک نہیں لگتا۔",
+  "Paste a group invite link": "گروپ دعوتی لنک پیسٹ کریں",
+  "Verify your email first. You'll come back here to join.": "پہلے اپنی ای میل کی تصدیق کریں۔ شامل ہونے کے لیے آپ یہیں واپس آئیں گے۔",
+  "Verify email": "ای میل کی تصدیق کریں"
 }

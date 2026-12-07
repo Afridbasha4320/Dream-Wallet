@@ -1125,5 +1125,18 @@
   "Added to the travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਜੋੜਿਆ",
   "Count in travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਗਿਣੋ",
   "Not in travel total · long-press to add": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਨਹੀਂ · ਜੋੜਨ ਲਈ ਦਬਾ ਕੇ ਰੱਖੋ",
-  "Not in travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਨਹੀਂ"
+  "Not in travel total": "ਯਾਤਰਾ ਕੁੱਲ ਵਿੱਚ ਨਹੀਂ",
+  "Budget expense added to {month}.": "{month} ਬਜਟ ਵਿੱਚ ਖਰਚਾ ਜੋੜਿਆ ਗਿਆ।",
+  "Counts in the {month} budget.": "{month} ਬਜਟ ਵਿੱਚ ਗਿਣਿਆ ਜਾਵੇਗਾ।",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "ਸਾਰਿਆਂ ਲਈ ਇੱਕੋ ਲਿੰਕ: ਜਿਸ ਨੂੰ ਵੀ ਤੁਸੀਂ ਭੇਜੋ ਉਹ ਜੁੜ ਸਕਦਾ ਹੈ, ਜਦੋਂ ਤੱਕ ਤੁਸੀਂ ਰੀਸੈੱਟ ਨਹੀਂ ਕਰਦੇ।",
+  "Log out?": "ਲੌਗ ਆਊਟ ਕਰਨਾ ਹੈ?",
+  "You will need to sign in again to see your expenses.": "ਆਪਣੇ ਖਰਚੇ ਦੇਖਣ ਲਈ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰਨਾ ਪਵੇਗਾ।",
+  "Log out": "ਲੌਗ ਆਊਟ",
+  "Light": "ਲਾਈਟ",
+  "Dark": "ਡਾਰਕ",
+  "Total": "ਕੁੱਲ",
+  "That doesn't look like an invite link.": "ਇਹ ਸੱਦਾ ਲਿੰਕ ਵਰਗਾ ਨਹੀਂ ਲੱਗਦਾ।",
+  "Paste a group invite link": "ਗਰੁੱਪ ਸੱਦਾ ਲਿੰਕ ਪੇਸਟ ਕਰੋ",
+  "Verify your email first. You'll come back here to join.": "ਪਹਿਲਾਂ ਆਪਣੀ ਈਮੇਲ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ। ਜੁੜਨ ਲਈ ਤੁਸੀਂ ਇੱਥੇ ਹੀ ਵਾਪਸ ਆਓਗੇ।",
+  "Verify email": "ਈਮੇਲ ਦੀ ਪੁਸ਼ਟੀ ਕਰੋ"
 }

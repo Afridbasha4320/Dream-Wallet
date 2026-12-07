@@ -1125,5 +1125,18 @@
   "Added to the travel total": "મુસાફરી કુલમાં ઉમેર્યું",
   "Count in travel total": "મુસાફરી કુલમાં ગણો",
   "Not in travel total · long-press to add": "મુસાફરી કુલમાં નથી · ઉમેરવા લાંબું દબાવો",
-  "Not in travel total": "મુસાફરી કુલમાં નથી"
+  "Not in travel total": "મુસાફરી કુલમાં નથી",
+  "Budget expense added to {month}.": "{month} બજેટમાં ખર્ચ ઉમેરાયો.",
+  "Counts in the {month} budget.": "{month} બજેટમાં ગણાશે.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "બધા માટે એક જ લિંક: તમે જેને મોકલો તે જોડાઈ શકે, તમે રીસેટ કરો ત્યાં સુધી.",
+  "Log out?": "લૉગ આઉટ કરવું છે?",
+  "You will need to sign in again to see your expenses.": "તમારા ખર્ચ જોવા ફરીથી સાઇન ઇન કરવું પડશે.",
+  "Log out": "લૉગ આઉટ",
+  "Light": "લાઇટ",
+  "Dark": "ડાર્ક",
+  "Total": "કુલ",
+  "That doesn't look like an invite link.": "આ આમંત્રણ લિંક જેવું લાગતું નથી.",
+  "Paste a group invite link": "ગ્રુપ આમંત્રણ લિંક પેસ્ટ કરો",
+  "Verify your email first. You'll come back here to join.": "પહેલા તમારો ઇમેઇલ ચકાસો. જોડાવા માટે તમે અહીં જ પાછા આવશો.",
+  "Verify email": "ઇમેઇલ ચકાસો"
 }

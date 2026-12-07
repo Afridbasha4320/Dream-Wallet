@@ -1125,5 +1125,18 @@
   "Added to the travel total": "பயண மொத்தத்தில் சேர்க்கப்பட்டது",
   "Count in travel total": "பயண மொத்தத்தில் சேர்",
   "Not in travel total · long-press to add": "பயண மொத்தத்தில் இல்லை · சேர்க்க நீண்ட நேரம் அழுத்தவும்",
-  "Not in travel total": "பயண மொத்தத்தில் இல்லை"
+  "Not in travel total": "பயண மொத்தத்தில் இல்லை",
+  "Budget expense added to {month}.": "{month} பட்ஜெட்டில் செலவு சேர்க்கப்பட்டது.",
+  "Counts in the {month} budget.": "{month} பட்ஜெட்டில் கணக்கிடப்படும்.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "அனைவருக்கும் ஒரே இணைப்பு: நீங்கள் அனுப்பும் யாரும் சேரலாம், நீங்கள் மீட்டமைக்கும் வரை.",
+  "Log out?": "வெளியேற வேண்டுமா?",
+  "You will need to sign in again to see your expenses.": "உங்கள் செலவுகளைப் பார்க்க மீண்டும் உள்நுழைய வேண்டும்.",
+  "Log out": "வெளியேறு",
+  "Light": "லைட்",
+  "Dark": "டார்க்",
+  "Total": "மொத்தம்",
+  "That doesn't look like an invite link.": "இது அழைப்பு இணைப்பு போல் இல்லை.",
+  "Paste a group invite link": "குழு அழைப்பு இணைப்பை ஒட்டவும்",
+  "Verify your email first. You'll come back here to join.": "முதலில் உங்கள் மின்னஞ்சலைச் சரிபார்க்கவும். சேர இங்கேயே திரும்பி வருவீர்கள்.",
+  "Verify email": "மின்னஞ்சலைச் சரிபார்க்கவும்"
 }

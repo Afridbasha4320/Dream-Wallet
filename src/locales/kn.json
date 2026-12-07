@@ -1125,5 +1125,18 @@
   "Added to the travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತಕ್ಕೆ ಸೇರಿಸಲಾಗಿದೆ",
   "Count in travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಎಣಿಸಿ",
   "Not in travel total · long-press to add": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಇಲ್ಲ · ಸೇರಿಸಲು ದೀರ್ಘವಾಗಿ ಒತ್ತಿ",
-  "Not in travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಇಲ್ಲ"
+  "Not in travel total": "ಪ್ರಯಾಣದ ಒಟ್ಟು ಮೊತ್ತದಲ್ಲಿ ಇಲ್ಲ",
+  "Budget expense added to {month}.": "{month} ಬಜೆಟ್‌ಗೆ ಖರ್ಚು ಸೇರಿಸಲಾಗಿದೆ.",
+  "Counts in the {month} budget.": "{month} ಬಜೆಟ್‌ನಲ್ಲಿ ಎಣಿಸಲಾಗುತ್ತದೆ.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "ಎಲ್ಲರಿಗೂ ಒಂದೇ ಲಿಂಕ್: ನೀವು ಕಳುಹಿಸುವ ಯಾರಾದರೂ ಸೇರಬಹುದು, ನೀವು ರೀಸೆಟ್ ಮಾಡುವವರೆಗೆ.",
+  "Log out?": "ಲಾಗ್ ಔಟ್ ಮಾಡಬೇಕೆ?",
+  "You will need to sign in again to see your expenses.": "ನಿಮ್ಮ ಖರ್ಚುಗಳನ್ನು ನೋಡಲು ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಬೇಕು.",
+  "Log out": "ಲಾಗ್ ಔಟ್",
+  "Light": "ಲೈಟ್",
+  "Dark": "ಡಾರ್ಕ್",
+  "Total": "ಒಟ್ಟು",
+  "That doesn't look like an invite link.": "ಇದು ಆಹ್ವಾನ ಲಿಂಕ್‌ನಂತೆ ಕಾಣುತ್ತಿಲ್ಲ.",
+  "Paste a group invite link": "ಗುಂಪು ಆಹ್ವಾನ ಲಿಂಕ್ ಅಂಟಿಸಿ",
+  "Verify your email first. You'll come back here to join.": "ಮೊದಲು ನಿಮ್ಮ ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ. ಸೇರಲು ಇಲ್ಲಿಗೇ ಮರಳಿ ಬರುತ್ತೀರಿ.",
+  "Verify email": "ಇಮೇಲ್ ಪರಿಶೀಲಿಸಿ"
 }

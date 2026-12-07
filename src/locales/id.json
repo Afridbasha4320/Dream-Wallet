@@ -1125,5 +1125,18 @@
   "Added to the travel total": "Ditambahkan ke total perjalanan",
   "Count in travel total": "Hitung dalam total perjalanan",
   "Not in travel total · long-press to add": "Tidak termasuk total perjalanan · tekan lama untuk menambah",
-  "Not in travel total": "Tidak termasuk total perjalanan"
+  "Not in travel total": "Tidak termasuk total perjalanan",
+  "Budget expense added to {month}.": "Pengeluaran ditambahkan ke anggaran {month}.",
+  "Counts in the {month} budget.": "Dihitung dalam anggaran {month}.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "Satu tautan untuk semua: siapa pun yang Anda kirimi bisa bergabung, sampai Anda meresetnya.",
+  "Log out?": "Keluar?",
+  "You will need to sign in again to see your expenses.": "Anda perlu masuk lagi untuk melihat pengeluaran Anda.",
+  "Log out": "Keluar",
+  "Light": "Terang",
+  "Dark": "Gelap",
+  "Total": "Total",
+  "That doesn't look like an invite link.": "Itu tidak tampak seperti tautan undangan.",
+  "Paste a group invite link": "Tempel tautan undangan grup",
+  "Verify your email first. You'll come back here to join.": "Verifikasi email Anda dulu. Anda akan kembali ke sini untuk bergabung.",
+  "Verify email": "Verifikasi email"
 }

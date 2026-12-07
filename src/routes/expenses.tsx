@@ -195,9 +195,11 @@ function ExpensesRoute() {
     }
 
     // Sorting
+    // Same day: the one added last comes first (like the budget page history).
+    const added = (e: Expense) => e.createdAt?.seconds ?? 0;
     result.sort((a, b) => {
-      if (sortOrder === "newest") return b.date.localeCompare(a.date);
-      if (sortOrder === "oldest") return a.date.localeCompare(b.date);
+      if (sortOrder === "newest") return b.date.localeCompare(a.date) || added(b) - added(a);
+      if (sortOrder === "oldest") return a.date.localeCompare(b.date) || added(a) - added(b);
       if (sortOrder === "highest") return b.amount - a.amount;
       if (sortOrder === "lowest") return a.amount - b.amount;
       return 0;

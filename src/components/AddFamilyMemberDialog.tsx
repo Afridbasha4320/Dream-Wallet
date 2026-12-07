@@ -194,7 +194,8 @@ function InviteLinkPanel({ familyId, familyName, uid, isOwner }: { familyId: str
           <p className="truncate text-[12.5px] text-muted-foreground">{isLoading ? t("Making your link…") : isError ? t("Could not make the link") : url.replace(/^https?:\/\//, "")}</p>
         </div>
       </div>
-      <div className="mt-3.5 grid grid-cols-2 gap-2">
+      <p className="mt-2.5 text-[12.5px] leading-snug text-muted-foreground">{t("One link for everyone: anyone you send it to can join, until you reset it.")}</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <a
           href={code ? `https://wa.me/?text=${encodeURIComponent(message)}` : undefined}
           target="_blank"

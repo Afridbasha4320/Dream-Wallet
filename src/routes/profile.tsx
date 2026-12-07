@@ -26,6 +26,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { useState, useRef } from "react";
+import { LogoutConfirm } from "@/components/LogoutConfirm";
 import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
@@ -53,12 +54,7 @@ function ProfileRoute() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const handleLogout = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await logout();
-    navigate({ to: "/login", replace: true });
-  };
+  const [showLogout, setShowLogout] = useState(false);
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState("");
@@ -361,10 +357,12 @@ function ProfileRoute() {
           })}
         </section>
 
+        <LogoutConfirm open={showLogout} onOpenChange={setShowLogout} />
+
         {/* Logout */}
         <section className="group-list">
           <div
-            onClick={handleLogout}
+            onClick={() => setShowLogout(true)}
             className="group flex min-h-[56px] cursor-pointer items-center justify-between px-4 py-2.5 transition-[background-color] duration-150 hover:bg-muted/70 active:bg-secondary/80"
           >
             <div className="flex min-w-0 items-center gap-3.5">

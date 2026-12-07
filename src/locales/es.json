@@ -1125,5 +1125,18 @@
   "Added to the travel total": "Añadido al total de viaje",
   "Count in travel total": "Contar en el total de viaje",
   "Not in travel total · long-press to add": "Fuera del total de viaje · mantén pulsado para añadir",
-  "Not in travel total": "Fuera del total de viaje"
+  "Not in travel total": "Fuera del total de viaje",
+  "Budget expense added to {month}.": "Gasto añadido al presupuesto de {month}.",
+  "Counts in the {month} budget.": "Cuenta en el presupuesto de {month}.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "Un enlace para todos: cualquiera a quien se lo envíes puede unirse, hasta que lo restablezcas.",
+  "Log out?": "¿Cerrar sesión?",
+  "You will need to sign in again to see your expenses.": "Tendrás que iniciar sesión de nuevo para ver tus gastos.",
+  "Log out": "Cerrar sesión",
+  "Light": "Claro",
+  "Dark": "Oscuro",
+  "Total": "Total",
+  "That doesn't look like an invite link.": "Eso no parece un enlace de invitación.",
+  "Paste a group invite link": "Pega un enlace de invitación al grupo",
+  "Verify your email first. You'll come back here to join.": "Primero verifica tu correo. Volverás aquí para unirte.",
+  "Verify email": "Verificar correo"
 }

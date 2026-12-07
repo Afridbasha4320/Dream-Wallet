@@ -233,15 +233,21 @@ export function dailyTotals(expenses: Expense[], monthKey: string) {
 
 export function budgetStatus(spent: number, budget: number) {
   if (!budget || budget <= 0) {
-    return { percent: 0, remaining: 0, over: 0, state: "unset" as const };
+    return { percent: 0, remaining: 0, over: 0, state: "unset" as const, tone: "green" as const };
   }
   const percent = (spent / budget) * 100;
   const remaining = Math.max(budget - spent, 0);
   const over = Math.max(spent - budget, 0);
   const state =
     over > 0 ? ("exceeded" as const) : percent >= 80 ? ("near" as const) : ("normal" as const);
-  return { percent, remaining, over, state };
+  // Colour of rings and bars: red from BUDGET_RED_AT % (founder, 2026-12-07), amber from 80 %.
+  const tone =
+    over > 0 || percent >= BUDGET_RED_AT ? ("red" as const) : percent >= 80 ? ("amber" as const) : ("green" as const);
+  return { percent, remaining, over, state, tone };
 }
+
+/** Budget rings and bars turn red from this share of the budget. */
+export const BUDGET_RED_AT = 85;
 
 export function incomeStatus(spent: number, income: number) {
   const percent = income > 0 ? (spent / income) * 100 : 0;

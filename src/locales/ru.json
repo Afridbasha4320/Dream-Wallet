@@ -1125,5 +1125,18 @@
   "Added to the travel total": "Добавлено в итог поездок",
   "Count in travel total": "Учесть в итоге поездок",
   "Not in travel total · long-press to add": "Не в итоге поездок · удерживайте, чтобы добавить",
-  "Not in travel total": "Не в итоге поездок"
+  "Not in travel total": "Не в итоге поездок",
+  "Budget expense added to {month}.": "Расход добавлен в бюджет за {month}.",
+  "Counts in the {month} budget.": "Учитывается в бюджете за {month}.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "Одна ссылка для всех: любой, кому вы её отправите, может присоединиться, пока вы её не сбросите.",
+  "Log out?": "Выйти?",
+  "You will need to sign in again to see your expenses.": "Чтобы увидеть свои расходы, нужно будет войти снова.",
+  "Log out": "Выйти",
+  "Light": "Светлая",
+  "Dark": "Тёмная",
+  "Total": "Итого",
+  "That doesn't look like an invite link.": "Это не похоже на ссылку-приглашение.",
+  "Paste a group invite link": "Вставьте ссылку-приглашение в группу",
+  "Verify your email first. You'll come back here to join.": "Сначала подтвердите почту. Затем вы вернётесь сюда, чтобы присоединиться.",
+  "Verify email": "Подтвердить почту"
 }

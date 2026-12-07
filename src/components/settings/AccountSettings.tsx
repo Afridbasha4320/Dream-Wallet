@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { t } from "@/lib/i18n";
+import { LogoutConfirm } from "@/components/LogoutConfirm";
 
 export function AccountSettings() {
   const { user, profile, logout } = useAuth();
@@ -20,12 +21,7 @@ export function AccountSettings() {
   const provider = profile?.provider || "email";
   const isGoogle = provider === "google.com" || provider === "google";
 
-  const handleLogout = async () => {
-    await queryClient.cancelQueries();
-    queryClient.clear();
-    await logout();
-    navigate({ to: "/login", replace: true });
-  };
+  const [showLogout, setShowLogout] = useState(false);
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -77,7 +73,7 @@ export function AccountSettings() {
             iconBg="bg-transparent !text-red-500"
             title={t("Sign Out")}
             titleClass="text-red-500"
-            onClick={handleLogout}
+            onClick={() => setShowLogout(true)}
           />
           <SettingsRow
             icon={Trash2}
@@ -87,6 +83,8 @@ export function AccountSettings() {
           />
         </SettingsGroup>
       </div>
+
+      <LogoutConfirm open={showLogout} onOpenChange={setShowLogout} />
 
       <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
         <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">

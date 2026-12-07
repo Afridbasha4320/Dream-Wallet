@@ -52,6 +52,7 @@ function FamilyBudgetRoute() {
   const navigate = useNavigate();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [linkText, setLinkText] = useState("");
   const { invites: openInvites } = Route.useSearch();
   const [invitesOpen, setInvitesOpen] = useState(Boolean(openInvites));
   useEffect(() => {
@@ -222,6 +223,31 @@ function FamilyBudgetRoute() {
             <SheetDescription className="mt-0.5 text-[14px]">
               {invitations.length ? t("Accept to join the family and see its budget and chat.") : t("No invitations right now. When someone invites you, it shows here and in Notifications.")}
             </SheetDescription>
+            {/* Got a group link? Paste it here (an installed iPhone app can't open links by itself). */}
+            <form
+              className="mt-4 flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const m = linkText.trim().match(/(?:\/join\/)?([A-Za-z0-9]{12,40})\/?$/);
+                if (!m) {
+                  toast.error(t("That doesn't look like an invite link."));
+                  return;
+                }
+                setInvitesOpen(false);
+                navigate({ to: "/join/$code", params: { code: m[1] } });
+              }}
+            >
+              <input
+                value={linkText}
+                onChange={(e) => setLinkText(e.target.value)}
+                placeholder={t("Paste a group invite link")}
+                aria-label={t("Paste a group invite link")}
+                className="h-11 min-w-0 flex-1 rounded-full bg-secondary/70 px-4 text-[16px] outline-none ring-primary/30 focus:ring-4 dark:bg-white/[0.06]"
+              />
+              <Button type="submit" disabled={!linkText.trim()} className="btn-pill btn-primary h-11 shrink-0 rounded-full px-5 text-[14.5px] font-semibold shadow-none hover:shadow-none">
+                {t("Open")}
+              </Button>
+            </form>
             <ul className="mt-4 flex flex-col gap-2.5">
               {invitations.map((inv) => (
                 <li key={inv.id} className="rounded-[20px] bg-secondary/60 p-4 dark:bg-white/[0.05]">

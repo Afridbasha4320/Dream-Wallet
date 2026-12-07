@@ -172,7 +172,7 @@ function FamilyDetailsRoute() {
   const travelPending = weeks.reduce((sum, w) => sum + w.unpaidTotal, 0);
   
   const statusColor = status.state === "exceeded" ? "text-destructive" : "text-emerald-600";
-  const statusBg = status.state === "exceeded" ? "bg-destructive" : status.state === "near" ? "bg-amber-500" : "bg-emerald-500";
+  const statusBg = status.tone === "red" ? "bg-destructive" : status.tone === "amber" ? "bg-amber-500" : "bg-emerald-500";
 
   const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#ec4899", "#8b5cf6", "#14b8a6", "#ef4444"];
   const pieData = activeMembers.map((member, i) => {
@@ -185,6 +185,14 @@ function FamilyDetailsRoute() {
       color: COLORS[i % COLORS.length]
     };
   }).filter(d => d.value > 0);
+  // Group info: every active member's share of this month's spending (zero included), biggest first.
+  const contributions = activeMembers
+    .map((member, i) => ({
+      userId: member.userId,
+      color: COLORS[i % COLORS.length],
+      amount: monthExpenses.filter(e => e.addedBy === member.userId).reduce((sum, e) => sum + Number(e.amount), 0),
+    }))
+    .sort((a, b) => b.amount - a.amount);
 
   // Build last 6 months for dropdown
   const monthsList = [];
@@ -441,7 +449,7 @@ function FamilyDetailsRoute() {
                 </div>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/[0.07] dark:bg-white/10">
                   <div
-                    className={`h-full rounded-full ${status.state === 'exceeded' ? 'bg-destructive' : status.state === 'near' ? 'bg-chart-3' : 'bg-[#0a8a5f]'} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+                    className={`h-full rounded-full ${status.tone === 'red' ? 'bg-destructive' : status.tone === 'amber' ? 'bg-chart-3' : 'bg-[#0a8a5f]'} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
                     style={{ width: `${Math.min(status.percent, 100)}%` }}
                   />
                 </div>
@@ -480,18 +488,28 @@ function FamilyDetailsRoute() {
                         <Users className="size-5 text-muted-foreground/60" />
                       </div>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-                      {pieData.map((entry, index) => (
-                        <div key={index} className="flex items-center gap-1.5 rounded-full bg-secondary/70 px-2.5 py-1 text-[12px] text-foreground/80 dark:bg-white/5">
-                          <div className="size-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                          {entry.name} ({(entry.value / totalFamilySpent * 100).toFixed(0)}%)
-                        </div>
-                      ))}
-                    </div>
                   </>
                 ) : (
                   <p className="mt-4 text-center text-[12.5px] text-muted-foreground">{t("No contributions yet in {month}.", { month: selectedMonthLabel })}</p>
                 )}
+
+                {/* Who spent how much: name + amount for every member, then the total (seen by everyone) */}
+                <ul className="mt-4 divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                  {contributions.map((c) => (
+                    <li key={c.userId} className="flex items-center gap-3 py-2.5">
+                      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.amount > 0 ? c.color : "var(--color-muted-foreground)" }} />
+                      <span className="min-w-0 flex-1 truncate text-[14.5px]">{c.userId === user?.uid ? t("You") : memberName(c.userId)}</span>
+                      {totalFamilySpent > 0 && (
+                        <span className="num shrink-0 text-[12.5px] text-muted-foreground">{Math.round((c.amount / totalFamilySpent) * 100)}%</span>
+                      )}
+                      <span className="num w-[92px] shrink-0 whitespace-nowrap text-right text-[14.5px] font-semibold">{formatINR(c.amount)}</span>
+                    </li>
+                  ))}
+                  <li className="flex items-center gap-3 pt-3">
+                    <span className="min-w-0 flex-1 text-[14.5px] font-semibold">{t("Total")}</span>
+                    <span className="num shrink-0 whitespace-nowrap text-right text-[15.5px] font-bold">{formatINR(totalFamilySpent)}</span>
+                  </li>
+                </ul>
               </div>
 
               {isOwner && <DeleteFamilyButton familyId={familyId} familyName={family.familyName} />}

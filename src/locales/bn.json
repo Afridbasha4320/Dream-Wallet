@@ -1125,5 +1125,18 @@
   "Added to the travel total": "ভ্রমণের মোটে যোগ হয়েছে",
   "Count in travel total": "ভ্রমণের মোটে গণনা করুন",
   "Not in travel total · long-press to add": "ভ্রমণের মোটে নেই · যোগ করতে চেপে ধরুন",
-  "Not in travel total": "ভ্রমণের মোটে নেই"
+  "Not in travel total": "ভ্রমণের মোটে নেই",
+  "Budget expense added to {month}.": "{month} বাজেটে খরচ যোগ করা হয়েছে।",
+  "Counts in the {month} budget.": "{month} বাজেটে গণনা হবে।",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "সবার জন্য একটি লিংক: আপনি যাকে পাঠাবেন সে যোগ দিতে পারবে, যতক্ষণ না আপনি রিসেট করেন।",
+  "Log out?": "লগ আউট করবেন?",
+  "You will need to sign in again to see your expenses.": "আপনার খরচ দেখতে আবার সাইন ইন করতে হবে।",
+  "Log out": "লগ আউট",
+  "Light": "লাইট",
+  "Dark": "ডার্ক",
+  "Total": "মোট",
+  "That doesn't look like an invite link.": "এটি আমন্ত্রণ লিংকের মতো দেখাচ্ছে না।",
+  "Paste a group invite link": "গ্রুপ আমন্ত্রণ লিংক পেস্ট করুন",
+  "Verify your email first. You'll come back here to join.": "আগে আপনার ইমেল যাচাই করুন। যোগ দিতে এখানেই ফিরে আসবেন।",
+  "Verify email": "ইমেল যাচাই করুন"
 }

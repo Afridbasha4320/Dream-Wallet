@@ -1125,5 +1125,18 @@
   "Added to the travel total": "已加入出行合计",
   "Count in travel total": "计入出行合计",
   "Not in travel total · long-press to add": "未计入出行合计 · 长按即可加入",
-  "Not in travel total": "未计入出行合计"
+  "Not in travel total": "未计入出行合计",
+  "Budget expense added to {month}.": "已将支出添加到{month}的预算。",
+  "Counts in the {month} budget.": "计入{month}的预算。",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "所有人共用一个链接：你发给谁，谁就能加入，直到你重置它。",
+  "Log out?": "要退出登录吗？",
+  "You will need to sign in again to see your expenses.": "你需要重新登录才能查看支出。",
+  "Log out": "退出登录",
+  "Light": "浅色",
+  "Dark": "深色",
+  "Total": "合计",
+  "That doesn't look like an invite link.": "这看起来不像邀请链接。",
+  "Paste a group invite link": "粘贴群组邀请链接",
+  "Verify your email first. You'll come back here to join.": "请先验证你的邮箱。验证后会回到这里加入。",
+  "Verify email": "验证邮箱"
 }

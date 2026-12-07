@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-06 15:20 IST (toasts fixed, travel count-in, UPI Pay + proof)
+Last updated: 2026-12-07 16:05 IST (Chat A done: items 1, 2, 3, 8, 9, 10, 12)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore (project `expensemanager-36736`, in another Google account, not in this laptop's Chrome), Cloudinary, Vercel (`main` = Production https://dream-pocket.vercel.app, auto-deploys), Capacitor android/ios (bundles `dist`, so native builds run old code).
@@ -17,10 +17,12 @@ Last updated: 2026-12-06 15:20 IST (toasts fixed, travel count-in, UPI Pay + pro
 - Also live (1a7758e): the sonner `<Toaster />` was NEVER mounted (since the template), so every toast was silent; now mounted in `__root.tsx` (top-center, themed). Travel weeks still count only `travel: true` expenses (auto-including unmarked ones pulled household spends into the payment, rejected); an unmarked expense from the enable week on shows "Not in travel total" and its author long-presses → Count in travel total (`markFamilyExpenseTravel`). Bubbles show only the expense date (no "added <date>"). E2E 27/27 incl. owner UPI save through the phone UI.
   - TODO for the founder's real group: owner must type the UPI ID (e.g. 9121055512@ybl) once in Group info → Travel Tracker, else payer sees "No UPI ID yet".
 
+- **Chat A (2026-12-07):** group link was never single-use (live: links active, family code current; emulator: 3 people join one link). Real dead ends fixed: iPhone install-first loop (installed web app can't open links, own storage) → join page no longer gates iOS behind install; unverified sign-ins keep the saved code until verified (join page + AppShell); "Paste a group invite link" box in Family → Invitations; link panel says one link for everyone. Expenses newest first = date then createdAt. Budget expense any date (the real path is `/add-expense?isBudget`; `AddBudgetExpenseDialog` is unused): hint "Counts in the {month} budget", save opens `/budget?month=`. Group info lists every member's amount + % + Total. Logout confirm (`LogoutConfirm.tsx`, Settings + Profile). Appearance Light/Dark cards are buttons. Rings/bars red from 85% (`budgetStatus().tone`, `BUDGET_RED_AT`). No rules change. Tests: `.qa/e2e-family.mts` 27/27, `.qa/e2e-link-multi.mts` 9/9.
+
 quired`). Own money data needs only sign-in.
 
 ## Next steps
-0. **Founder's 12-item list (2026-12-07) → `docs/BACKLOG-2026-12-07.md`, split into Chats A–D. Do those first.**
+0. **Founder's list (2026-12-07) → `docs/BACKLOG-2026-12-07.md`: Chat A done; next Chats B, C, D, E (E = voice expense entry, `docs/specs/2026-12-07-voice-expense-entry.md`). Item 13 still unknown.**
 1. `joinWrites` (data.ts) still has the rules-v1 fallback (two writes on permission-denied). Safe to delete after a few days (v2 refuses it anyway).
 2. Leftover test data: two deleted QA families left orphan sub-docs (members/expenses) that nobody can read; old QA invitations. Harmless; delete in Firebase console Data tab if wanted.
 3. Android app splash (static logo) is Android's own PWA/Capacitor splash, not app code; native builds bundle old `dist` (rebuild + reinstall to get today's changes).

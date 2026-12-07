@@ -1125,5 +1125,18 @@
   "Added to the travel total": "प्रवास एकूणमध्ये जोडले",
   "Count in travel total": "प्रवास एकूणमध्ये मोजा",
   "Not in travel total · long-press to add": "प्रवास एकूणमध्ये नाही · जोडण्यासाठी दाबून धरा",
-  "Not in travel total": "प्रवास एकूणमध्ये नाही"
+  "Not in travel total": "प्रवास एकूणमध्ये नाही",
+  "Budget expense added to {month}.": "{month} बजेटमध्ये खर्च जोडला.",
+  "Counts in the {month} budget.": "{month} बजेटमध्ये मोजला जाईल.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "सर्वांसाठी एकच लिंक: तुम्ही ज्याला पाठवाल तो सामील होऊ शकतो, तुम्ही रीसेट करेपर्यंत.",
+  "Log out?": "लॉग आउट करायचे?",
+  "You will need to sign in again to see your expenses.": "तुमचे खर्च पाहण्यासाठी पुन्हा साइन इन करावे लागेल.",
+  "Log out": "लॉग आउट",
+  "Light": "लाइट",
+  "Dark": "डार्क",
+  "Total": "एकूण",
+  "That doesn't look like an invite link.": "ही आमंत्रण लिंक वाटत नाही.",
+  "Paste a group invite link": "ग्रुप आमंत्रण लिंक पेस्ट करा",
+  "Verify your email first. You'll come back here to join.": "आधी तुमचा ईमेल सत्यापित करा. सामील होण्यासाठी तुम्ही इथेच परत याल.",
+  "Verify email": "ईमेल सत्यापित करा"
 }

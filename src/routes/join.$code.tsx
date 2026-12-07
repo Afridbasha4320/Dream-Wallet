@@ -29,7 +29,8 @@ function JoinRoute() {
   useEffect(() => {
     if (loading) return;
     try {
-      if (!user) localStorage.setItem(PENDING_JOIN_KEY, code);
+      // Kept until the person can really join (signed in AND email verified), then AppShell brings them back.
+      if (!user || isUserEmailVerificationRequired(user)) localStorage.setItem(PENDING_JOIN_KEY, code);
       else localStorage.removeItem(PENDING_JOIN_KEY);
     } catch {
       /* private mode */
@@ -50,8 +51,11 @@ function JoinRoute() {
   const already = !!user && !!family?.memberIds?.includes(user.uid);
 
   const signedIn = !!user && !isUserEmailVerificationRequired(user);
-  // Mobile visitors without the app see the install steps first (they can still continue here).
-  const showInstall = !install.isInstalled && !install.isDesktop && !skipInstall;
+  // Android visitors without the app see the install steps first (the installed app opens links).
+  // iPhone: an installed web app never opens links and has its own storage, so installing first was
+  // a dead end there: join here in Safari, the app shows the family after sign-in (founder, 2026-12-07).
+  const showInstall = !install.isInstalled && !install.isDesktop && !install.isIOS && !skipInstall;
+  const needsVerify = !!user && isUserEmailVerificationRequired(user);
 
   async function join() {
     if (!user) return;
@@ -120,6 +124,13 @@ function JoinRoute() {
                   onInstall={() => void install.promptInstall()}
                   onSkip={() => setSkipInstall(true)}
                 />
+              ) : needsVerify ? (
+                <div className="mt-6 flex flex-col gap-2.5">
+                  <p className="text-[14px] leading-relaxed text-muted-foreground">{t("Verify your email first. You'll come back here to join.")}</p>
+                  <Link to="/verify-email" className="btn-pill btn-primary flex h-12 items-center justify-center rounded-full text-[15.5px] font-semibold">
+                    {t("Verify email")}
+                  </Link>
+                </div>
               ) : !signedIn ? (
                 <div className="mt-6 flex flex-col gap-2.5">
                   <p className="text-[14px] leading-relaxed text-muted-foreground">{t("Create a free account or log in. You'll come back here to join.")}</p>

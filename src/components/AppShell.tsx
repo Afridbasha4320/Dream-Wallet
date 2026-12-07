@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { t, tk } from "@/lib/i18n";
 
 import { FullPageLoader } from "./Loader";
-import { useAuth, useRequireAuth } from "@/lib/auth";
+import { useAuth, useRequireAuth, isUserEmailVerificationRequired } from "@/lib/auth";
 
 import { setupForegroundMessageListener, refreshPushToken, kickNotificationSlot } from "@/lib/notifications";
 import { useUnreadCount } from "@/lib/notificationHistory";
@@ -93,7 +93,8 @@ export function AppShell({
 
       // Came from a family join link, then signed up / logged in: go back to that invite.
       try {
-        const joinCode = localStorage.getItem("dp-join-code");
+        // Only once the account can join (verified); before that the code waits.
+        const joinCode = isUserEmailVerificationRequired(user) ? null : localStorage.getItem("dp-join-code");
         if (joinCode) localStorage.removeItem("dp-join-code"); // one-shot
         if (joinCode && /^[A-Za-z0-9]{6,32}$/.test(joinCode)) {
           navigate({ to: "/join/$code", params: { code: joinCode } });

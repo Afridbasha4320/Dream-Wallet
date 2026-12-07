@@ -1125,5 +1125,18 @@
   "Added to the travel total": "ట్రావెల్ టోటల్‌లో జోడించారు",
   "Count in travel total": "ట్రావెల్ టోటల్‌లో లెక్కించండి",
   "Not in travel total · long-press to add": "ట్రావెల్ టోటల్‌లో లేదు · జోడించడానికి లాంగ్ ప్రెస్ చేయండి",
-  "Not in travel total": "ట్రావెల్ టోటల్‌లో లేదు"
+  "Not in travel total": "ట్రావెల్ టోటల్‌లో లేదు",
+  "Budget expense added to {month}.": "{month} బడ్జెట్‌కు ఖర్చు జోడించబడింది.",
+  "Counts in the {month} budget.": "{month} బడ్జెట్‌లో లెక్కించబడుతుంది.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "అందరికీ ఒకే లింక్: మీరు పంపిన ఎవరైనా చేరవచ్చు, మీరు రీసెట్ చేసే వరకు.",
+  "Log out?": "లాగ్ అవుట్ చేయాలా?",
+  "You will need to sign in again to see your expenses.": "మీ ఖర్చులు చూడటానికి మళ్లీ సైన్ ఇన్ చేయాలి.",
+  "Log out": "లాగ్ అవుట్",
+  "Light": "లైట్",
+  "Dark": "డార్క్",
+  "Total": "మొత్తం",
+  "That doesn't look like an invite link.": "ఇది ఆహ్వాన లింక్‌లా లేదు.",
+  "Paste a group invite link": "గ్రూప్ ఆహ్వాన లింక్ పేస్ట్ చేయండి",
+  "Verify your email first. You'll come back here to join.": "ముందు మీ ఈమెయిల్ ధృవీకరించండి. చేరడానికి మళ్లీ ఇక్కడికే వస్తారు.",
+  "Verify email": "ఈమెయిల్ ధృవీకరించండి"
 }

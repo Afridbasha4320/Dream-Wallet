@@ -68,6 +68,9 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/budget")({
+  // ?month=YYYY-MM opens that month (after adding a budget expense dated in another month).
+  validateSearch: (search: Record<string, unknown>): { month?: string } =>
+    typeof search.month === "string" && /^\d{4}-\d{2}$/.test(search.month) ? { month: search.month } : {},
   component: BudgetRoute,
 });
 
@@ -117,7 +120,8 @@ function BudgetRoute() {
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [selectedMonth, setSelectedMonth] = useState(currentMonthKey());
+  const search = Route.useSearch();
+  const [selectedMonth, setSelectedMonth] = useState(search.month ?? currentMonthKey());
 
   const joinDate = (profile as any)?.createdAt
     ? new Date((profile as any).createdAt.seconds * 1000)
@@ -411,7 +415,7 @@ function BudgetRoute() {
                   cy="60"
                   r="48"
                   fill="none"
-                  stroke={status.state === "exceeded" ? "var(--destructive)" : status.state === "near" ? "var(--chart-3)" : "url(#budgetGreenGradient)"}
+                  stroke={status.tone === "red" ? "var(--destructive)" : status.tone === "amber" ? "var(--chart-3)" : "url(#budgetGreenGradient)"}
                   strokeWidth="9"
                   strokeDasharray="301.6"
                   strokeDashoffset={strokeDashoffset}

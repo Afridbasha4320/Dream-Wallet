@@ -1125,5 +1125,18 @@
   "Added to the travel total": "旅行の合計に追加しました",
   "Count in travel total": "旅行の合計に含める",
   "Not in travel total · long-press to add": "旅行の合計に含まれていません · 長押しで追加",
-  "Not in travel total": "旅行の合計に含まれていません"
+  "Not in travel total": "旅行の合計に含まれていません",
+  "Budget expense added to {month}.": "{month}の予算に支出を追加しました。",
+  "Counts in the {month} budget.": "{month}の予算に計上されます。",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "全員共通のリンク：送った相手は誰でも参加できます（リセットするまで）。",
+  "Log out?": "ログアウトしますか？",
+  "You will need to sign in again to see your expenses.": "支出を見るには再度サインインが必要です。",
+  "Log out": "ログアウト",
+  "Light": "ライト",
+  "Dark": "ダーク",
+  "Total": "合計",
+  "That doesn't look like an invite link.": "招待リンクではないようです。",
+  "Paste a group invite link": "グループの招待リンクを貼り付け",
+  "Verify your email first. You'll come back here to join.": "まずメールを確認してください。確認後、ここに戻って参加できます。",
+  "Verify email": "メールを確認"
 }

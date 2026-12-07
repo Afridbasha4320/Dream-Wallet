@@ -114,7 +114,7 @@ function MemberProfileRoute() {
   const isMe = user?.uid === memberId;
   
   const statusColor = status.state === "exceeded" ? "text-destructive" : "text-emerald-600";
-  const statusBg = status.state === "exceeded" ? "bg-destructive" : status.state === "near" ? "bg-amber-500" : "bg-emerald-500";
+  const statusBg = status.tone === "red" ? "bg-destructive" : status.tone === "amber" ? "bg-amber-500" : "bg-emerald-500";
 
   // Build last 6 months for dropdown
   const monthsList = [];
@@ -204,7 +204,7 @@ function MemberProfileRoute() {
 
           <div className="mt-5 h-2 w-full overflow-hidden md:mt-10 md:h-2.5 rounded-full bg-foreground/[0.07] dark:bg-white/10">
             <div
-              className={`h-full rounded-full ${status.state === "exceeded" ? "bg-destructive" : status.state === "near" ? "bg-chart-3" : "bg-primary"} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
+              className={`h-full rounded-full ${status.tone === "red" ? "bg-destructive" : status.tone === "amber" ? "bg-chart-3" : "bg-primary"} transition-[width] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)]`}
               style={{ width: `${Math.min(status.percent, 100)}%` }}
             />
           </div>

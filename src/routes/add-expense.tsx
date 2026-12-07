@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/auth";
 import { createExpense } from "@/lib/data";
 import { playMoneyAnimation } from "@/components/MoneyAnimation";
-import { todayISO, currentMonthKey } from "@/lib/expense-utils";
+import { todayISO, currentMonthKey, monthLabel } from "@/lib/expense-utils";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { ExpenseForm, type ExpenseFormValues } from "@/components/ExpenseForm";
 import { t, tk } from "@/lib/i18n";
@@ -96,9 +96,20 @@ function AddExpenseRoute() {
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       const isProfit = isBudgetMode && values.entryType === "profit";
       playMoneyAnimation({ type: isProfit ? "income" : "expense", amount: Number(values.amount) || 0 });
-      toast.success(isProfit ? t("Profit added to your budget!") : isBudgetMode ? t("Budget expense added successfully!") : t("Expense added successfully!"));
+      // Any date is allowed; the entry counts in its own month, so the budget page opens on that month.
+      const savedMonth = values.date.slice(0, 7);
+      const otherMonth = isBudgetMode && savedMonth !== (targetMonth ?? currentMonthKey());
+      toast.success(
+        isProfit
+          ? t("Profit added to your budget!")
+          : otherMonth
+            ? t("Budget expense added to {month}.", { month: monthLabel(savedMonth) })
+            : isBudgetMode
+              ? t("Budget expense added successfully!")
+              : t("Expense added successfully!"),
+      );
       if (isBudgetMode) {
-        navigate({ to: "/budget" });
+        navigate({ to: "/budget", search: { month: savedMonth } });
       } else {
         navigate({ to: "/" });
       }
@@ -110,7 +121,7 @@ function AddExpenseRoute() {
 
   function handleBack() {
     if (isBudgetMode) {
-      navigate({ to: "/budget" });
+      navigate({ to: "/budget", search: {} });
     } else if (window.history.length > 1) {
       window.history.back();
     } else {

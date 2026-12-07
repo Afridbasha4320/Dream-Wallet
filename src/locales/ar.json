@@ -1125,5 +1125,18 @@
   "Added to the travel total": "أُضيف إلى إجمالي السفر",
   "Count in travel total": "احتسابه في إجمالي السفر",
   "Not in travel total · long-press to add": "غير محتسب في إجمالي السفر · اضغط مطولاً للإضافة",
-  "Not in travel total": "غير محتسب في إجمالي السفر"
+  "Not in travel total": "غير محتسب في إجمالي السفر",
+  "Budget expense added to {month}.": "تمت إضافة المصروف إلى ميزانية {month}.",
+  "Counts in the {month} budget.": "يُحتسب ضمن ميزانية {month}.",
+  "One link for everyone: anyone you send it to can join, until you reset it.": "رابط واحد للجميع: يمكن لأي شخص ترسله إليه الانضمام، حتى تعيد تعيينه.",
+  "Log out?": "تسجيل الخروج؟",
+  "You will need to sign in again to see your expenses.": "ستحتاج إلى تسجيل الدخول مرة أخرى لرؤية مصروفاتك.",
+  "Log out": "تسجيل الخروج",
+  "Light": "فاتح",
+  "Dark": "داكن",
+  "Total": "الإجمالي",
+  "That doesn't look like an invite link.": "لا يبدو هذا رابط دعوة.",
+  "Paste a group invite link": "الصق رابط دعوة المجموعة",
+  "Verify your email first. You'll come back here to join.": "تحقق من بريدك الإلكتروني أولاً. ستعود إلى هنا للانضمام.",
+  "Verify email": "تحقق من البريد الإلكتروني"
 }
