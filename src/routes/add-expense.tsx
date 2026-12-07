@@ -53,8 +53,8 @@ function AddExpenseRoute() {
     return todayISO();
   };
 
-  const createMutation = useMutation({
-    mutationFn: async ({ values, file }: { values: FormValues; file: File | null }) => {
+  /** One save path for manual and voice entries, so totals, budgets and history update the same way. */
+  async function saveExpense(values: FormValues, file: File | null) {
       if (!user) throw new Error(t("Not logged in"));
 
       let imageUrl: string | null = null;
@@ -90,7 +90,10 @@ function AddExpenseRoute() {
         paymentType: values.paymentType,
         paymentMethod: finalPaymentMethod,
       });
-    },
+  }
+
+  const createMutation = useMutation({
+    mutationFn: ({ values, file }: { values: FormValues; file: File | null }) => saveExpense(values, file),
     onSuccess: (_data, { values }) => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
@@ -118,6 +121,24 @@ function AddExpenseRoute() {
       toast.error(error.message || t("Failed to add expense"));
     },
   });
+
+  /** After voice entries were confirmed and saved (one or more). */
+  function afterVoiceSave(saved: FormValues[]) {
+    if (!saved.length) return;
+    queryClient.invalidateQueries({ queryKey: ["expenses"] });
+    queryClient.invalidateQueries({ queryKey: ["budgets"] });
+    const total = saved.reduce((sum, v) => sum + (v.entryType === "profit" ? 0 : Math.abs(Number(v.amount) || 0)), 0);
+    playMoneyAnimation({ type: total > 0 ? "expense" : "income", amount: total || Math.abs(Number(saved[0]!.amount) || 0) });
+    toast.success(
+      saved.length === 1
+        ? isBudgetMode
+          ? t("Budget expense added successfully!")
+          : t("Expense added successfully!")
+        : t("{n} expenses added", { n: saved.length }),
+    );
+    if (isBudgetMode) navigate({ to: "/budget", search: { month: saved[0]!.date.slice(0, 7) } });
+    else navigate({ to: "/" });
+  }
 
   function handleBack() {
     if (isBudgetMode) {
@@ -152,6 +173,7 @@ function AddExpenseRoute() {
       uploadProgress={uploadProgress}
       onBack={handleBack}
       onSubmit={(values, { file }) => createMutation.mutate({ values, file })}
+      voiceSave={{ one: (values) => saveExpense(values, null), done: afterVoiceSave }}
     />
   );
 }

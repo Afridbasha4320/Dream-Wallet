@@ -16,6 +16,7 @@ import {
   Loader2,
   Search,
   Trash2,
+  Mic,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -26,6 +27,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { fetchExpenses } from "@/lib/data";
 import { optimizedImage } from "@/lib/cloudinary";
+import { VoiceExpenseSheet } from "@/components/VoiceExpenseSheet";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -115,6 +117,7 @@ export function ExpenseForm({
   quickDates = false,
   noFutureDates = false,
   dateLabel = t("Date"),
+  voiceSave,
 }: {
   /** Whole title as one key, e.g. tk("Add <accent>Expense</accent>"), so each language can order the words. */
   titleKey: string;
@@ -134,6 +137,14 @@ export function ExpenseForm({
   /** Only today and earlier can be picked. */
   noFutureDates?: boolean;
   dateLabel?: string;
+  /**
+   * Voice entry on add screens: each confirmed expense is saved with `one` (the page's own save path),
+   * then `done` runs once with everything saved. Without it (edit screens) voice only fills this form.
+   */
+  voiceSave?: {
+    one: (values: ExpenseFormValues) => Promise<void>;
+    done: (saved: ExpenseFormValues[]) => void;
+  };
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -143,6 +154,8 @@ export function ExpenseForm({
   const [showCategoryDialog, setShowCategoryDialog] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
   const [showCustomInput, setShowCustomInput] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
+  const [voiceBase, setVoiceBase] = useState<ExpenseFormValues>(defaultValues);
 
   const form = useForm<ExpenseFormValues>({
     resolver: zodResolver(expenseFormSchema),
@@ -214,6 +227,21 @@ export function ExpenseForm({
     ...customCategoryTiles,
     ...(otherIdx < 0 ? [] : CATEGORIES.slice(otherIdx)),
   ];
+
+  function openVoice() {
+    setVoiceBase({ ...defaultValues, ...form.getValues() });
+    setVoiceOpen(true);
+  }
+
+  /** Voice details → this form (edit screens, or "Open in the full form"); the user still taps the form's own button. */
+  function fillFromVoice(v: ExpenseFormValues) {
+    const opts = { shouldDirty: true, shouldValidate: true } as const;
+    (["title", "amount", "category", "customCategory", "date", "paymentType", "upiApp", "description"] as const).forEach((k) =>
+      form.setValue(k, v[k] as never, opts),
+    );
+    if (defaultValues.isBudgetExpense && v.entryType) form.setValue("entryType", v.entryType, opts);
+    toast.success(t("Details filled in. Check them and tap {button}.", { button: submitLabel }));
+  }
 
   const filteredCategories = allCategories.filter(
     (c) =>
@@ -295,6 +323,17 @@ export function ExpenseForm({
             {subtitle}
           </p>
         )}
+        <button
+          type="button"
+          onClick={openVoice}
+          className="voice-cta group mt-4 inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-primary/10 pl-1.5 pr-4 text-[14.5px] font-medium text-primary transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97] md:mt-6"
+        >
+          <span className="relative grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+            <span className="voice-cta-ping" aria-hidden />
+            <Mic className="relative size-4" />
+          </span>
+          {voiceSave ? t("Speak your expense") : t("Speak the changes")}
+        </button>
       </div>
 
       {/* ========================================================================= */}
@@ -769,6 +808,18 @@ export function ExpenseForm({
           </div>
         </form>
       </div>
+
+      <VoiceExpenseSheet
+        open={voiceOpen}
+        onOpenChange={setVoiceOpen}
+        budget={!!defaultValues.isBudgetExpense}
+        noFutureDates={noFutureDates}
+        categories={allCategories.map((c) => c.name)}
+        base={voiceBase}
+        saveOne={voiceSave?.one}
+        onSavedAll={voiceSave?.done}
+        onFill={fillFromVoice}
+      />
 
       {/* ========================================================================= */}
       {/* CATEGORY PICKER POPUP DIALOG                                              */}

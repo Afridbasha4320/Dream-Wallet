@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -42,8 +42,8 @@ export function AddFamilyExpenseDialog({
   const [open, setOpen] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  const createMutation = useMutation({
-    mutationFn: async ({ values, file }: { values: ExpenseFormValues; file: File | null }) => {
+  /** One save path for manual and voice entries (same guard, same fields, same push). */
+  async function saveFamilyExpense(values: ExpenseFormValues, file: File | null) {
       if (!user) throw new Error(t("Not authenticated"));
       const blocked = travel?.guard(values.date);
       if (blocked) throw new Error(blocked);
@@ -81,7 +81,34 @@ export function AddFamilyExpenseDialog({
         // only set when on: Firestore rejects undefined fields
         ...(travel ? { travel: true } : {}),
       });
-    },
+  }
+
+  async function saveVoiceOne(values: ExpenseFormValues) {
+    const id = await saveFamilyExpense(values, null);
+    if (travel) void sendFamilyPush({ type: "travel-expense", familyId, expenseId: id });
+    lastVoice.current = { id, date: values.date, amount: Number(values.amount) || 0 };
+  }
+  const lastVoice = useRef<{ id: string; date: string; amount: number } | null>(null);
+
+  function afterVoiceSave(saved: ExpenseFormValues[]) {
+    if (!saved.length) return;
+    queryClient.invalidateQueries({ queryKey: ["familyExpenses", familyId] });
+    playMoneyAnimation({ type: "expense", amount: saved.reduce((s, v) => s + (Number(v.amount) || 0), 0) });
+    const d = saved[0]!.date;
+    toast.success(
+      saved.length > 1
+        ? t("{n} expenses added", { n: saved.length })
+        : d === todayISO()
+          ? t("Family expense added for today")
+          : t("Family expense added for {date}", { date: formatDate(new Date(`${d}T00:00:00`), { day: "2-digit", month: "short", year: "numeric" }) }),
+    );
+    if (lastVoice.current) onAdded?.(lastVoice.current);
+    lastVoice.current = null;
+    setOpen(false);
+  }
+
+  const createMutation = useMutation({
+    mutationFn: ({ values, file }: { values: ExpenseFormValues; file: File | null }) => saveFamilyExpense(values, file),
     onSuccess: (id, { values }) => {
       queryClient.invalidateQueries({ queryKey: ["familyExpenses", familyId] });
       playMoneyAnimation({ type: "expense", amount: Number(values.amount) || 0 });
@@ -138,6 +165,7 @@ export function AddFamilyExpenseDialog({
             uploadProgress={uploadProgress}
             onBack={() => setOpen(false)}
             onSubmit={(values, { file }) => createMutation.mutate({ values, file })}
+            voiceSave={{ one: saveVoiceOne, done: afterVoiceSave }}
           />
         )}
       </DialogContent>

@@ -34,3 +34,24 @@ The founder's paste was cut off in section 8 ("Language…"): ask for the rest a
 - Web Speech API (`SpeechRecognition`) is Chrome/Android + Safari only, needs a language code, and on Android it is
   online-only; a server STT (Gemini audio input) covers mixed speech and auto-detect better. Decide in brainstorming.
 - Mic permission: browser prompt from the tap; text via `t()` + all 19 locales (`npm run i18n`).
+
+## Built (Chat E, 2026-12-07)
+- **Engine:** the phone's own recorder (MediaRecorder: webm/opus on Chrome/Android/Edge, ogg on Firefox, mp4 on older
+  Safari) → `api/voice-expense.ts` → Gemini (audio in, `VOICE_AI_MODEL` or `DREAM_AI_MODEL`, default
+  gemini-3.1-flash-lite). One engine on every browser: auto-detects the language, handles mixed speech, keeps the
+  original script. No Web Speech API (it needs a fixed language, is missing in Firefox and Android WebView, and fights
+  the recorder for the mic). Live transcript = a `mode: "partial"` call every 2.5 s on the clip so far.
+- **Server cleaning** (`normalizeVoiceResult`, tests `scripts/test-voice.mts`): only known categories (user's own
+  included), payment types, UPI apps; real dates within ~13 months; amount/date unclear → null → the card asks.
+  No date said → the form's default date, shown as "Not said". Profit only on the budget page. Max 10 per clip.
+- **UI** (`src/components/VoiceExpenseSheet.tsx`, mic button in `ExpenseForm`): sheet starts listening on tap; level
+  orb + waveform + timer (60 s cap) + live transcript + language picker (Auto + 19 app languages + Odia, Assamese);
+  Stop / Cancel / Retry; review = "You said" + detected language + AI question + one editable card per expense;
+  "Speak to correct or add more" (sends the cards as PREVIOUS); Confirm & Save validates with the form's zod schema.
+  Errors: mic blocked / no mic / mic busy / offline / not configured / too short → message + Type instead (typed
+  text goes through the same AI step). App to background mid-recording → stops and processes what was said.
+- **Saving:** add screens pass `voiceSave` (`add-expense.tsx` `saveExpense`, `AddFamilyExpenseDialog`
+  `saveFamilyExpense` incl. travel guard + travel push); edit screens get fill-only ("Use these details").
+- Native: Android RECORD_AUDIO + MODIFY_AUDIO_SETTINGS, iOS NSMicrophoneUsageDescription (native builds still bundle old dist).
+- Section 8 of the founder's spec was still missing at build time; built with: smooth mic animation, live
+  transcription, clear recording status, language picker + detected language chip, reduced-motion support.

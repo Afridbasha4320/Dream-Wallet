@@ -1,0 +1,428 @@
+/**
+ * Voice expense entry: speech (or typed text) → expenses the user then confirms.
+ *
+ * Flow: verify the Firebase ID token → send the short recording to Gemini, which
+ * writes the words down as spoken (any language, mixed speech, original script)
+ * and pulls out name / amount / category / date / payment / notes → every value
+ * is checked here against the app's own lists (`normalizeVoiceResult`), missing or
+ * unclear amounts and dates come back empty so the app asks instead of guessing.
+ *
+ * Nothing is saved here and the audio is never stored: the app shows a confirm
+ * screen and saves through the same code as a manual entry.
+ *
+ * mode "partial": transcript only (the live text while the user is still talking).
+ * mode "final":   transcript + language + expenses (+ a question when something is unclear).
+ *
+ * Self-contained on purpose (no relative imports) so Vercel bundles it reliably.
+ * Env: GEMINI_API_KEY (server only), VOICE_AI_MODEL or DREAM_AI_MODEL (default gemini-3.1-flash-lite).
+ */
+
+const PROJECT_ID = "expensemanager-36736";
+const JWKS_URL =
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+
+type Json = Record<string, unknown>;
+
+export const PAYMENT_TYPES = ["UPI", "Cash", "Debit Card", "Credit Card", "Bank Transfer"] as const;
+export const UPI_APPS = ["PhonePe", "Google Pay", "Paytm", "CRED", "BHIM", "Amazon Pay", "FamPay", "MobiKwik"] as const;
+const AUDIO_TYPES: Record<string, string> = {
+  "audio/webm": "audio/webm",
+  "audio/ogg": "audio/ogg",
+  "audio/mp4": "audio/mp4",
+  "audio/x-m4a": "audio/mp4",
+  "audio/aac": "audio/aac",
+  "audio/mpeg": "audio/mp3",
+  "audio/mp3": "audio/mp3",
+  "audio/wav": "audio/wav",
+  "audio/x-wav": "audio/wav",
+};
+/** ~2.2 MB of audio: a full minute of compressed speech is far below this. */
+const MAX_AUDIO_B64 = 3_000_000;
+const MAX_ITEMS = 10;
+
+export type VoiceExpense = {
+  title: string;
+  /** null = not said or unclear: the app asks for it. */
+  amount: number | null;
+  category: string;
+  customCategory: string;
+  /** null = said but unclear: the app asks for it. */
+  date: string | null;
+  /** false = no date was said, so the form's default date (usually today) is used. */
+  dateSaid: boolean;
+  paymentType: string | null;
+  upiApp: string | null;
+  notes: string;
+  kind: "expense" | "profit";
+};
+
+export type VoiceResult = {
+  transcript: string;
+  language: string;
+  languageName: string;
+  question: string;
+  expenses: VoiceExpense[];
+};
+
+export type VoiceContext = {
+  today: string;
+  defaultDate: string;
+  categories: string[];
+  budget: boolean;
+};
+
+/* ---------------------------------------------------------------- helpers */
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
+function b64urlToBytes(s: string) {
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4);
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+}
+
+let jwksCache: { at: number; keys: Json[] } | null = null;
+async function googleKeys(): Promise<Json[]> {
+  if (jwksCache && Date.now() - jwksCache.at < 60 * 60 * 1000) return jwksCache.keys;
+  const res = await fetch(JWKS_URL);
+  if (!res.ok) throw new Error("jwks");
+  const body = (await res.json()) as { keys: Json[] };
+  jwksCache = { at: Date.now(), keys: body.keys };
+  return body.keys;
+}
+
+/** Verifies a Firebase ID token (RS256, Google securetoken keys). Returns uid or null. */
+async function verifyIdToken(token: string): Promise<string | null> {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const header = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[0]!))) as Json;
+    const payload = JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1]!))) as Json;
+    if (header.alg !== "RS256") return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.aud !== PROJECT_ID) return null;
+    if (payload.iss !== `https://securetoken.google.com/${PROJECT_ID}`) return null;
+    if (typeof payload.exp !== "number" || payload.exp < now) return null;
+    if (typeof payload.iat !== "number" || payload.iat > now + 300) return null;
+    if (typeof payload.sub !== "string" || !payload.sub) return null;
+    const jwk = (await googleKeys()).find((k) => k.kid === header.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      jwk as JsonWebKey,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    const ok = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      key,
+      b64urlToBytes(parts[2]!),
+      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+    );
+    return ok ? payload.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+function realDate(s: unknown): string | null {
+  if (typeof s !== "string" || !ISO.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s ? s : null;
+}
+function str(v: unknown, max: number) {
+  return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+function weekday(iso: string) {
+  return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][
+    new Date(`${iso}T00:00:00Z`).getUTCDay()
+  ];
+}
+
+/* ----------------------------------------------------------- normalizing */
+
+/**
+ * Turns the model's raw JSON into values the app can trust: only known
+ * categories / payment types / UPI apps, real dates near today, positive
+ * amounts. Anything unclear becomes null so the confirm screen asks for it.
+ */
+export function normalizeVoiceResult(raw: unknown, ctx: VoiceContext): VoiceResult {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Json;
+  const catByLower = new Map(ctx.categories.map((c) => [c.toLowerCase(), c]));
+  const payByLower = new Map<string, string>(PAYMENT_TYPES.map((p) => [p.toLowerCase(), p]));
+  const upiByLower = new Map<string, string>(UPI_APPS.map((u) => [u.toLowerCase(), u]));
+  upiByLower.set("gpay", "Google Pay");
+  upiByLower.set("phone pe", "PhonePe");
+  upiByLower.set("amazonpay", "Amazon Pay");
+
+  const todayMs = Date.parse(`${ctx.today}T00:00:00Z`);
+  const nearToday = (iso: string) => Math.abs(Date.parse(`${iso}T00:00:00Z`) - todayMs) <= 400 * 86_400_000;
+
+  const list = Array.isArray(r.expenses) ? r.expenses : [];
+  const expenses: VoiceExpense[] = [];
+  for (const item of list.slice(0, MAX_ITEMS)) {
+    const e = (item && typeof item === "object" ? item : {}) as Json;
+
+    const n = typeof e.amount === "number" ? e.amount : Number(e.amount);
+    const amount =
+      e.amountClear !== false && Number.isFinite(n) && n > 0 && n <= 100_000_000 ? Math.round(n * 100) / 100 : null;
+
+    const said = str(e.date, 10);
+    const parsed = realDate(said);
+    let date: string | null;
+    let dateSaid = true;
+    if (!said) {
+      date = ctx.defaultDate;
+      dateSaid = false;
+    } else {
+      date = e.dateClear !== false && parsed && nearToday(parsed) ? parsed : null;
+    }
+
+    const rawCat = str(e.category, 30);
+    let category = catByLower.get(rawCat.toLowerCase()) ?? "";
+    let customCategory = "";
+    if (!category || category === "Other") {
+      const custom = str(e.customCategory, 30) || (category ? "" : rawCat);
+      const known = catByLower.get(custom.toLowerCase());
+      if (known && known !== "Other") category = known;
+      else {
+        category = "Other";
+        customCategory = custom.toLowerCase() === "other" ? "" : custom;
+      }
+    }
+
+    const upiApp = upiByLower.get(str(e.upiApp, 20).toLowerCase()) ?? null;
+    let paymentType = payByLower.get(str(e.paymentType, 20).toLowerCase()) ?? null;
+    if (str(e.paymentType, 20).toLowerCase() === "card") paymentType = "Debit Card";
+    if (upiApp && !paymentType) paymentType = "UPI";
+
+    let title = str(e.name ?? e.title, 60);
+    if (title.length < 2) title = customCategory || (category !== "Other" ? category : "");
+    if (!title && amount === null) continue; // nothing usable
+
+    expenses.push({
+      title,
+      amount,
+      category,
+      customCategory,
+      date,
+      dateSaid,
+      paymentType,
+      upiApp: paymentType === "UPI" ? upiApp : null,
+      notes: str(e.notes, 200),
+      kind: ctx.budget && e.kind === "profit" ? "profit" : "expense",
+    });
+  }
+
+  return {
+    transcript: typeof r.transcript === "string" ? r.transcript.trim().slice(0, 2000) : "",
+    language: str(r.language, 12),
+    languageName: str(r.languageName, 40),
+    question: str(r.question, 300),
+    expenses,
+  };
+}
+
+/* ---------------------------------------------------------------- Gemini */
+
+const FINAL_SYSTEM = `You are the voice-entry helper of Dream Pocket, an expense app used in India (amounts in rupees, ₹).
+You get one short recording (or typed text) in which the user describes money they spent (on the budget page they may also describe money they got back, a "profit"). People speak any language, any accent, and often mix languages (Telugu + English, Hindi + English, Tamil + English, ...). There are no fixed commands.
+
+Reply with JSON only, following the schema:
+- transcript: exactly what was said, word for word, in the script people normally write that language in (Telugu in Telugu script, Hindi in Devanagari, Tamil in Tamil script, English in Latin letters; in mixed speech keep each word in the script of its own language). Never translate, never correct grammar, never add words. For typed text, copy the text. If nothing intelligible was said, "".
+- language: BCP-47 code of the main language spoken ("te", "hi", "ta", "kn", "ml", "bn", "mr", "en", ...). languageName: its English name; for mixed speech name both, e.g. "Telugu + English".
+- expenses: one entry for every separate expense mentioned ("100 on breakfast and 150 on bus travel" = two entries). When the user corrects themself ("150, no actually 180"), keep only the corrected value.
+  - name: a short label in the user's own words and language, 2 to 40 characters, not a sentence ("Breakfast", "బస్ టికెట్", "Office travel", "सब्ज़ी"). If only a category was said, use that word.
+  - amount: the rupee amount as a number. Understand number words in every language ("నూట యాభై" = 150, "डेढ़ सौ" = 150, "two fifty" = 250, "ek hazaar" = 1000, "1.5k" = 1500, "ఐదు వందలు" = 500). 0 when no amount was said.
+  - amountClear: false when the amount is missing, ambiguous or you are not sure; true otherwise. Never guess an amount.
+  - category: the best fit from CATEGORIES, spelled exactly as listed. If none fits, "Other" and a short English name in customCategory; otherwise customCategory "".
+  - date: YYYY-MM-DD, worked out from TODAY ("today", "yesterday", "day before yesterday", "last Monday", "on the 5th" = the most recent 5th that is not after TODAY unless a future month is said). "" when the user said no date at all. dateClear: false when a date was said but you cannot tell which day.
+  - paymentType: one of PAYMENT_TYPES, only when the user said how they paid (cash, UPI, card, net banking, or a UPI app name), else "". "card" alone = "Debit Card".
+  - upiApp: one of UPI_APPS when the user named the app (GPay = "Google Pay"), else "".
+  - notes: other useful details the user said that are not the name, amount, date or payment (short, their own words), else "".
+  - kind: "profit" only when BUDGET_MODE is true and the user says they received, got back or earned money; else "expense".
+- question: when something essential is missing or unclear (no amount, a date you cannot place, or the speech is not about money spent), one short question to the user in the language they spoke; else "".
+- Never invent an expense, amount, date or payment that was not said.
+- When PREVIOUS is given, the user is correcting or adding to those expenses: apply what they now say and return the full updated list (entries they did not mention stay exactly as they are). The transcript is only the new speech.`;
+
+const PARTIAL_SYSTEM = `Write down the speech in this recording word for word, in the script people normally write each language in (mixed speech keeps each word in its own language's script). Never translate, never add words. The recording may stop mid-word; write only what is clear. Reply with JSON: {"transcript": "..."}; "" when nothing is clear yet.`;
+
+const FINAL_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    transcript: { type: "STRING" },
+    language: { type: "STRING" },
+    languageName: { type: "STRING" },
+    question: { type: "STRING" },
+    expenses: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          name: { type: "STRING" },
+          amount: { type: "NUMBER" },
+          amountClear: { type: "BOOLEAN" },
+          category: { type: "STRING" },
+          customCategory: { type: "STRING" },
+          date: { type: "STRING" },
+          dateClear: { type: "BOOLEAN" },
+          paymentType: { type: "STRING" },
+          upiApp: { type: "STRING" },
+          notes: { type: "STRING" },
+          kind: { type: "STRING", enum: ["expense", "profit"] },
+        },
+        required: ["name", "amount", "amountClear", "category", "date", "dateClear", "kind"],
+      },
+    },
+  },
+  required: ["transcript", "language", "languageName", "question", "expenses"],
+};
+
+class GeminiError extends Error {
+  constructor(
+    message: string,
+    readonly status = 502,
+  ) {
+    super(message);
+  }
+}
+
+async function callGemini(system: string, parts: Json[], schema: Json, maxTokens: number, timeoutMs: number) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new GeminiError("not-configured", 503);
+  const model = process.env.VOICE_AI_MODEL || process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      signal: ctrl.signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          temperature: 0.1,
+          maxOutputTokens: maxTokens,
+          thinkingConfig: { thinkingBudget: 0 },
+          responseMimeType: "application/json",
+          responseSchema: schema,
+        },
+      }),
+    });
+    if (!res.ok) {
+      const detail = (await res.text().catch(() => "")).slice(0, 300);
+      console.error("voice-expense gemini", res.status, detail);
+      throw new GeminiError(res.status === 400 ? "bad-audio" : "ai-failed", res.status === 400 ? 422 : 502);
+    }
+    const body = (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+    };
+    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+    try {
+      return JSON.parse(text) as Json;
+    } catch {
+      throw new GeminiError("ai-failed");
+    }
+  } catch (err) {
+    if (err instanceof GeminiError) throw err;
+    throw new GeminiError((err as Error).name === "AbortError" ? "timeout" : "ai-failed", 504);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ---------------------------------------------------------------- handler */
+
+const ERRORS: Record<string, string> = {
+  "not-configured": "Voice entry is not switched on yet. Please type your expense.",
+  "bad-audio": "Could not read that recording. Please try again.",
+  timeout: "That took too long. Please try again.",
+  "ai-failed": "Could not understand that right now. Please try again.",
+};
+
+export async function POST(request: Request): Promise<Response> {
+  const auth = request.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  const uid = token ? await verifyIdToken(token) : null;
+  if (!uid) return json({ error: "Please sign in again." }, 401);
+
+  let body: Json;
+  try {
+    body = (await request.json()) as Json;
+  } catch {
+    return json({ error: "Bad request." }, 400);
+  }
+
+  const mode = body.mode === "partial" ? "partial" : "final";
+  const audio = (body.audio && typeof body.audio === "object" ? body.audio : null) as Json | null;
+  const audioData = typeof audio?.data === "string" ? audio.data : "";
+  const audioMime = AUDIO_TYPES[String(audio?.mime ?? "").split(";")[0]!.trim().toLowerCase()];
+  const text = str(body.text, 600);
+  if (audioData) {
+    if (!audioMime) return json({ error: "This recording format is not supported." }, 415);
+    if (audioData.length > MAX_AUDIO_B64) return json({ error: "The recording is too long. Keep it under a minute." }, 413);
+    if (!/^[A-Za-z0-9+/=]+$/.test(audioData.slice(0, 2000))) return json({ error: "Bad request." }, 400);
+  } else if (!text || mode === "partial") {
+    return json({ error: "Nothing to read." }, 400);
+  }
+
+  const audioPart = audioData ? [{ inlineData: { mimeType: audioMime, data: audioData } }] : [];
+  const hint = str(body.languageHint, 40);
+
+  try {
+    if (mode === "partial") {
+      const raw = await callGemini(
+        PARTIAL_SYSTEM + (hint ? ` The user said they speak ${hint} (other languages may be mixed in).` : ""),
+        audioPart,
+        { type: "OBJECT", properties: { transcript: { type: "STRING" } }, required: ["transcript"] },
+        400,
+        12_000,
+      );
+      return json({ transcript: typeof raw.transcript === "string" ? raw.transcript.trim().slice(0, 2000) : "" });
+    }
+
+    const today = realDate(body.today) ?? new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    const ctx: VoiceContext = {
+      today,
+      defaultDate: realDate(body.defaultDate) ?? today,
+      categories: [
+        ...new Set(
+          ["Food", "Groceries", "Travel", "Shopping", "Bills", "Healthcare", "Education", "Entertainment", "Home", "EMI", "Utilities", "Other"].concat(
+            (Array.isArray(body.categories) ? body.categories : []).map((c) => str(c, 30)).filter(Boolean).slice(0, 60),
+          ),
+        ),
+      ],
+      budget: body.budget === true,
+    };
+    const previous = Array.isArray(body.previous) ? JSON.stringify(body.previous.slice(0, MAX_ITEMS)).slice(0, 4000) : "";
+    const facts = [
+      `TODAY: ${today} (${weekday(today)})`,
+      `BUDGET_MODE: ${ctx.budget}`,
+      `CATEGORIES: ${JSON.stringify(ctx.categories)}`,
+      `PAYMENT_TYPES: ${JSON.stringify(PAYMENT_TYPES)}`,
+      `UPI_APPS: ${JSON.stringify(UPI_APPS)}`,
+      hint ? `LANGUAGE_HINT: the user picked ${hint}; other languages may be mixed in.` : "LANGUAGE_HINT: none, detect it.",
+      previous ? `PREVIOUS: ${previous}` : "",
+      text && !audioData ? `TYPED TEXT: ${text}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const raw = await callGemini(FINAL_SYSTEM, [...audioPart, { text: facts }], FINAL_SCHEMA, 2048, 25_000);
+    return json(normalizeVoiceResult(raw, ctx));
+  } catch (err) {
+    const e = err instanceof GeminiError ? err : new GeminiError("ai-failed");
+    return json({ error: ERRORS[e.message] ?? ERRORS["ai-failed"], code: e.message }, e.status);
+  }
+}
+
+export function GET(): Response {
+  return json({ ok: true, service: "voice-expense", configured: !!process.env.GEMINI_API_KEY });
+}
