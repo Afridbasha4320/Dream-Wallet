@@ -1,6 +1,6 @@
 # HANDOFF — Dream Pocket (expense-harmony)
 
-Last updated: 2026-12-07 20:05 IST (Chat C login redesign + change password pushed 103be42; Chat E voice live)
+Last updated: 2026-12-07 19:05 IST (Chat C login redesign + change password pushed 103be42; Chat E voice live)
 
 ## State
 - Stack: React + Vite + TanStack Router/Query, Firebase Auth + Firestore (project `expensemanager-36736`, in another Google account, not in this laptop's Chrome), Cloudinary, Vercel (`main` = Production https://dream-pocket.vercel.app, auto-deploys), Capacitor android/ios (bundles `dist`, so native builds run old code).
