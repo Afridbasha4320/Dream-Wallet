@@ -20,6 +20,7 @@ Last updated: 2026-12-06 15:20 IST (toasts fixed, travel count-in, UPI Pay + pro
 quired`). Own money data needs only sign-in.
 
 ## Next steps
+0. **Founder's 12-item list (2026-12-07) → `docs/BACKLOG-2026-12-07.md`, split into Chats A–D. Do those first.**
 1. `joinWrites` (data.ts) still has the rules-v1 fallback (two writes on permission-denied). Safe to delete after a few days (v2 refuses it anyway).
 2. Leftover test data: two deleted QA families left orphan sub-docs (members/expenses) that nobody can read; old QA invitations. Harmless; delete in Firebase console Data tab if wanted.
 3. Android app splash (static logo) is Android's own PWA/Capacitor splash, not app code; native builds bundle old `dist` (rebuild + reinstall to get today's changes).
