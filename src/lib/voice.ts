@@ -228,6 +228,8 @@ export async function transcribePartial(blob: Blob, languageHint: string, signal
 export async function understandExpense(input: {
   blob?: Blob | null;
   text?: string;
+  /** true = `text` came from the live speech recognizer, not the keyboard. */
+  spoken?: boolean;
   languageHint: string;
   defaultDate: string;
   categories: string[];
@@ -238,7 +240,9 @@ export async function understandExpense(input: {
   const data = await post(
     {
       mode: "final",
-      ...(input.blob ? { audio: { data: await blobToBase64(input.blob), mime: input.blob.type } } : { text: input.text }),
+      ...(input.blob
+        ? { audio: { data: await blobToBase64(input.blob), mime: input.blob.type } }
+        : { text: input.text, ...(input.spoken ? { source: "speech" } : {}) }),
       languageHint: input.languageHint,
       today: todayISO(),
       defaultDate: input.defaultDate,

@@ -12,6 +12,7 @@
  *
  * mode "partial": transcript only (the live text while the user is still talking).
  * mode "final":   transcript + language + expenses (+ a question when something is unclear).
+ *                  Input = audio, typed `text`, or `text` + `source: "speech"` (the phone's live recognizer).
  *
  * Self-contained on purpose (no relative imports) so Vercel bundles it reliably.
  * Env: GEMINI_API_KEY (server only), VOICE_AI_MODEL or DREAM_AI_MODEL (default gemini-3.1-flash-lite).
@@ -431,7 +432,9 @@ export async function POST(request: Request): Promise<Response> {
   const audio = (body.audio && typeof body.audio === "object" ? body.audio : null) as Json | null;
   const audioData = typeof audio?.data === "string" ? audio.data : "";
   const audioMime = AUDIO_TYPES[String(audio?.mime ?? "").split(";")[0]!.trim().toLowerCase()];
-  const text = str(body.text, 600);
+  /** "speech" = words the phone's own recognizer wrote down live while the user talked (may hold small mistakes). */
+  const spoken = body.source === "speech";
+  const text = str(body.text, spoken ? 2000 : 600);
   if (audioData) {
     if (!audioMime) return json({ error: "This recording format is not supported." }, 415);
     if (audioData.length > MAX_AUDIO_B64) return json({ error: "The recording is too long. Keep it under a minute." }, 413);
@@ -477,7 +480,11 @@ export async function POST(request: Request): Promise<Response> {
       `UPI_APPS: ${JSON.stringify(UPI_APPS)}`,
       hint ? `LANGUAGE_HINT: the user picked ${hint}; other languages may be mixed in.` : "LANGUAGE_HINT: none, detect it.",
       previous ? `PREVIOUS: ${previous}` : "",
-      text && !audioData ? `TYPED TEXT: ${text}` : "",
+      text && !audioData
+        ? spoken
+          ? `SPOKEN TEXT (written down live by the phone's speech recognizer while the user talked; treat it like the recording: it may have small recognition mistakes, misheard words or numbers as digits or words, so read it for what the user meant; transcript = this text exactly as given): ${text}`
+          : `TYPED TEXT: ${text}`
+        : "",
     ]
       .filter(Boolean)
       .join("\n");

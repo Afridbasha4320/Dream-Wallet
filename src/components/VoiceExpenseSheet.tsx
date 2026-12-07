@@ -13,8 +13,9 @@ import {
   type VoiceExpense,
   type VoiceResult,
 } from "@/lib/voice";
+import { LiveSpeech, speechLang, speechSupported } from "@/lib/speech";
 import { todayISO } from "@/lib/expense-utils";
-import { LANGUAGES, formatDate, t, tCategory } from "@/lib/i18n";
+import { LANGUAGES, formatDate, getLanguage, t, tCategory } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import {
   PAYMENT_METHODS,
@@ -103,6 +104,8 @@ export function VoiceExpenseSheet({
   const [correcting, setCorrecting] = useState(false);
 
   const recRef = useRef<VoiceRecorder | null>(null);
+  /** Live words from the phone's recognizer (preferred); `recRef` = recorded-audio fallback. Never both. */
+  const speechRef = useRef<LiveSpeech | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const orbRef = useRef<HTMLDivElement | null>(null);
   const barsRef = useRef<HTMLDivElement | null>(null);
@@ -111,9 +114,10 @@ export function VoiceExpenseSheet({
   draftsRef.current = drafts;
   const correctingRef = useRef(false);
   correctingRef.current = correcting;
+  const restartForHint = useRef(false);
 
   const fillMode = !saveOne;
-  const hasMic = voiceSupport().mic;
+  const hasMic = voiceSupport().mic || speechSupported();
 
   /* --------------------------------------------------------- result → drafts */
 
@@ -148,6 +152,8 @@ export function VoiceExpenseSheet({
     abortRef.current = null;
     recRef.current?.cancel();
     recRef.current = null;
+    speechRef.current?.cancel();
+    speechRef.current = null;
   }, []);
 
   const fail = useCallback((msg: string) => {
@@ -156,7 +162,7 @@ export function VoiceExpenseSheet({
   }, []);
 
   const process = useCallback(
-    async (input: { blob?: Blob | null; text?: string }) => {
+    async (input: { blob?: Blob | null; text?: string; spoken?: boolean }) => {
       setPhase("processing");
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -196,6 +202,20 @@ export function VoiceExpenseSheet({
   );
 
   const finish = useCallback(async () => {
+    const speech = speechRef.current;
+    if (speech && !finishingRef.current) {
+      finishingRef.current = true;
+      const { text } = await speech.stop();
+      if (speechRef.current === speech) speechRef.current = null;
+      finishingRef.current = false;
+      setLive(text);
+      if (text.replace(/\s/g, "").length < 2) {
+        fail(t("We didn't hear anything. Tap Try again and speak clearly."));
+        return;
+      }
+      void process({ text, spoken: true });
+      return;
+    }
     const rec = recRef.current;
     if (!rec || finishingRef.current) return;
     finishingRef.current = true;
@@ -211,13 +231,10 @@ export function VoiceExpenseSheet({
     void process({ blob });
   }, [fail, process]);
 
-  const start = useCallback(async () => {
-    cleanup();
-    setLive("");
-    setElapsed(0);
-    setError("");
-    if (!hasMic) {
-      setPhase("typing");
+  /** Recorded-audio path: browsers without live recognition, or when the recognizer refuses. */
+  const startAudio = useCallback(async () => {
+    if (!voiceSupport().mic) {
+      fail(t("Voice recording isn't available in this browser. You can type instead."));
       return;
     }
     setPhase("recording");
@@ -240,7 +257,38 @@ export function VoiceExpenseSheet({
       return;
     }
     if (recRef.current !== rec) rec.cancel(); // closed while the permission prompt was open
-  }, [cleanup, fail, hasMic]);
+  }, [fail]);
+
+  const start = useCallback(async () => {
+    cleanup();
+    setLive("");
+    setElapsed(0);
+    setError("");
+    if (!hasMic) {
+      setPhase("typing");
+      return;
+    }
+    setPhase("recording");
+    if (!speechSupported()) {
+      void startAudio();
+      return;
+    }
+    const speech: LiveSpeech = new LiveSpeech(
+      speechLang(hint, getLanguage()),
+      (text) => {
+        if (speechRef.current === speech) setLive(text);
+      },
+      (_why, heard) => {
+        if (speechRef.current !== speech) return;
+        speechRef.current = null;
+        // Words already came in: use them. Nothing yet: record audio instead, the user just keeps talking.
+        if (heard.replace(/\s/g, "").length >= 2) void process({ text: heard, spoken: true });
+        else void startAudio();
+      },
+    );
+    speechRef.current = speech;
+    speech.start();
+  }, [cleanup, hasMic, hint, process, startAudio]);
 
   // Open → start listening straight away (the tap on the mic was the user's action).
   useEffect(() => {
@@ -258,13 +306,34 @@ export function VoiceExpenseSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // Language changed while listening: listen again in that language (start() reads the new hint).
+  useEffect(() => {
+    if (!restartForHint.current) return;
+    restartForHint.current = false;
+    if (phase === "recording" && speechRef.current) void start();
+  }, [hint, phase, start]);
+
   // Meter + timer + live transcript while recording.
   useEffect(() => {
     if (phase !== "recording") return;
     let raf = 0;
     const tick = () => {
       const rec = recRef.current;
-      if (rec && rec.startedAt) {
+      const speech = speechRef.current;
+      if (speech?.startedAt) {
+        // The recognizer gives no loudness, so the orb and bars move while words/sound are coming in.
+        const since = speech.lastActivity ? Date.now() - speech.lastActivity : 9999;
+        const active = since < 900;
+        const now = performance.now();
+        const lvl = active ? 0.35 + 0.3 * Math.abs(Math.sin(now / 160)) : 0.04;
+        orbRef.current?.style.setProperty("--lvl", lvl.toFixed(3));
+        const nodes = barsRef.current?.children;
+        if (nodes)
+          for (let i = 0; i < nodes.length; i++) {
+            const v = active ? 0.25 + 0.6 * Math.abs(Math.sin(now / 140 + i * 0.7)) * Math.abs(Math.cos(now / 410 + i * 0.31)) : 0;
+            (nodes[i] as HTMLElement).style.transform = `scaleY(${0.12 + v * 0.88})`;
+          }
+      } else if (rec && rec.startedAt) {
         const lvl = rec.level();
         orbRef.current?.style.setProperty("--lvl", lvl.toFixed(3));
         const bars = rec.bars(28);
@@ -278,6 +347,11 @@ export function VoiceExpenseSheet({
     let inflight = false;
     let lastSize = 0;
     const timer = window.setInterval(() => {
+      const speech = speechRef.current;
+      if (speech?.startedAt) {
+        if (Date.now() - speech.startedAt >= MAX_RECORDING_MS) void finish();
+        return; // live words come from the recognizer itself
+      }
       const rec = recRef.current;
       if (!rec?.startedAt) return;
       const ms = Date.now() - rec.startedAt;
@@ -304,8 +378,8 @@ export function VoiceExpenseSheet({
         });
     }, 2500);
     const clock = window.setInterval(() => {
-      const rec = recRef.current;
-      if (rec?.startedAt) setElapsed(Date.now() - rec.startedAt);
+      const startedAt = speechRef.current?.startedAt || recRef.current?.startedAt;
+      if (startedAt) setElapsed(Date.now() - startedAt);
     }, 250);
 
     // App sent to the background / a call took the mic: keep what was said.
@@ -328,6 +402,8 @@ export function VoiceExpenseSheet({
 
   function chooseHint(code: string) {
     setHint(code);
+    // The recognizer listens in one language: start again in the new one.
+    if (phase === "recording" && speechRef.current) restartForHint.current = true;
     try {
       localStorage.setItem(HINT_KEY, code);
     } catch {

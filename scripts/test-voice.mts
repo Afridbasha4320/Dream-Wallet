@@ -1,6 +1,7 @@
 // Voice expense entry checks (server-side cleaning of the AI reply + handler guards).
 // Run: node --experimental-transform-types scripts/test-voice.mts
 import { normalizeVoiceResult, POST } from "../api/voice-expense.ts";
+import { appendText, joinResults, speechLang } from "../src/lib/speech.ts";
 let fails = 0;
 const eq = (name: string, a: unknown, b: unknown) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) fails++; console.log(ok ? "PASS" : "FAIL", name, ok ? "" : `got ${JSON.stringify(a)} want ${JSON.stringify(b)}`); };
 
