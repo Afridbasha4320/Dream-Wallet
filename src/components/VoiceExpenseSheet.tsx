@@ -196,6 +196,32 @@ export function VoiceExpenseSheet({
           signal: ctrl.signal,
         });
         if (ctrl.signal.aborted) return;
+        // The AI sometimes misses Telugu number words ("మూడు వేలు", "రెండొందల యాభై"): when it left the
+        // amount empty but the words hold exactly one clear amount, use that (the user still checks it).
+        const heard = res.transcript || input.text || "";
+        const local = guessAmount(heard);
+        if (local !== null && res.expenses.length === 1 && res.expenses[0]!.amount === null) {
+          res.expenses[0] = { ...res.expenses[0]!, amount: local };
+        }
+        if (local !== null && res.expenses.length === 0) {
+          fillDirectRef.current(
+            {
+              title: "",
+              amount: local,
+              category: base.category,
+              customCategory: base.category === "Other" ? base.customCategory ?? "" : "",
+              date: base.date || todayISO(),
+              dateSaid: false,
+              paymentType: null,
+              upiApp: null,
+              notes: heard.trim().slice(0, 200),
+              kind: "expense",
+            },
+            heard,
+            res.question,
+          );
+          return;
+        }
         // One expense (the usual case): straight into the page's own form, where the user checks it and taps
         // the form's button (founder, 2026-12-07). Several expenses or none keep the list here.
         if (res.expenses.length === 1) {

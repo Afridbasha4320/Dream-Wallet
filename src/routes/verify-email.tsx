@@ -4,6 +4,7 @@ import { Mail, CheckCircle2, RefreshCw, LogOut, ArrowRight, ShieldCheck, Sparkle
 import { toast } from "sonner";
 
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
+import { goAfterAuth } from "@/lib/afterAuth";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/verify-email")({
@@ -60,7 +61,7 @@ function VerifyEmailPage() {
       if (!user) {
         navigate({ to: "/login", replace: true });
       } else if (!isUserEmailVerificationRequired(user)) {
-        navigate({ to: "/", replace: true });
+        goAfterAuth(navigate, false);
       }
     }
   }, [loading, user, navigate]);
@@ -89,7 +90,7 @@ function VerifyEmailPage() {
         const verified = await checkVerification();
         if (verified) {
           toast.success(t("Email verified successfully! Welcome to Dream Pocket."));
-          navigate({ to: "/", replace: true });
+          goAfterAuth(navigate, false);
         } else if (!isBackgroundCheck) {
           toast.error(t("Email not verified yet. Please click the link in your inbox and try again."));
         }

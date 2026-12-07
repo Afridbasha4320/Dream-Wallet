@@ -114,6 +114,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (next) {
             try {
               const data = await fetchUserDoc(next.uid);
+              // Accounts whose profile write failed at sign-up get it now, so family screens show a name.
+              // Needs displayName: right after sign-up it is still empty and the sign-up writes the doc itself.
+              if (!data && next.displayName) {
+                const google = next.providerData.some((p) => p.providerId === "google.com");
+                upsertUserDoc({
+                  uid: next.uid,
+                  username: next.displayName,
+                  email: next.email ?? "",
+                  photoURL: next.photoURL,
+                  provider: google ? "google" : "email",
+                }).catch(() => {});
+              }
               applyAccountLanguage(data?.["language"]);
               setProfile({
                 uid: next.uid,
@@ -170,16 +182,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Non-blocking
     }
-    try {
-      await upsertUserDoc({
-        uid: cred.user.uid,
-        username,
-        email,
-        photoURL: null,
-        provider: "email",
-      });
-    } catch (e) {
-      console.warn("Failed to create user document:", e);
+    // Right after sign-up Firestore can still see the request as signed out (seen in Safari/WebKit):
+    // the profile was then never written and the person showed as "Member" to their family.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await upsertUserDoc({
+          uid: cred.user.uid,
+          username,
+          email,
+          photoURL: null,
+          provider: "email",
+        });
+        break;
+      } catch (e) {
+        if (attempt === 3) console.warn("Failed to create user document:", e);
+        else {
+          await new Promise((r) => setTimeout(r, 500 * attempt));
+          await cred.user.getIdToken(true).catch(() => {});
+        }
+      }
     }
     // Mandatory email verification (exempted for siva@gmail.com)
     if (email.toLowerCase().trim() !== "siva@gmail.com") {

@@ -16,6 +16,7 @@ import {
 import { PasswordSteps } from "@/components/auth/PasswordSteps";
 import { checkPassword } from "@/lib/passwordStrength";
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
+import { goAfterAuth } from "@/lib/afterAuth";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/signup")({
@@ -49,14 +50,9 @@ function SignupPage() {
   const pw = checkPassword(form.password, form.username, form.email);
 
   useEffect(() => {
-    if (!loading && user && !isCelebrating()) {
-      if (isUserEmailVerificationRequired(user)) {
-        navigate({ to: "/verify-email", replace: true });
-      } else {
-        navigate({ to: "/", replace: true });
-      }
-    }
-  }, [loading, user, navigate]);
+    // While the form is still working (verification email, coin rain), the form moves on itself.
+    if (!loading && user && !busy && !isCelebrating()) goAfterAuth(navigate, isUserEmailVerificationRequired(user));
+  }, [loading, user, busy, navigate]);
 
   function update(key: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -85,11 +81,7 @@ function SignupPage() {
     try {
       const newUser = await signUpWithEmail(form.username.trim(), form.email.trim(), form.password);
       await heroCelebrate();
-      if (isUserEmailVerificationRequired(newUser)) {
-        navigate({ to: "/verify-email", replace: true });
-      } else {
-        navigate({ to: "/", replace: true });
-      }
+      goAfterAuth(navigate, isUserEmailVerificationRequired(newUser));
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
@@ -103,7 +95,7 @@ function SignupPage() {
     try {
       await loginWithGoogle();
       await heroCelebrate();
-      navigate({ to: "/", replace: true });
+      goAfterAuth(navigate, false); // Google accounts are verified
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {

@@ -15,6 +15,7 @@ import {
   inputClass,
 } from "@/components/AuthLayout";
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
+import { goAfterAuth } from "@/lib/afterAuth";
 import { t } from "@/lib/i18n";
 
 export const Route = createFileRoute("/login")({
@@ -48,14 +49,9 @@ function LoginPage() {
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!loading && user && !isCelebrating()) {
-      if (isUserEmailVerificationRequired(user)) {
-        navigate({ to: "/verify-email", replace: true });
-      } else {
-        navigate({ to: "/", replace: true });
-      }
-    }
-  }, [loading, user, navigate]);
+    // While the form is still working (verification email, coin rain), the form moves on itself.
+    if (!loading && user && !busy && !isCelebrating()) goAfterAuth(navigate, isUserEmailVerificationRequired(user));
+  }, [loading, user, busy, navigate]);
 
   function openEmail() {
     setEmailOpen(true);
@@ -78,11 +74,7 @@ function LoginPage() {
     try {
       const loggedUser = await loginWithEmail(email.trim(), password);
       await heroCelebrate();
-      if (isUserEmailVerificationRequired(loggedUser)) {
-        navigate({ to: "/verify-email", replace: true });
-      } else {
-        navigate({ to: "/", replace: true });
-      }
+      goAfterAuth(navigate, isUserEmailVerificationRequired(loggedUser));
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {
@@ -96,7 +88,7 @@ function LoginPage() {
     try {
       await loginWithGoogle();
       await heroCelebrate();
-      navigate({ to: "/", replace: true });
+      goAfterAuth(navigate, false); // Google accounts are verified
     } catch (err) {
       setError(friendlyAuthError(err));
     } finally {

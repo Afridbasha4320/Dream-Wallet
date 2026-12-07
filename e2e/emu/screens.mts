@@ -56,7 +56,7 @@ for (const engine of engines) {
   for (const width of widths) {
     for (const dark of width === 390 || width === 1440 ? [false, true] : [false]) {
       const tag = `${engine}-${width}-${dark ? "dark" : "light"}`;
-      const init = (theme: string) => { try { localStorage.setItem("vite-ui-theme", theme); } catch {} };
+      const init = (theme: string) => { try { localStorage.setItem("expense-harmony-theme", theme); } catch {} };
       // 1) join page, signed out
       await step(`${tag} join`, async () => {
         const ctx = await browser.newContext(deviceOpts(engine, width, dark));

@@ -61,10 +61,19 @@ export async function person(name: string): Promise<Person> {
 }
 
 /** Clicks the emulator's email-verification link for this address (what the person does in their inbox). */
+/** Waits (up to 15 s) for the app's verification email to reach the Auth emulator. */
+export async function waitVerificationEmail(email: string) {
+  for (let i = 0; i < 30; i++) {
+    const { oobCodes } = await (await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/oobCodes`)).json() as any;
+    const code = [...(oobCodes ?? [])].reverse().find((c: any) => c.email === email && c.requestType === "VERIFY_EMAIL");
+    if (code) return code;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error(`no verification email for ${email}`);
+}
+
 export async function verifyEmailLink(email: string) {
-  const { oobCodes } = await (await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/oobCodes`)).json() as any;
-  const code = [...(oobCodes ?? [])].reverse().find((c: any) => c.email === email && c.requestType === "VERIFY_EMAIL");
-  if (!code) throw new Error(`no verification email for ${email}`);
+  const code = await waitVerificationEmail(email);
   const res = await fetch(code.oobLink);
   if (!res.ok) throw new Error(`verify link answered ${res.status}`);
 }
@@ -97,7 +106,11 @@ export async function fillLogin(page: any, p: { email: string; password: string 
   // isVisible() never waits, so first wait for either the email button or the field.
   await page.locator('input[type="email"]').or(page.getByText("Continue with Email")).first().waitFor({ timeout: 15000 });
   const withEmail = page.getByText("Continue with Email");
-  if (await withEmail.isVisible()) await withEmail.click();
+  if (await withEmail.isVisible()) {
+    await withEmail.click();
+    // The page focuses the email box ~60 ms later; typing before that lands in the wrong box.
+    await page.waitForFunction(() => (document.activeElement as HTMLInputElement | null)?.type === "email", null, { timeout: 5000 }).catch(() => {});
+  }
   await page.locator('input[type="email"]').fill(p.email);
   await page.locator('input[type="password"]').fill(p.password);
   await page.locator('button[type="submit"]').click();

@@ -8,7 +8,7 @@
  */
 import fs from "node:fs";
 import { addDoc, collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
-import { APP, checker, deviceOpts, loadPlaywright, fillLogin, login, passInstallGate, person, resetEmulators, today, verifyEmailLink, type Person } from "./helpers.mts";
+import { APP, checker, deviceOpts, loadPlaywright, fillLogin, login, passInstallGate, person, resetEmulators, today, verifyEmailLink, waitVerificationEmail, type Person } from "./helpers.mts";
 
 const [pwPath, shots, engineArg] = process.argv.slice(2);
 const engine = (engineArg === "webkit" ? "webkit" : "chromium") as "webkit" | "chromium";
@@ -100,12 +100,13 @@ await check("new user: signs up, lands on verify, code still kept", async () => 
   await page.locator('input[autocomplete="new-password"]').nth(1).fill("Mango#River58");
   await page.locator('button[type="submit"]').click();
   await page.waitForURL((u: URL) => u.pathname.startsWith("/verify-email"), { timeout: 20000 });
+  await waitVerificationEmail(newEmail);
   if ((await savedCode(page)) !== code) throw new Error("code lost after sign-up");
 });
 await check("new user (not verified yet): link says verify first, code kept", async () => {
   const page = (globalThis as any).hari;
   await page.goto(`${APP}/join/${code}`);
-  await passInstallGate(page); // Android shows the install steps again on each visit
+  await passInstallGate(page); // "Continue in the browser" is remembered for this tab
   await page.getByText("Verify your email first. You'll come back here to join.").waitFor({ timeout: 15000 });
   if ((await savedCode(page)) !== code) throw new Error("code lost");
   await S(page, "newuser-2-join-unverified-390");
@@ -136,6 +137,9 @@ await check("existing user: link -> log in -> back on /join -> joins", async () 
   await page.waitForURL((u: URL) => u.pathname.startsWith("/login"), { timeout: 10000 });
   await fillLogin(page, ivy);
   await page.waitForURL((u: URL) => u.pathname === `/join/${code}`, { timeout: 20000 });
+  await page.waitForTimeout(1500); // the old bug moved on to "/" a moment later
+  if (new URL(page.url()).pathname !== `/join/${code}`) throw new Error(`left /join for ${page.url()}`);
+  if (await page.getByText("Continue in the browser").isVisible()) throw new Error("install steps shown again after login");
   await page.getByRole("button", { name: /Join QA Home/ }).click({ timeout: 15000 });
   await page.waitForURL((u: URL) => u.pathname.includes(fid), { timeout: 15000 });
   if (!(await isMember(ivy.uid))) throw new Error("Ivy not in memberIds");

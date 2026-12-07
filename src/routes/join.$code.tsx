@@ -15,6 +15,7 @@ export const Route = createFileRoute("/join/$code")({
 
 /** Remembered while the person installs the app / signs up, then AppShell brings them back here. */
 export const PENDING_JOIN_KEY = "dp-join-code";
+const SKIP_INSTALL_KEY = "dp-join-skip-install";
 
 function JoinRoute() {
   const { code } = Route.useParams();
@@ -22,7 +23,15 @@ function JoinRoute() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const install = usePWAInstall();
-  const [skipInstall, setSkipInstall] = useState(false);
+  // "Continue in the browser" is remembered for this tab, so coming back after login / sign-up
+  // does not show the install steps again.
+  const [skipInstall, setSkipInstall] = useState(() => {
+    try {
+      return sessionStorage.getItem(SKIP_INSTALL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const [joining, setJoining] = useState(false);
 
   // Signed-out visitors: remember the invite so the app can bring them back after sign-up / login.
@@ -122,7 +131,14 @@ function JoinRoute() {
                   isIOS={install.isIOS}
                   canPrompt={install.installStatus === "Installation Available" && !install.isIOS}
                   onInstall={() => void install.promptInstall()}
-                  onSkip={() => setSkipInstall(true)}
+                  onSkip={() => {
+                    setSkipInstall(true);
+                    try {
+                      sessionStorage.setItem(SKIP_INSTALL_KEY, "1");
+                    } catch {
+                      /* private mode */
+                    }
+                  }}
                 />
               ) : needsVerify ? (
                 <div className="mt-6 flex flex-col gap-2.5">
