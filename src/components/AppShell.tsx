@@ -73,6 +73,8 @@ function MobileMenu({ triggerClassName, iconClassName, children }: { triggerClas
   );
 }
 
+let navIntroPlayed = false;
+
 export function AppShell({
   children,
 }: {
@@ -97,6 +99,14 @@ export function AppShell({
   // Family group chat screen is full-screen (own header + composer), like a messaging app
   const isFamilyChat = /^\/family-budget\/[^/]+\/?$/.test(location.pathname);
   const [isScrolled, setIsScrolled] = useState(false);
+  // Every page renders its own AppShell, so the bottom bar remounts on each page change. Its
+  // slide-up entrance (starts invisible) plays only once per app open; replaying it on every
+  // tab switch made the bar flash transparent.
+  const [navIntro] = useState(() => {
+    const first = !navIntroPlayed;
+    navIntroPlayed = true;
+    return first;
+  });
 
   useEffect(() => {
     if (!isHomePage) {
@@ -449,7 +459,7 @@ export function AppShell({
       {/* Mobile bottom nav — ink dock with centre add button */}
       {!hideBottomNav && (
         <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(env(safe-area-inset-bottom),12px)] md:hidden">
-          <div className="slide-up-nav mx-auto flex max-w-md items-center gap-3">
+          <div className={cn("mx-auto flex max-w-md items-center gap-3", navIntro && "slide-up-nav")}>
           <nav className="frosted pointer-events-auto relative flex h-[62px] flex-1 items-center justify-around rounded-full px-1.5 shadow-[0_8px_30px_-6px_rgb(0_0_0/0.18)] ring-1 ring-black/[0.06] dark:ring-white/[0.1]">
             {NAV.filter((n) => !("mobileOnly" in n && n.mobileOnly)).slice(0, 2).map((item) => (
               <DockLink key={item.to} to={item.to} label={t(item.label)} icon={item.icon} />
