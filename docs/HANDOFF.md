@@ -22,6 +22,7 @@ Last updated: 2026-12-07 16:05 IST (Chat A done: items 1, 2, 3, 8, 9, 10, 12)
 quired`). Own money data needs only sign-in.
 
 ## Next steps
+00. **Chat A leftovers (skipped 2026-12-07, do first):** (a) WebKit/iPhone engine + 360/412/430 checks of the changed screens (join page without install gate, paste-link box, Group info list, logout dialog, theme cards, budget date hint); (b) E2E for a NEW email user who opens the link → signs up → verifies → lands back on /join (code kept); (c) live click-through on dream-pocket.vercel.app with QA accounts (then delete them); (d) `requesting-code-review` on commit 3378289; (e) cleanup: unused `queryClient`/`logout` in `profile.tsx`, unused `AddBudgetExpenseDialog.tsx`; (f) move `.qa/e2e-link-multi.mts` checks into a tracked script or keep as QA; (g) native-speaker check of the 13 new strings; (h) trim this file under 6 KB (old "Also live" lines → `docs/archive/`).
 0. **Founder's list (2026-12-07) → `docs/BACKLOG-2026-12-07.md`: Chat A done; next Chats B, C, D, E (E = voice expense entry, `docs/specs/2026-12-07-voice-expense-entry.md`). Item 13 still unknown.**
 1. `joinWrites` (data.ts) still has the rules-v1 fallback (two writes on permission-denied). Safe to delete after a few days (v2 refuses it anyway).
 2. Leftover test data: two deleted QA families left orphan sub-docs (members/expenses) that nobody can read; old QA invitations. Harmless; delete in Firebase console Data tab if wanted.
