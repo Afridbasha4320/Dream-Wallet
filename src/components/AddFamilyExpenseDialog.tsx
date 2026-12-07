@@ -142,6 +142,7 @@ export function AddFamilyExpenseDialog({
         <DialogDescription className="sr-only">{t("Add an expense to this family")}</DialogDescription>
         {open && (
           <ExpenseForm
+            draftKey={`family-add:${familyId}:${travel ? "travel" : "group"}`}
             titleKey={travel ? tk("Add <accent>Travel Expense</accent>") : tk("Add <accent>Family Expense</accent>")}
             subtitle={travel ? t("Travel expense · counts in the week of the date you pick") : t("Shared with everyone in this family")}
             defaultValues={{

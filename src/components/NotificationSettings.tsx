@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Bell, Activity, Target, PieChart, Users } from "lucide-react";
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
 import { useAuth } from "@/lib/auth";
-import { requestNotificationPermissionAndSaveToken, disableNotifications, defaultPreferences, type NotificationPreferences } from "@/lib/notifications";
+import { requestNotificationPermissionAndSaveToken, disableNotifications, defaultPreferences, pushHelp, pushStatus, type NotificationPreferences } from "@/lib/notifications";
 import { doc, onSnapshot } from "firebase/firestore";
 import { firebaseDb, firebaseMessaging } from "@/lib/firebase";
 import { toast } from "sonner";
@@ -20,6 +20,9 @@ export function NotificationSettings() {
   const [loading, setLoading] = useState(true);
   const [preferences, setPreferences] = useState<NotificationPreferences>(defaultPreferences);
   const [isMobilePrefsOpen, setIsMobilePrefsOpen] = useState(false);
+  // Blocked / iPhone outside the installed app / no push support: the switch can't work here,
+  // so the row says how to turn it on instead (no popup, no repeated asks).
+  const [help, setHelp] = useState(() => pushHelp(Capacitor.isNativePlatform() ? "native" : pushStatus()));
 
   useEffect(() => {
     if (!user) return;
@@ -34,7 +37,7 @@ export function NotificationSettings() {
           return;
         }
 
-        if (Notification.permission !== "granted") {
+        if (typeof Notification === "undefined" || Notification.permission !== "granted") {
           setIsEnabled(false);
           setLoading(false);
           return;
@@ -101,9 +104,9 @@ export function NotificationSettings() {
         if (success) {
           toast.success(t("Push notifications enabled!"));
         } else {
-          // Revert if failed
+          // Revert; the reason was already shown (blocked -> how to allow it in Settings).
           setIsEnabled(previousState);
-          toast.error(t("Could not enable notifications. Please check your browser permissions."));
+          setHelp(pushHelp(pushStatus()));
         }
       } else {
         await disableNotifications(user.uid);
@@ -130,10 +133,6 @@ export function NotificationSettings() {
     }
   };
 
-  if (!("Notification" in window)) {
-    return null;
-  }
-
   return (
     <>
       <SettingsGroup>
@@ -141,14 +140,14 @@ export function NotificationSettings() {
           icon={Bell}
           iconBg="bg-red-500"
           title={t("Push Notifications")}
-          description={t("Receive alerts for important activities")}
+          description={help || t("Receive alerts for important activities")}
           onClick={isMobile ? () => setIsMobilePrefsOpen(!isMobilePrefsOpen) : () => {}}
           value={
             <div onClick={(e) => e.stopPropagation()} className="flex items-center">
               <Switch 
                 checked={isEnabled} 
                 onCheckedChange={handleToggle}
-                disabled={loading}
+                disabled={loading || (!!help && !isEnabled)}
               />
             </div>
           }

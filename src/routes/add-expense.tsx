@@ -152,6 +152,7 @@ function AddExpenseRoute() {
 
   return (
     <ExpenseForm
+      draftKey={isBudgetMode ? "add-budget" : "add"}
       titleKey={isBudgetMode ? tk("Add <accent>Budget Expense</accent>") : tk("Add <accent>Expense</accent>")}
       subtitle={isBudgetMode ? undefined : t("Track your spending in seconds")}
       defaultValues={{

@@ -14,6 +14,8 @@ import { useAuth, useRequireAuth, isUserEmailVerificationRequired } from "@/lib/
 
 import { setupForegroundMessageListener, refreshPushToken, kickNotificationSlot } from "@/lib/notifications";
 import { useUnreadCount } from "@/lib/notificationHistory";
+import { draftAge } from "@/lib/formDraft";
+import { toast } from "sonner";
 
 const NAV = [
   { to: "/", label: tk("Home"), icon: LayoutDashboard },
@@ -38,6 +40,36 @@ export function StyledHamburgerIcon({ className }: { className?: string }) {
       <path d="M4 12h10" />
       <path d="M4 17.5h14" />
     </svg>
+  );
+}
+
+/**
+ * Phone menu (hamburger). Closes as soon as any link or button in it is tapped and whenever
+ * the page changes, so it never stays open over the page the user just picked.
+ */
+function MobileMenu({ triggerClassName, iconClassName, children }: { triggerClassName: string; iconClassName: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const pathname = useLocation({ select: (l) => l.pathname });
+  useEffect(() => setOpen(false), [pathname]);
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button type="button" className={triggerClassName}>
+          <StyledHamburgerIcon className={iconClassName} />
+          <span className="sr-only">{t("Toggle Menu")}</span>
+        </button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        className="dp-menu-sheet w-[280px] max-w-[85vw] border-0 bg-card p-0 text-foreground"
+        onClickCapture={(e) => {
+          if ((e.target as HTMLElement).closest("a[href], [data-close-menu]")) setOpen(false);
+        }}
+      >
+        <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
+        {children}
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -90,6 +122,22 @@ export function AppShell({
       
       void refreshPushToken(user.uid);
       kickNotificationSlot();
+
+      // Android may close the app while it sits in Recents and open it again on Home:
+      // offer the half-typed expense back (the form itself fills it in).
+      if (window.location.pathname === "/") {
+        const budgetDraft = draftAge(user.uid, "add-budget") !== null;
+        if (budgetDraft || draftAge(user.uid, "add") !== null) {
+          toast(t("You have an expense you didn't finish."), {
+            id: "dp-draft-home",
+            duration: 6000,
+            action: {
+              label: t("Continue"),
+              onClick: () => navigate({ to: "/add-expense", search: budgetDraft ? { isBudget: true } : {} }),
+            },
+          });
+        }
+      }
 
       // Came from a family join link, then signed up / logged in: go back to that invite.
       try {
@@ -154,25 +202,15 @@ export function AppShell({
           )}
         >
           <div className="flex items-center gap-2.5">
-            <Sheet>
-              <SheetTrigger asChild>
-                <button
-                  className={cn(
-                    "flex size-10 items-center justify-center rounded-lg transition-colors active:scale-95",
-                    isHeroTransparent
-                      ? "text-white hover:bg-white/15"
-                      : "text-muted-foreground hover:bg-secondary"
-                  )}
-                >
-                  <StyledHamburgerIcon className="size-6" />
-                  <span className="sr-only">{t("Toggle Menu")}</span>
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[260px] p-0">
-                <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
-                <SidebarBody nav={desktopNav} unreadCount={unreadCount} />
-              </SheetContent>
-            </Sheet>
+            <MobileMenu
+              triggerClassName={cn(
+                "flex size-10 items-center justify-center rounded-lg transition-[background-color,scale] duration-200 active:scale-95",
+                isHeroTransparent ? "text-white hover:bg-white/15" : "text-muted-foreground hover:bg-secondary"
+              )}
+              iconClassName="size-6"
+            >
+              <SidebarBody nav={desktopNav} unreadCount={unreadCount} />
+            </MobileMenu>
 
             <Link to="/" className="flex items-center gap-2 transition-opacity active:opacity-80">
               <span
@@ -245,18 +283,12 @@ export function AppShell({
       {!isHomePage && !isBudgetPage && !isSettingsPage && !isEditProfilePage && !isReportsPage && !isFamilyChat && !isNotificationsPage && (
         <header className="frosted sticky top-0 z-40 flex h-[60px] items-center justify-between border-b border-black/[0.06] px-4 dark:border-white/[0.08] md:hidden">
           <div className="flex items-center gap-2.5">
-            <Sheet>
-              <SheetTrigger asChild>
-                <button className="grid size-10 place-items-center rounded-full text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-90">
-                  <StyledHamburgerIcon className="size-5" />
-                  <span className="sr-only">{t("Toggle Menu")}</span>
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-[280px] border-0 bg-card p-0 text-foreground">
-                <SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
-                <SidebarBody nav={desktopNav} unreadCount={unreadCount} />
-              </SheetContent>
-            </Sheet>
+            <MobileMenu
+              triggerClassName="grid size-10 place-items-center rounded-full text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary active:scale-90"
+              iconClassName="size-5"
+            >
+              <SidebarBody nav={desktopNav} unreadCount={unreadCount} />
+            </MobileMenu>
 
             <Link to="/" className="group flex items-center gap-2 transition-opacity active:opacity-80">
               <span className="grid size-8 place-items-center rounded-[10px] bg-white p-1 shadow-[var(--shadow-card)] transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-[-8deg]">

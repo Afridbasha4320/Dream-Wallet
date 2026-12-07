@@ -149,6 +149,7 @@ function EditExpenseRoute() {
   return (
     <ExpenseForm
       key={expense.id}
+      draftKey={`edit:${expense.id}`}
       titleKey={expense.isBudgetExpense ? tk("Edit <accent>Budget Expense</accent>") : tk("Edit <accent>Expense</accent>")}
       subtitle={t("Update transaction details")}
       defaultValues={initialValues}

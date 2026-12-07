@@ -1235,5 +1235,9 @@
   "Weak": "Слабый",
   "Fair": "Средний",
   "Good": "Хороший",
-  "Strong": "Надёжный"
+  "Strong": "Надёжный",
+  "You have an expense you didn't finish.": "У вас есть незавершённый расход.",
+  "Continue": "Продолжить",
+  "We kept what you were typing.": "Мы сохранили то, что вы вводили.",
+  "Start fresh": "Начать заново"
 }

@@ -1235,5 +1235,9 @@
   "Weak": "कमज़ोर",
   "Fair": "ठीक-ठाक",
   "Good": "अच्छा",
-  "Strong": "मज़बूत"
+  "Strong": "मज़बूत",
+  "You have an expense you didn't finish.": "आपका एक खर्च अधूरा रह गया है।",
+  "Continue": "जारी रखें",
+  "We kept what you were typing.": "आप जो लिख रहे थे, हमने उसे रख लिया है।",
+  "Start fresh": "नए सिरे से शुरू करें"
 }

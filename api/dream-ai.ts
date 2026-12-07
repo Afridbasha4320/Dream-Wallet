@@ -8,7 +8,8 @@
  * The chart data is always attached by the server, never written by the model.
  *
  * Self-contained on purpose (no relative imports) so Vercel bundles it reliably.
- * Env: GEMINI_API_KEY (server only), DREAM_AI_MODEL (default gemini-3.1-flash-lite).
+ * Env: GEMINI_API_KEY (server only), DREAM_AI_MODEL (default gemini-3.1-flash-lite). When that model is
+ * busy, backup models are raced (askGemini); if all fail, the app answers from its own numbers.
  * Without a key it still answers with app-written summaries.
  */
 
@@ -557,30 +558,61 @@ function languageRule(lang: unknown) {
 - The user chose ${name} as the app language: reply in ${name}, in its own script, unless the user clearly writes in another language (then match them). Keep amounts as ₹12,500 with these digits; keep expense titles and category names as they appear in FACTS.`;
 }
 
+/** Backups when the main model is busy (Google answers 503 "overloaded" at peak times); same list as api/voice-expense.ts. */
+const FALLBACK_MODELS = ["gemini-3-flash-preview", "gemini-flash-latest", "gemini-flash-lite-latest"];
+
+/** Thinking off/minimal so answers come fast: 3.1 Flash-Lite takes a 0 budget, other Gemini 3 models a
+ *  "minimal" level, the -latest aliases nothing (thinkingBudget 0 makes them answer 400). */
+function thinkingFor(model: string): Json {
+  if (model.includes("flash-lite") && model.startsWith("gemini-3")) return { thinkingBudget: 0 };
+  if (model.startsWith("gemini-3")) return { thinkingLevel: "minimal" };
+  return {};
+}
+/** Busy / rate-limited / server-side errors: worth trying again or on another model. */
+const RETRYABLE = new Set([429, 500, 502, 503, 504]);
+
+type AiAnswer = { answer: string; chart: ChartKind; model: string };
+
+/**
+ * Asks Gemini inside one 20 s budget, like voice entry: the main model (one quick second try when
+ * Google says it is busy), then ALL backup models at the same time; the first good answer wins and
+ * the others are cancelled. Null when every model failed (the handler then answers from the app's
+ * own numbers). `why` (logs only) lists every attempt.
+ */
 async function askGemini(question: string, history: { role: string; text: string }[], facts: unknown, lang?: unknown) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return null;
-  const model = process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
+  const primary = process.env.DREAM_AI_MODEL || "gemini-3.1-flash-lite";
   const contents = [
     ...history.map((h) => ({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.text }] })),
-    { role: "user", parts: [{ text: `FACTS:\n${JSON.stringify(facts)}\n\nQUESTION: ${question}` }] },
+    { role: "user", parts: [{ text: `FACTS:
+${JSON.stringify(facts)}
+
+QUESTION: ${question}` }] },
   ];
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20_000);
-  try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
+  const system = SYSTEM + languageRule(lang);
+  const deadline = Date.now() + 20_000;
+  const tried: string[] = [];
+
+  /** One call; throws "busy" (retry/backup worth it) or "failed". */
+  async function attempt(model: string, ms: number, outer?: AbortSignal): Promise<AiAnswer> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), Math.max(1000, ms));
+    const stop = () => ctrl.abort();
+    outer?.addEventListener("abort", stop);
+    const thinking = thinkingFor(model);
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: "POST",
         signal: ctrl.signal,
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
+        headers: { "content-type": "application/json", "x-goog-api-key": key! },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM + languageRule(lang) }] },
+          systemInstruction: { parts: [{ text: system }] },
           contents,
           generationConfig: {
             temperature: 0.2,
             maxOutputTokens: 1500,
-            thinkingConfig: { thinkingBudget: 0 },
+            ...(Object.keys(thinking).length ? { thinkingConfig: thinking } : {}),
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",
@@ -592,21 +624,68 @@ async function askGemini(question: string, history: { role: string; text: string
             },
           },
         }),
-      },
-    );
-    if (!res.ok) return null;
-    const body = (await res.json()) as {
-      candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
-    };
-    const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
-    const parsed = JSON.parse(text) as { answer?: string; chart?: ChartKind };
-    if (!parsed.answer) return null;
-    return { answer: parsed.answer.trim(), chart: (parsed.chart ?? "none") as ChartKind };
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+      });
+      if (!res.ok) {
+        tried.push(`${model} ${res.status}`);
+        throw new Error(RETRYABLE.has(res.status) ? "busy" : "failed");
+      }
+      const body = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
+      };
+      const text = body.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
+      let parsed: { answer?: string; chart?: ChartKind };
+      try {
+        parsed = JSON.parse(text) as { answer?: string; chart?: ChartKind };
+      } catch {
+        tried.push(`${model} parse ${body.candidates?.[0]?.finishReason ?? "none"}`);
+        throw new Error("failed");
+      }
+      if (!parsed.answer) {
+        tried.push(`${model} empty`);
+        throw new Error("failed");
+      }
+      return { answer: parsed.answer.trim(), chart: (parsed.chart ?? "none") as ChartKind, model };
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (msg === "busy" || msg === "failed") throw err;
+      const aborted = (err as Error).name === "AbortError";
+      if (!outer?.aborted) tried.push(aborted ? `${model} timeout` : `${model} fetch ${(err as Error).name}`);
+      // A timeout or network error on one model says nothing about the others.
+      throw new Error("busy");
+    } finally {
+      clearTimeout(timer);
+      outer?.removeEventListener("abort", stop);
+    }
   }
+
+  // 1. Main model, plus one quick second try if Google says it is busy.
+  for (let i = 0; i < 2; i++) {
+    const left = deadline - Date.now();
+    if (left < 2000) break;
+    try {
+      return await attempt(primary, Math.min(left, i === 0 ? 10_000 : 4000));
+    } catch (err) {
+      if ((err as Error).message !== "busy") break;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+
+  // 2. Every backup model at once; first good answer wins, the rest are cancelled.
+  const left = deadline - Date.now();
+  const backups = FALLBACK_MODELS.filter((m) => m !== primary);
+  if (left >= 1500 && backups.length) {
+    const race = new AbortController();
+    try {
+      const won = await Promise.any(backups.map((m) => attempt(m, left, race.signal)));
+      race.abort();
+      if (tried.length) console.warn("dream-ai answered by backup", won.model, "after", tried.join(", "));
+      return won;
+    } catch {
+      /* all failed */
+    }
+  }
+  console.error("dream-ai gemini failed:", tried.join(", ") || "no attempt");
+  return null;
 }
 
 /* ---------------------------------------------------------------- handler */
@@ -644,7 +723,7 @@ export async function POST(request: Request): Promise<Response> {
   const ai = await askGemini(question, history, built.facts, body.lang);
   const result = ai ?? fallbackAnswer(built.facts, question);
   const chart = result.chart !== "none" ? built.charts[result.chart] ?? null : null;
-  return json({ answer: result.answer, chart, source: ai ? "ai" : "app" });
+  return json({ answer: result.answer, chart, source: ai ? "ai" : "app", ...(ai ? { model: ai.model } : {}) });
 }
 
 export function GET(): Response {

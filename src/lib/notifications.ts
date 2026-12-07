@@ -4,6 +4,7 @@ import { firebaseMessaging, firebaseDb } from "./firebase";
 import { toast } from "sonner";
 import { router } from "@/main";
 import { t } from "./i18n";
+import { Capacitor } from "@capacitor/core";
 
 // Define the preferences interface
 export interface NotificationPreferences {
@@ -69,74 +70,104 @@ async function saveDeviceToken(uid: string, token: string, extra: Record<string,
   }
 }
 
-export async function requestNotificationPermissionAndSaveToken(uid: string, preferences: NotificationPreferences = defaultPreferences) {
+/** Why the last enablePush failed (shown in the Settings error toast). */
+let lastPushError = "";
+
+/** Gets this device's FCM token and saves it for the user (permission must already be granted). */
+async function registerDeviceToken(uid: string, preferences: NotificationPreferences): Promise<boolean> {
+  const messaging = await firebaseMessaging();
+  if (!messaging) {
+    lastPushError = t("Firebase Messaging is not supported on this browser.");
+    return false;
+  }
+  let registration: ServiceWorkerRegistration | undefined;
   try {
-    let permission = Notification.permission;
-    if (permission !== "granted") {
-      try {
-        permission = await new Promise<NotificationPermission>((resolve, reject) => {
-          const promise = Notification.requestPermission((result) => {
-            resolve(result);
-          });
-          if (promise) {
-            promise.then(resolve).catch(reject);
-          }
-        });
-      } catch (err) {
-        console.error("Permission request error:", err);
-      }
-    }
+    registration = await navigator.serviceWorker.ready;
+  } catch (e) {
+    console.error("Error waiting for service worker:", e);
+  }
+  if (!registration) {
+    lastPushError = t("Service worker not found. Please refresh the page and try again.");
+    return false;
+  }
+  const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+  if (!vapidKey) {
+    console.error("Missing VITE_FIREBASE_VAPID_KEY in .env");
+    lastPushError = t("Missing VAPID key configuration.");
+    return false;
+  }
+  const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
+  if (!token) {
+    lastPushError = t("Failed to generate notification token.");
+    return false;
+  }
+  await saveDeviceToken(uid, token, { createdAt: new Date().toISOString(), preferences });
+  try {
+    localStorage.setItem(`dp-push-token-v2-${uid}`, new Date().toISOString().slice(0, 10));
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
 
-    if (permission !== "granted") {
-      toast.error(t("Notification permission denied by browser"));
-      return false;
-    }
+export type EnablePushResult = PushStatus | "dismissed" | "native" | "error";
 
-    const messaging = await firebaseMessaging();
-    if (!messaging) {
-      toast.error(t("Firebase Messaging is not supported on this browser."));
-      return false;
+/**
+ * Turns push on for this device with the phone's / browser's OWN permission popup (the app
+ * shows no popup of its own first). Call it straight from a tap: browsers show the popup only
+ * for a real user action, so nothing is awaited before Notification.requestPermission runs.
+ * - granted: FCM token registered and saved for the user ("granted")
+ * - blocked earlier: never asks again ("denied"); the caller may show the Settings help
+ * - iPhone outside the installed app / old browsers: "ios-install" / "unsupported"
+ * No toasts here: the caller decides what (if anything) to show.
+ */
+export async function enablePush(uid: string, preferences: NotificationPreferences = defaultPreferences): Promise<EnablePushResult> {
+  lastPushError = "";
+  if (Capacitor.isNativePlatform()) return "native";
+  const status = pushStatus();
+  if (status === "unsupported" || status === "ios-install" || status === "denied") return status;
+  try {
+    let permission: NotificationPermission = Notification.permission;
+    if (permission === "default") {
+      // Old Safari only has the callback form; new browsers return a promise.
+      permission = await new Promise<NotificationPermission>((resolve, reject) => {
+        const promise = Notification.requestPermission((result) => resolve(result));
+        if (promise) promise.then(resolve).catch(reject);
+      });
     }
-
-    // Wait for the service worker to be ready to avoid missing registrations in dev mode
-    let registration;
-    try {
-      registration = await navigator.serviceWorker.ready;
-    } catch (e) {
-      console.error("Error waiting for service worker:", e);
-    }
-
-    if (!registration) {
-      toast.error(t("Service worker not found. Please refresh the page and try again."));
-      return false;
-    }
-
-    const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
-    if (!vapidKey) {
-      console.error("Missing VITE_FIREBASE_VAPID_KEY in .env");
-      toast.error(t("Missing VAPID key configuration."));
-      return false;
-    }
-
-    const token = await getToken(messaging, { 
-      vapidKey,
-      serviceWorkerRegistration: registration,
-    });
-    
-    if (token) {
-      // Save token securely under the user's uid in Firestore
-      await saveDeviceToken(uid, token, { createdAt: new Date().toISOString(), preferences });
-      return true;
-    } else {
-      toast.error(t("Failed to generate notification token."));
-      return false;
-    }
+    if (permission === "denied") return "denied";
+    if (permission !== "granted") return "dismissed";
+    return (await registerDeviceToken(uid, preferences)) ? "granted" : "error";
   } catch (error: any) {
     console.error("Error getting notification permission or token", error);
-    // Extract a more helpful error message from Firebase if available
-    const errorMessage = error?.message || t("Unknown error");
-    toast.error(t("Failed to enable notifications: {error}", { error: errorMessage }));
-    return false;
+    lastPushError = error?.message || t("Unknown error");
+    return "error";
+  }
+}
+
+/** Settings switch: same as enablePush, with a short message when it can't be turned on. */
+export async function requestNotificationPermissionAndSaveToken(uid: string, preferences: NotificationPreferences = defaultPreferences) {
+  const result = await enablePush(uid, preferences);
+  if (result === "granted") return true;
+  const help = pushHelp(result);
+  if (help) toast.error(help);
+  else if (result === "error") toast.error(t("Failed to enable notifications: {error}", { error: lastPushError || t("Unknown error") }));
+  return false;
+}
+
+/** The one-line help for a device that can't get notifications right now (or ""). */
+export function pushHelp(status: EnablePushResult): string {
+  switch (status) {
+    case "denied":
+      return t("Notifications are blocked. Turn them on in your phone's Settings > Notifications > DreamPocket (or the browser's site settings).");
+    case "ios-install":
+      return t("On iPhone, notifications work in the installed app: tap Share > Add to Home Screen, then open DreamPocket from your Home Screen.");
+    case "unsupported":
+      return t("This browser can't show notifications. Install the app on your phone to get them.");
+    case "native":
+      return t("Web push is not supported in the native app yet. Please use the website.");
+    default:
+      return "";
   }
 }
 

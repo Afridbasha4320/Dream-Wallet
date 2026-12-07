@@ -1235,5 +1235,9 @@
   "Weak": "弱",
   "Fair": "一般",
   "Good": "良好",
-  "Strong": "强"
+  "Strong": "强",
+  "You have an expense you didn't finish.": "你有一笔支出还没填完。",
+  "Continue": "继续",
+  "We kept what you were typing.": "我们保留了你正在输入的内容。",
+  "Start fresh": "重新开始"
 }

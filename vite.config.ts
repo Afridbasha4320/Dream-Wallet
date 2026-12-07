@@ -12,7 +12,10 @@ export default defineConfig({
     tailwindcss(),
     tsconfigPaths(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt', not 'autoUpdate': autoUpdate reloads the open page the moment a new version
+      // activates (e.g. when the app comes back from Recents after a deploy) and a half-typed
+      // expense was lost. Now the new version waits for "Update now" or the next cold start.
+      registerType: 'prompt',
       includeAssets: ['logo.png', 'logo-text.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'DreamPocket',

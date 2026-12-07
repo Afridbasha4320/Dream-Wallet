@@ -1235,5 +1235,9 @@
   "Weak": "ضعيفة",
   "Fair": "مقبولة",
   "Good": "جيدة",
-  "Strong": "قوية"
+  "Strong": "قوية",
+  "You have an expense you didn't finish.": "لديك مصروف لم تُكمله.",
+  "Continue": "متابعة",
+  "We kept what you were typing.": "احتفظنا بما كنت تكتبه.",
+  "Start fresh": "ابدأ من جديد"
 }

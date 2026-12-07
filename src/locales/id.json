@@ -1235,5 +1235,9 @@
   "Weak": "Lemah",
   "Fair": "Cukup",
   "Good": "Bagus",
-  "Strong": "Kuat"
+  "Strong": "Kuat",
+  "You have an expense you didn't finish.": "Ada pengeluaran yang belum selesai Anda isi.",
+  "Continue": "Lanjutkan",
+  "We kept what you were typing.": "Kami menyimpan yang sedang Anda ketik.",
+  "Start fresh": "Mulai baru"
 }

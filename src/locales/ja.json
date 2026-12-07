@@ -1235,5 +1235,9 @@
   "Weak": "弱い",
   "Fair": "普通",
   "Good": "良い",
-  "Strong": "強い"
+  "Strong": "強い",
+  "You have an expense you didn't finish.": "入力途中の支出があります。",
+  "Continue": "続ける",
+  "We kept what you were typing.": "入力中の内容を保存しておきました。",
+  "Start fresh": "最初からやり直す"
 }

@@ -116,6 +116,7 @@ export function EditFamilyExpenseDialog({
         {open && (
           <ExpenseForm
             key={expense.id}
+            draftKey={`family-edit:${familyId}:${expense.id}`}
             titleKey={guard ? tk("Edit <accent>Travel Expense</accent>") : tk("Edit <accent>Family Expense</accent>")}
             subtitle={t("Changes show for everyone in the group")}
             defaultValues={initial}

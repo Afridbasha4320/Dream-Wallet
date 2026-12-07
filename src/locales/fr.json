@@ -1235,5 +1235,9 @@
   "Weak": "Faible",
   "Fair": "Moyen",
   "Good": "Bon",
-  "Strong": "Fort"
+  "Strong": "Fort",
+  "You have an expense you didn't finish.": "Vous avez une dépense non terminée.",
+  "Continue": "Continuer",
+  "We kept what you were typing.": "Nous avons gardé ce que vous saisissiez.",
+  "Start fresh": "Recommencer"
 }

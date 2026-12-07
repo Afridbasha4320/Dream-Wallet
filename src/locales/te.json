@@ -1235,5 +1235,9 @@
   "Weak": "బలహీనం",
   "Fair": "పర్వాలేదు",
   "Good": "బాగుంది",
-  "Strong": "బలమైనది"
+  "Strong": "బలమైనది",
+  "You have an expense you didn't finish.": "మీరు పూర్తి చేయని ఒక ఖర్చు ఉంది.",
+  "Continue": "కొనసాగించండి",
+  "We kept what you were typing.": "మీరు టైప్ చేస్తున్నది మేము దాచి ఉంచాము.",
+  "Start fresh": "కొత్తగా మొదలుపెట్టండి"
 }

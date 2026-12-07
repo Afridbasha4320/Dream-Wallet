@@ -1,4 +1,4 @@
-import { useState, useRef, type ReactNode } from "react";
+import { useEffect, useState, useRef, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -28,6 +28,7 @@ import { useAuth } from "@/lib/auth";
 import { fetchExpenses } from "@/lib/data";
 import { optimizedImage } from "@/lib/cloudinary";
 import { VoiceExpenseSheet } from "@/components/VoiceExpenseSheet";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/formDraft";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -118,6 +119,7 @@ export function ExpenseForm({
   noFutureDates = false,
   dateLabel = t("Date"),
   voiceSave,
+  draftKey,
 }: {
   /** Whole title as one key, e.g. tk("Add <accent>Expense</accent>"), so each language can order the words. */
   titleKey: string;
@@ -145,6 +147,11 @@ export function ExpenseForm({
     one: (values: ExpenseFormValues) => Promise<void>;
     done: (saved: ExpenseFormValues[]) => void;
   };
+  /**
+   * Keeps a copy of what is typed (per user) under this key, so a reload (Android closing the
+   * app in Recents, an app update) fills the form back in. Cleared on save and on Back.
+   */
+  draftKey?: string;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -200,12 +207,40 @@ export function ExpenseForm({
       setShowCategoryDialog(true);
       return;
     }
+    submittedRef.current = true;
     onValidSubmit(values, { file, imageRemoved });
   }
 
   // Categories the user typed earlier via "Other" come back as their own tiles
   // (read from the same cached expenses query the pages already use).
   const { user } = useAuth();
+
+  // Draft safety net: fill back what was typed before a reload, then keep a copy of every change.
+  const submittedRef = useRef(false);
+  const [restored, setRestored] = useState(false);
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!draftKey || !uid) return;
+    const keys = Object.keys(defaultValues) as (keyof ExpenseFormValues)[];
+    const same = (v: Partial<ExpenseFormValues>) => keys.every((k) => String(v[k] ?? "") === String(defaultValues[k] ?? ""));
+    const saved = loadDraft<Partial<ExpenseFormValues>>(uid, draftKey);
+    if (saved && !same(saved)) {
+      form.reset({ ...defaultValues, ...saved });
+      if (saved.category === "Other" && saved.customCategory) setShowCustomInput(true);
+      setRestored(true);
+    }
+    const sub = form.watch((values) => {
+      if (same(values as Partial<ExpenseFormValues>)) clearDraft(uid, draftKey);
+      else saveDraft(uid, draftKey, values);
+    });
+    return () => {
+      sub.unsubscribe();
+      // Saved (the page moves on after a successful save): the draft is done.
+      if (submittedRef.current) clearDraft(uid, draftKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey, uid]);
+
   const { data: myExpenses = [] } = useQuery({
     queryKey: ["expenses", user?.uid],
     queryFn: () => fetchExpenses(user!.uid),
@@ -257,7 +292,11 @@ export function ExpenseForm({
       <div className="slide-down mx-auto flex w-full max-w-xl items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] pb-2 md:max-w-[980px] md:px-6 md:pt-10">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => {
+            // Back = the user leaves this entry on purpose.
+            clearDraft(uid, draftKey);
+            onBack();
+          }}
           className="grid size-10 cursor-pointer place-items-center rounded-full bg-secondary text-foreground transition-[background-color,scale] duration-200 hover:bg-secondary/80 active:scale-90"
           aria-label={t("Back")}
         >
@@ -322,6 +361,24 @@ export function ExpenseForm({
           <p className="eyebrow mt-0.5 md:mt-3 md:text-[21px] md:leading-[1.38]">
             {subtitle}
           </p>
+        )}
+        {restored && (
+          // Inline (not a toast): a toast at the top would cover the Back button.
+          <div role="status" className="fade-in mt-3 flex items-center justify-between gap-3 rounded-2xl bg-primary/10 py-2 pl-3.5 pr-2 text-[13.5px] text-foreground">
+            <span>{t("We kept what you were typing.")}</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearDraft(uid, draftKey);
+                form.reset(defaultValues);
+                setShowCustomInput(false);
+                setRestored(false);
+              }}
+              className="h-8 shrink-0 rounded-full bg-background px-3 text-[13px] font-medium text-primary transition-[scale] active:scale-95"
+            >
+              {t("Start fresh")}
+            </button>
+          </div>
         )}
         <button
           type="button"
@@ -817,7 +874,14 @@ export function ExpenseForm({
         categories={allCategories.map((c) => c.name)}
         base={voiceBase}
         saveOne={voiceSave?.one}
-        onSavedAll={voiceSave?.done}
+        onSavedAll={
+          voiceSave
+            ? (saved) => {
+                submittedRef.current = true;
+                voiceSave.done(saved);
+              }
+            : undefined
+        }
         onFill={fillFromVoice}
       />
 

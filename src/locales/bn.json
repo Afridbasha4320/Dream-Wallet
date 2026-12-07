@@ -1235,5 +1235,9 @@
   "Weak": "দুর্বল",
   "Fair": "মোটামুটি",
   "Good": "ভালো",
-  "Strong": "শক্ত"
+  "Strong": "শক্ত",
+  "You have an expense you didn't finish.": "আপনার একটি খরচ লেখা শেষ হয়নি।",
+  "Continue": "চালিয়ে যান",
+  "We kept what you were typing.": "আপনি যা লিখছিলেন তা আমরা রেখে দিয়েছি।",
+  "Start fresh": "নতুন করে শুরু করুন"
 }

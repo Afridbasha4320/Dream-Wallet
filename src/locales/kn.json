@@ -1235,5 +1235,9 @@
   "Weak": "ದುರ್ಬಲ",
   "Fair": "ಪರವಾಗಿಲ್ಲ",
   "Good": "ಚೆನ್ನಾಗಿದೆ",
-  "Strong": "ಬಲವಾದ"
+  "Strong": "ಬಲವಾದ",
+  "You have an expense you didn't finish.": "ನೀವು ಪೂರ್ಣಗೊಳಿಸದ ಒಂದು ಖರ್ಚು ಇದೆ.",
+  "Continue": "ಮುಂದುವರಿಸಿ",
+  "We kept what you were typing.": "ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದುದನ್ನು ನಾವು ಉಳಿಸಿದ್ದೇವೆ.",
+  "Start fresh": "ಹೊಸದಾಗಿ ಪ್ರಾರಂಭಿಸಿ"
 }
