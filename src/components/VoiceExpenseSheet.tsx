@@ -115,6 +115,8 @@ export function VoiceExpenseSheet({
   const correctingRef = useRef(false);
   correctingRef.current = correcting;
   const restartForHint = useRef(false);
+  /** Words already heard/typed when the AI step failed: "Try again" resends them instead of asking to speak again. */
+  const retryRef = useRef<{ text: string; spoken?: boolean } | null>(null);
 
   const fillMode = !saveOne;
   const hasMic = voiceSupport().mic || speechSupported();
@@ -195,6 +197,10 @@ export function VoiceExpenseSheet({
         setPhase("review");
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
+        if (input.text) {
+          retryRef.current = { text: input.text, spoken: input.spoken };
+          setTyped(input.text); // "Type instead" opens with the words, ready to fix
+        }
         fail(err instanceof VoiceApiError ? err.message : t("Could not understand that right now. Please try again."));
       }
     },
@@ -261,6 +267,7 @@ export function VoiceExpenseSheet({
 
   const start = useCallback(async () => {
     cleanup();
+    retryRef.current = null;
     setLive("");
     setElapsed(0);
     setError("");
@@ -667,6 +674,11 @@ export function VoiceExpenseSheet({
                 <AlertCircle className="size-7" />
               </div>
               <p className="mt-4 max-w-sm text-[15px] leading-snug text-foreground">{error}</p>
+              {retryRef.current && (
+                <p dir="auto" className="mt-3 max-w-sm break-words rounded-2xl bg-secondary/60 px-3.5 py-2.5 text-[14px] leading-snug text-muted-foreground dark:bg-white/5">
+                  “{retryRef.current.text}”
+                </p>
+              )}
             </div>
           )}
 
@@ -773,7 +785,15 @@ export function VoiceExpenseSheet({
               <FooterButton onClick={() => setPhase("typing")}>
                 <Keyboard className="size-4" /> {t("Type instead")}
               </FooterButton>
-              <FooterButton primary onClick={() => void start()} disabled={!hasMic}>
+              <FooterButton
+                primary
+                onClick={() => {
+                  const again = retryRef.current;
+                  if (again) void process(again);
+                  else void start();
+                }}
+                disabled={!hasMic && !retryRef.current}
+              >
                 <RotateCcw className="size-4" /> {t("Try again")}
               </FooterButton>
             </div>
