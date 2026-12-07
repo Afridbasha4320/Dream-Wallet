@@ -296,7 +296,7 @@ class GeminiError extends Error {
 }
 
 /** Backups when the main model is busy (Google answers 503 "overloaded" at peak times). */
-const FALLBACK_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3-flash-preview", "gemini-flash-latest"];
 /** Busy / rate-limited / server-side errors: worth trying again or on another model. */
 const RETRYABLE = new Set([429, 500, 502, 503, 504]);
 
@@ -323,6 +323,11 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
     },
   });
   let last = new GeminiError("ai-failed", 502, "no attempt");
+  const tried: string[] = [];
+  const fail = (code: string, status: number, why: string) => {
+    tried.push(why);
+    return new GeminiError(code, status, tried.join(", "));
+  };
 
   for (let i = 0; i < plan.length; i++) {
     const model = plan[i]!;
@@ -341,8 +346,8 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
       if (!res.ok) {
         const detail = (await res.text().catch(() => "")).slice(0, 300);
         console.error("voice-expense gemini", model, res.status, detail);
-        if (res.status === 400 && model === primary) throw new GeminiError("bad-audio", 422, `gemini 400 ${model}`);
-        last = new GeminiError("ai-failed", 502, `gemini ${res.status} ${model}`);
+        if (res.status === 400 && model === primary) throw fail("bad-audio", 422, `${model} 400`);
+        last = fail("ai-failed", 502, `${model} ${res.status}`);
         if (RETRYABLE.has(res.status) || model !== primary) continue;
         throw last;
       }
@@ -355,13 +360,13 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
       } catch {
         const finish = out.candidates?.[0]?.finishReason ?? "none";
         console.error("voice-expense parse", model, finish, text.length);
-        last = new GeminiError("ai-failed", 502, `parse ${finish} ${model}`);
+        last = fail("ai-failed", 502, `${model} parse ${finish}`);
         continue;
       }
     } catch (err) {
       if (err instanceof GeminiError) throw err;
       const aborted = (err as Error).name === "AbortError";
-      last = new GeminiError(aborted ? "timeout" : "ai-failed", 504, aborted ? `timeout ${model}` : `fetch ${(err as Error).name}`);
+      last = fail(aborted ? "timeout" : "ai-failed", 504, aborted ? `${model} timeout` : `${model} fetch ${(err as Error).name}`);
       if (aborted) break;
     } finally {
       clearTimeout(timer);
