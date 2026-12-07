@@ -93,8 +93,8 @@ function AddExpenseRoute() {
   }
 
   const createMutation = useMutation({
-    mutationFn: ({ values, file }: { values: FormValues; file: File | null }) => saveExpense(values, file),
-    onSuccess: (_data, { values }) => {
+    mutationFn: ({ values, file }: { values: FormValues; file: File | null; next?: () => void }) => saveExpense(values, file),
+    onSuccess: (_data, { values, next }) => {
       queryClient.invalidateQueries({ queryKey: ["expenses"] });
       queryClient.invalidateQueries({ queryKey: ["budgets"] });
       const isProfit = isBudgetMode && values.entryType === "profit";
@@ -111,6 +111,12 @@ function AddExpenseRoute() {
               ? t("Budget expense added successfully!")
               : t("Expense added successfully!"),
       );
+      // More spoken expenses waiting: the form fills in the next one, the page stays.
+      if (next) {
+        setUploadProgress(0);
+        next();
+        return;
+      }
       if (isBudgetMode) {
         navigate({ to: "/budget", search: { month: savedMonth } });
       } else {
@@ -121,24 +127,6 @@ function AddExpenseRoute() {
       toast.error(error.message || t("Failed to add expense"));
     },
   });
-
-  /** After voice entries were confirmed and saved (one or more). */
-  function afterVoiceSave(saved: FormValues[]) {
-    if (!saved.length) return;
-    queryClient.invalidateQueries({ queryKey: ["expenses"] });
-    queryClient.invalidateQueries({ queryKey: ["budgets"] });
-    const total = saved.reduce((sum, v) => sum + (v.entryType === "profit" ? 0 : Math.abs(Number(v.amount) || 0)), 0);
-    playMoneyAnimation({ type: total > 0 ? "expense" : "income", amount: total || Math.abs(Number(saved[0]!.amount) || 0) });
-    toast.success(
-      saved.length === 1
-        ? isBudgetMode
-          ? t("Budget expense added successfully!")
-          : t("Expense added successfully!")
-        : t("{n} expenses added", { n: saved.length }),
-    );
-    if (isBudgetMode) navigate({ to: "/budget", search: { month: saved[0]!.date.slice(0, 7) } });
-    else navigate({ to: "/" });
-  }
 
   function handleBack() {
     if (isBudgetMode) {
@@ -174,8 +162,8 @@ function AddExpenseRoute() {
       isPending={createMutation.isPending}
       uploadProgress={uploadProgress}
       onBack={handleBack}
-      onSubmit={(values, { file }) => createMutation.mutate({ values, file })}
-      voiceSave={{ one: (values) => saveExpense(values, null), done: afterVoiceSave }}
+      onSubmit={(values, { file, next }) => createMutation.mutate({ values, file, next })}
+      voiceAdd
     />
   );
 }

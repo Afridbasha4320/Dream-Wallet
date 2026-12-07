@@ -100,6 +100,11 @@ export type ExpenseFormSubmitExtras = {
   file: File | null;
   /** true when an existing receipt was removed (edit mode) */
   imageRemoved: boolean;
+  /**
+   * Set while more spoken expenses are waiting (voice queue): call it after a successful save instead of
+   * leaving the page, and the form fills in the next one. Undefined for the last one and for manual entries.
+   */
+  next?: () => void;
 };
 
 export function ExpenseForm({
@@ -119,7 +124,7 @@ export function ExpenseForm({
   noFutureDates = false,
   budgetMonth,
   dateLabel = t("Date"),
-  voiceSave,
+  voiceAdd = false,
   draftKey,
 }: {
   /** Whole title as one key, e.g. tk("Add <accent>Expense</accent>"), so each language can order the words. */
@@ -141,13 +146,10 @@ export function ExpenseForm({
   noFutureDates?: boolean;
   dateLabel?: string;
   /**
-   * Voice entry on add screens: each confirmed expense is saved with `one` (the page's own save path),
-   * then `done` runs once with everything saved. Without it (edit screens) voice only fills this form.
+   * Add screens: several spoken expenses fill this form one after another (see `next` in the submit extras).
+   * Without it (edit screens) voice fills in the first one only.
    */
-  voiceSave?: {
-    one: (values: ExpenseFormValues) => Promise<void>;
-    done: (saved: ExpenseFormValues[]) => void;
-  };
+  voiceAdd?: boolean;
   /**
    * Keeps a copy of what is typed (per user) under this key, so a reload (Android closing the
    * app in Recents, an app update) fills the form back in. Cleared on save and on Back.
@@ -211,7 +213,7 @@ export function ExpenseForm({
       return;
     }
     submittedRef.current = true;
-    onValidSubmit(values, { file, imageRemoved });
+    onValidSubmit(values, { file, imageRemoved, next: voiceQueueRef.current.length ? nextVoiceItem : undefined });
   }
 
   // Categories the user typed earlier via "Other" come back as their own tiles
@@ -266,23 +268,55 @@ export function ExpenseForm({
     ...(otherIdx < 0 ? [] : CATEGORIES.slice(otherIdx)),
   ];
 
-  const [voiceNote, setVoiceNote] = useState<{ said: string; question: string } | null>(null);
+  const [voiceNote, setVoiceNote] = useState<{ said: string; question: string; index: number; total: number } | null>(null);
   const voiceNoteRef = useRef<HTMLDivElement>(null);
+  /** Spoken expenses still waiting after the one in the form (voice queue, add screens only). */
+  const [voiceQueue, setVoiceQueue] = useState<ExpenseFormValues[]>([]);
+  const voiceQueueRef = useRef<ExpenseFormValues[]>([]);
+  voiceQueueRef.current = voiceQueue;
 
   function openVoice() {
     setVoiceBase({ ...defaultValues, ...form.getValues() });
     setVoiceOpen(true);
   }
 
-  /** Voice details → this form (edit screens, or "Open in the full form"); the user still taps the form's own button. */
-  function fillFromVoice(v: ExpenseFormValues, info?: { said: string; question: string }) {
+  /**
+   * Voice → this form, never a second form (founder rule 2026-12-07). Several expenses come one after another:
+   * the first fills the form now, the rest wait in `voiceQueue`; the user checks each and taps the form's button.
+   */
+  function fillFromVoice(list: ExpenseFormValues[], info: { said: string; question: string }) {
+    const items = voiceAdd ? list : list.slice(0, 1);
+    const first = items[0];
+    if (!first) return;
+    const onlyFirst = !voiceAdd && list.length > 1 ? t("Only one expense can be edited here, so the first one will be used.") : "";
     const opts = { shouldDirty: true, shouldValidate: true } as const;
-    (["title", "amount", "category", "customCategory", "date", "paymentType", "upiApp", "description"] as const).forEach((k) =>
-      form.setValue(k, v[k] as never, opts),
+    (["title", "amount", "category", "customCategory", "date", "paymentType", "upiApp", "customUpiApp", "description"] as const).forEach((k) =>
+      form.setValue(k, first[k] as never, opts),
     );
-    if (defaultValues.isBudgetExpense && v.entryType) form.setValue("entryType", v.entryType, opts);
-    // The check happens right here in this form: a card on top shows what was said, the user taps the form's button.
-    setVoiceNote({ said: info?.said ?? "", question: info?.question ?? "" });
+    if (defaultValues.isBudgetExpense && first.entryType) form.setValue("entryType", first.entryType, opts);
+    setVoiceQueue(items.slice(1));
+    showVoiceNote({ said: info.said, question: [info.question, onlyFirst].filter(Boolean).join(" "), index: 1, total: items.length });
+  }
+
+  function showVoiceNote(note: { said: string; question: string; index: number; total: number }) {
+    setVoiceNote(note);
+    requestAnimationFrame(() => voiceNoteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  }
+
+  /** Next spoken expense into the form (after the page saved the current one, or "Skip this one"). */
+  function nextVoiceItem() {
+    const [next, ...rest] = voiceQueueRef.current;
+    if (!next) return;
+    voiceQueueRef.current = rest;
+    setVoiceQueue(rest);
+    submittedRef.current = false;
+    form.reset({ ...defaultValues, ...next });
+    setFile(null);
+    setPreview(existingImageUrl);
+    setImageRemoved(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    setShowCustomInput(next.category === "Other" && !!next.customCategory);
+    setVoiceNote((n) => n && { said: n.said, question: "", index: n.index + 1, total: n.total });
     requestAnimationFrame(() => voiceNoteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
 
@@ -397,7 +431,7 @@ export function ExpenseForm({
             <span className="voice-cta-ping" aria-hidden />
             <Mic className="relative size-4" />
           </span>
-          {voiceSave ? t("Speak your expense") : t("Speak the changes")}
+          {voiceAdd ? t("Speak your expense") : t("Speak the changes")}
         </button>
         {voiceNote && (
           <div
@@ -410,6 +444,11 @@ export function ExpenseForm({
                 <Mic className="size-3.5" />
               </span>
               <div className="min-w-0 flex-1">
+                {voiceNote.total > 1 && (
+                  <p className="mb-1.5 inline-flex rounded-full bg-primary px-2.5 py-0.5 text-[12.5px] font-semibold text-primary-foreground">
+                    {t("Expense {n} of {total}", { n: voiceNote.index, total: voiceNote.total })}
+                  </p>
+                )}
                 {voiceNote.said && (
                   <>
                     <p className="text-[12px] font-medium text-muted-foreground">{t("You said")}</p>
@@ -424,12 +463,27 @@ export function ExpenseForm({
                   </p>
                 )}
                 <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-primary">
-                  {t("Details filled in. Check them and tap {button}.", { button: submitLabel })}
+                  {voiceQueue.length
+                    ? t("Details filled in. Check them and tap {button}. The next one fills in after that.", { button: submitLabel })
+                    : t("Details filled in. Check them and tap {button}.", { button: submitLabel })}
                 </p>
+                {voiceQueue.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={nextVoiceItem}
+                    disabled={isPending}
+                    className="mt-2 h-9 cursor-pointer rounded-full bg-background px-3.5 text-[13px] font-medium text-muted-foreground ring-1 ring-foreground/10 transition-[scale] hover:text-foreground active:scale-95 disabled:opacity-50"
+                  >
+                    {t("Skip this one")}
+                  </button>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => setVoiceNote(null)}
+                onClick={() => {
+                  setVoiceNote(null);
+                  setVoiceQueue([]);
+                }}
                 aria-label={t("Close")}
                 className="-mr-1.5 -mt-1 grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-black/5 dark:hover:bg-white/10"
               >
@@ -920,15 +974,6 @@ export function ExpenseForm({
         noFutureDates={noFutureDates}
         categories={allCategories.map((c) => c.name)}
         base={voiceBase}
-        saveOne={voiceSave?.one}
-        onSavedAll={
-          voiceSave
-            ? (saved) => {
-                submittedRef.current = true;
-                voiceSave.done(saved);
-              }
-            : undefined
-        }
         onFill={fillFromVoice}
       />
 

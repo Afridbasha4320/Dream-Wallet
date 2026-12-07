@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -83,33 +83,9 @@ export function AddFamilyExpenseDialog({
       });
   }
 
-  async function saveVoiceOne(values: ExpenseFormValues) {
-    const id = await saveFamilyExpense(values, null);
-    if (travel) void sendFamilyPush({ type: "travel-expense", familyId, expenseId: id });
-    lastVoice.current = { id, date: values.date, amount: Number(values.amount) || 0 };
-  }
-  const lastVoice = useRef<{ id: string; date: string; amount: number } | null>(null);
-
-  function afterVoiceSave(saved: ExpenseFormValues[]) {
-    if (!saved.length) return;
-    queryClient.invalidateQueries({ queryKey: ["familyExpenses", familyId] });
-    playMoneyAnimation({ type: "expense", amount: saved.reduce((s, v) => s + (Number(v.amount) || 0), 0) });
-    const d = saved[0]!.date;
-    toast.success(
-      saved.length > 1
-        ? t("{n} expenses added", { n: saved.length })
-        : d === todayISO()
-          ? t("Family expense added for today")
-          : t("Family expense added for {date}", { date: formatDate(new Date(`${d}T00:00:00`), { day: "2-digit", month: "short", year: "numeric" }) }),
-    );
-    if (lastVoice.current) onAdded?.(lastVoice.current);
-    lastVoice.current = null;
-    setOpen(false);
-  }
-
   const createMutation = useMutation({
-    mutationFn: ({ values, file }: { values: ExpenseFormValues; file: File | null }) => saveFamilyExpense(values, file),
-    onSuccess: (id, { values }) => {
+    mutationFn: ({ values, file }: { values: ExpenseFormValues; file: File | null; next?: () => void }) => saveFamilyExpense(values, file),
+    onSuccess: (id, { values, next }) => {
       queryClient.invalidateQueries({ queryKey: ["familyExpenses", familyId] });
       playMoneyAnimation({ type: "expense", amount: Number(values.amount) || 0 });
       toast.success(
@@ -119,8 +95,10 @@ export function AddFamilyExpenseDialog({
       );
       onAdded?.({ id, date: values.date, amount: Number(values.amount) || 0 });
       if (travel) void sendFamilyPush({ type: "travel-expense", familyId, expenseId: id });
-      setOpen(false);
       setUploadProgress(0);
+      // More spoken expenses waiting: the form fills in the next one and stays open.
+      if (next) next();
+      else setOpen(false);
     },
     onError: (error: any) => {
       toast.error(error.message || t("Failed to add family expense"));
@@ -165,8 +143,8 @@ export function AddFamilyExpenseDialog({
             isPending={createMutation.isPending}
             uploadProgress={uploadProgress}
             onBack={() => setOpen(false)}
-            onSubmit={(values, { file }) => createMutation.mutate({ values, file })}
-            voiceSave={{ one: saveVoiceOne, done: afterVoiceSave }}
+            onSubmit={(values, { file, next }) => createMutation.mutate({ values, file, next })}
+            voiceAdd
           />
         )}
       </DialogContent>
