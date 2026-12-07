@@ -1,9 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
   GoogleAuthProvider,
-  OAuthProvider,
   createUserWithEmailAndPassword,
-  getAdditionalUserInfo,
   onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -36,7 +34,6 @@ type AuthContextValue = {
   signUpWithEmail: (username: string, email: string, password: string) => Promise<User>;
   loginWithEmail: (email: string, password: string) => Promise<User>;
   loginWithGoogle: () => Promise<User>;
-  loginWithApple: () => Promise<User>;
   sendVerification: () => Promise<void>;
   checkVerification: () => Promise<boolean>;
   sendReset: (email: string) => Promise<void>;
@@ -213,55 +210,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return cred.user;
   }, []);
 
-  const loginWithApple = useCallback(async () => {
-    const { auth } = initFirebase(await getFirebaseConfig());
-    const provider = new OAuthProvider("apple.com");
-    provider.addScope("email");
-    provider.addScope("name");
-
-    try {
-      const cred = await signInWithPopup(auth, provider);
-
-      // Apple only provides user's full name on the FIRST authorization.
-      let displayName = cred.user.displayName;
-      if (!displayName) {
-        const additionalInfo = getAdditionalUserInfo(cred);
-        const profile = additionalInfo?.profile as Record<string, unknown> | undefined;
-        if (profile) {
-          const first = (profile["firstName"] || profile["first_name"] || "") as string;
-          const last = (profile["lastName"] || profile["last_name"] || "") as string;
-          const combined = `${first} ${last}`.trim();
-          if (combined) displayName = combined;
-        }
-      }
-
-      if (!displayName && cred.user.email) {
-        displayName = cred.user.email.split("@")[0];
-      }
-
-      if (displayName && !cred.user.displayName) {
-        try {
-          await updateProfile(cred.user, { displayName });
-        } catch {
-          // Non-blocking
-        }
-      }
-
-      await upsertUserDoc({
-        uid: cred.user.uid,
-        username: displayName || "Apple User",
-        email: cred.user.email ?? "",
-        photoURL: cred.user.photoURL,
-        provider: "apple",
-      });
-
-      return cred.user;
-    } catch (err) {
-      console.error("Apple Sign-In error:", err);
-      throw err;
-    }
-  }, []);
-
   const sendVerification = useCallback(async () => {
     const { auth } = initFirebase(await getFirebaseConfig());
     const currentUser = auth.currentUser;
@@ -302,7 +250,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signUpWithEmail,
       loginWithEmail,
       loginWithGoogle,
-      loginWithApple,
       sendVerification,
       checkVerification,
       sendReset,
@@ -317,7 +264,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signUpWithEmail,
       loginWithEmail,
       loginWithGoogle,
-      loginWithApple,
       sendVerification,
       checkVerification,
       sendReset,

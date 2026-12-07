@@ -1,13 +1,17 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   AuthLayout,
+  EmailButton,
   Field,
+  FormError,
   GoogleButton,
-  AppleButton,
+  OrDivider,
+  PasswordInput,
+  PrimaryButton,
+  authLinkClass,
   inputClass,
-  primaryButtonClass,
 } from "@/components/AuthLayout";
 import { friendlyAuthError, isUserEmailVerificationRequired, useAuth } from "@/lib/auth";
 import { t } from "@/lib/i18n";
@@ -32,12 +36,15 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  const { loginWithEmail, loginWithGoogle, loginWithApple, user, loading } = useAuth();
+  const { loginWithEmail, loginWithGoogle, user, loading } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The email + password boxes open from "Continue with Email" (or the Login button). */
+  const [emailOpen, setEmailOpen] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!loading && user) {
@@ -49,9 +56,19 @@ function LoginPage() {
     }
   }, [loading, user, navigate]);
 
+  function openEmail() {
+    setEmailOpen(true);
+    // Focus after the boxes start to open, so the phone keyboard comes up on the email box.
+    setTimeout(() => emailRef.current?.focus({ preventScroll: false }), 60);
+  }
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    if (!emailOpen) {
+      openEmail();
+      return;
+    }
     if (!email.trim() || !password) {
       setError(t("Please enter your email and password."));
       return;
@@ -84,78 +101,73 @@ function LoginPage() {
     }
   }
 
-  async function apple() {
-    setError(null);
-    setBusy(true);
-    try {
-      await loginWithApple();
-      navigate({ to: "/", replace: true });
-    } catch (err) {
-      setError(friendlyAuthError(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <AuthLayout
-      title={t("Welcome back")}
-      subtitle={t("Log in to manage your home expenses")}
+      title={t("Welcome Back")}
+      emoji="👋"
+      subtitle={t("Sign in to continue your money journey")}
       footer={
         <>
-          {t("New here?")}{" "}
-          <Link to="/signup" className="inline-flex min-h-11 items-center px-1 font-medium text-primary underline-offset-4 transition-colors duration-200 hover:underline">
+          {t("New to Dream Pocket?")}{" "}
+          <Link to="/signup" className={authLinkClass}>
             {t("Create an account")}
           </Link>
         </>
       }
     >
-      <form onSubmit={submit} className="stagger space-y-4">
-        <Field label={t("Email")}>
-          <input
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            className={inputClass}
-          />
-        </Field>
-        <Field label={t("Password")}>
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className={inputClass}
-          />
-        </Field>
-
-        <div className="flex justify-end">
-          <Link to="/forgot-password" className="-my-2 -mr-1 inline-flex min-h-11 items-center px-1 text-[14px] text-primary underline-offset-4 transition-colors duration-200 hover:underline">
-            {t("Forgot password?")}
-          </Link>
+      <form onSubmit={submit} noValidate className="space-y-3.5">
+        <div className="dp-rise" style={{ animationDelay: "260ms" }}>
+          <GoogleButton onClick={google} loading={busy} />
         </div>
 
-        {error && (
-          <p className="slide-down rounded-xl bg-destructive/10 px-4 py-3 text-[14px] font-medium text-destructive">{error}</p>
+        {/* "Continue with Email" turns into the email + password boxes */}
+        <div className="dp-rise" style={{ animationDelay: "340ms" }}>
+          {!emailOpen && <EmailButton onClick={openEmail} />}
+          <div className="dp-expand" data-open={emailOpen} aria-hidden={!emailOpen}>
+            <div className="space-y-3.5">
+              <Field label={t("Email")}>
+                <input
+                  ref={emailRef}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  className={inputClass}
+                  tabIndex={emailOpen ? 0 : -1}
+                />
+              </Field>
+              <Field label={t("Password")}>
+                <PasswordInput
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  tabIndex={emailOpen ? 0 : -1}
+                />
+              </Field>
+              <div className="-mt-1 flex justify-end">
+                <Link to="/forgot-password" className="-my-1 inline-flex min-h-11 items-center px-1 text-[14px] font-semibold text-primary underline-offset-4 hover:underline" tabIndex={emailOpen ? 0 : -1}>
+                  {t("Forgot password?")}
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {!emailOpen && (
+          <div className="dp-rise" style={{ animationDelay: "420ms" }}>
+            <OrDivider />
+          </div>
         )}
 
-        <button type="submit" disabled={busy} className={primaryButtonClass}>
-          {busy ? t("Logging in…") : t("Log in")}
-        </button>
+        {error && <FormError>{error}</FormError>}
+
+        <div className="dp-rise" style={{ animationDelay: "480ms" }}>
+          <PrimaryButton busy={busy}>{busy ? t("Logging in…") : t("Login to Dream Pocket")}</PrimaryButton>
+        </div>
       </form>
-
-      <div className="fade-in my-6 flex items-center gap-3 text-[12px] font-medium tracking-[0.08em] text-muted-foreground">
-        <span className="h-px flex-1 bg-border" /> {t("OR")} <span className="h-px flex-1 bg-border" />
-      </div>
-
-      <div className="stagger space-y-3">
-        <GoogleButton onClick={google} loading={busy} />
-        <AppleButton onClick={apple} loading={busy} />
-      </div>
     </AuthLayout>
   );
 }

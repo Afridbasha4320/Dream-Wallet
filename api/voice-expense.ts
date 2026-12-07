@@ -288,6 +288,8 @@ class GeminiError extends Error {
   constructor(
     message: string,
     readonly status = 502,
+    /** Short reason for the logs and the response (no secrets): "gemini 429", "parse MAX_TOKENS", "timeout". */
+    readonly why = "",
   ) {
     super(message);
   }
@@ -319,7 +321,7 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
     if (!res.ok) {
       const detail = (await res.text().catch(() => "")).slice(0, 300);
       console.error("voice-expense gemini", res.status, detail);
-      throw new GeminiError(res.status === 400 ? "bad-audio" : "ai-failed", res.status === 400 ? 422 : 502);
+      throw new GeminiError(res.status === 400 ? "bad-audio" : "ai-failed", res.status === 400 ? 422 : 502, `gemini ${res.status}`);
     }
     const body = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
@@ -328,11 +330,14 @@ async function callGemini(system: string, parts: Json[], schema: Json, maxTokens
     try {
       return JSON.parse(text) as Json;
     } catch {
-      throw new GeminiError("ai-failed");
+      const finish = body.candidates?.[0]?.finishReason ?? "none";
+      console.error("voice-expense parse", finish, text.length);
+      throw new GeminiError("ai-failed", 502, `parse ${finish}`);
     }
   } catch (err) {
     if (err instanceof GeminiError) throw err;
-    throw new GeminiError((err as Error).name === "AbortError" ? "timeout" : "ai-failed", 504);
+    const aborted = (err as Error).name === "AbortError";
+    throw new GeminiError(aborted ? "timeout" : "ai-failed", 504, aborted ? "timeout" : `fetch ${(err as Error).name}`);
   } finally {
     clearTimeout(timer);
   }
@@ -382,8 +387,8 @@ export async function POST(request: Request): Promise<Response> {
         PARTIAL_SYSTEM + (hint ? ` The user said they speak ${hint} (other languages may be mixed in).` : ""),
         audioPart,
         { type: "OBJECT", properties: { transcript: { type: "STRING" } }, required: ["transcript"] },
-        400,
-        12_000,
+        1024,
+        15_000,
       );
       return json({ transcript: typeof raw.transcript === "string" ? raw.transcript.trim().slice(0, 2000) : "" });
     }
@@ -419,7 +424,7 @@ export async function POST(request: Request): Promise<Response> {
     return json(normalizeVoiceResult(raw, ctx));
   } catch (err) {
     const e = err instanceof GeminiError ? err : new GeminiError("ai-failed");
-    return json({ error: ERRORS[e.message] ?? ERRORS["ai-failed"], code: e.message }, e.status);
+    return json({ error: ERRORS[e.message] ?? ERRORS["ai-failed"], code: e.message, why: e.why || undefined }, e.status);
   }
 }
 

@@ -1498,3 +1498,208 @@ body { letter-spacing: -0.011em; }
   background-position: right 0.7rem center;
   background-size: 16px;
 }
+
+/* ------------------------------------------------------------------ Auth screens
+ * Login / sign-up / forgot password (AuthLayout.tsx, MoneyScene.tsx), after
+ * docs/design/login-reference.png. `.dp-auth` scopes the violet theme to these screens.
+ * Keyframes only animate FROM hidden, so with reduced motion everything shows at rest. */
+.dp-auth {
+  --auth-bg: #f3efff;
+  --auth-sheet: #ffffff;
+  --auth-ink: #1c1543;
+  --auth-muted: #5d5878;
+  --auth-line: rgb(28 21 67 / 0.12);
+  --primary: #6a38ee;
+  --primary-foreground: #ffffff;
+  --ring: #6a38ee;
+}
+.dark .dp-auth {
+  --auth-bg: #0b0818;
+  --auth-sheet: #130e26;
+  --auth-ink: #f4f1ff;
+  --auth-muted: #b3abd1;
+  --auth-line: rgb(255 255 255 / 0.12);
+  --primary: #a88dff;
+  --primary-foreground: #14082f;
+  --ring: #a88dff;
+}
+.dp-auth-photo { animation: dp-fade 1.2s ease-out backwards, dp-ken-burns 30s ease-in-out infinite alternate; }
+.dark .dp-auth-photo { filter: brightness(0.62) saturate(0.95); }
+.dp-auth-wash {
+  background:
+    linear-gradient(90deg, rgb(243 239 255 / 0.94) 0%, rgb(243 239 255 / 0.74) 26%, rgb(243 239 255 / 0.16) 52%, rgb(243 239 255 / 0) 68%),
+    linear-gradient(180deg, rgb(243 239 255 / 0.6) 0%, rgb(243 239 255 / 0) 38%);
+}
+.dark .dp-auth-wash {
+  background:
+    linear-gradient(90deg, rgb(11 8 24 / 0.94) 0%, rgb(11 8 24 / 0.72) 30%, rgb(11 8 24 / 0.3) 58%, rgb(11 8 24 / 0.2) 100%),
+    linear-gradient(180deg, rgb(11 8 24 / 0.55) 0%, rgb(11 8 24 / 0) 40%);
+}
+.dp-auth-wash-top { background: linear-gradient(180deg, rgb(243 239 255 / 0.9) 0%, rgb(243 239 255 / 0.5) 34%, rgb(243 239 255 / 0) 62%); }
+.dark .dp-auth-wash-top { background: linear-gradient(180deg, rgb(11 8 24 / 0.85) 0%, rgb(11 8 24 / 0.45) 40%, rgb(11 8 24 / 0.15) 100%); }
+
+.dp-logo-tile { background: #fff; box-shadow: 0 1px 2px rgb(28 21 67 / 0.06), 0 10px 26px -10px rgb(76 29 149 / 0.45); }
+.dp-feature-tile {
+  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 8px 22px -12px rgb(76 29 149 / 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.dark .dp-feature-tile { background: rgb(255 255 255 / 0.07); border-color: rgb(255 255 255 / 0.12); box-shadow: none; }
+.dp-glass-pill {
+  color: var(--auth-ink);
+  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 6px 18px -10px rgb(76 29 149 / 0.4);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.dark .dp-glass-pill { background: rgb(19 14 38 / 0.7); border-color: rgb(255 255 255 / 0.12); }
+.dp-ink-gradient {
+  background: linear-gradient(100deg, #7c3aed 0%, #6a38ee 45%, #4f1fc9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.dark .dp-ink-gradient { background-image: linear-gradient(100deg, #c4b2ff 0%, #a88dff 50%, #8f6dff 100%); }
+.dp-swoosh { color: var(--primary); stroke-dasharray: 1; animation: dp-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.7s both; }
+
+@media (min-width: 1024px) {
+  .dp-card {
+    background: rgb(255 255 255 / 0.74);
+    border: 1px solid rgb(255 255 255 / 0.9);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 40px 90px -30px rgb(76 29 149 / 0.45), 0 12px 30px -18px rgb(28 21 67 / 0.25);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+  }
+  .dark .dp-card { background: rgb(19 14 38 / 0.72); border-color: rgb(255 255 255 / 0.1); box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.7); }
+}
+
+/* Inputs + buttons */
+.dp-input {
+  height: 52px;
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid rgb(28 21 67 / 0.12);
+  background: rgb(255 255 255 / 0.85);
+  padding: 0 1rem;
+  font-size: 16px;
+  color: var(--auth-ink);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.dp-input::placeholder { color: rgb(93 88 120 / 0.7); }
+.dp-input:hover { border-color: rgb(106 56 238 / 0.35); }
+.dp-input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgb(106 56 238 / 0.14); background: #fff; }
+.dark .dp-input { background: rgb(255 255 255 / 0.05); border-color: rgb(255 255 255 / 0.14); }
+.dark .dp-input::placeholder { color: rgb(179 171 209 / 0.6); }
+.dark .dp-input:focus { background: rgb(255 255 255 / 0.08); box-shadow: 0 0 0 4px rgb(168 141 255 / 0.18); }
+
+.dp-btn {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  border-radius: 9999px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, background-color 0.2s ease, opacity 0.2s;
+}
+.dp-btn:active { transform: scale(0.97); }
+@media (hover: hover) { .dp-btn:hover { transform: translateY(-1.5px); } .dp-btn:active { transform: scale(0.97); } }
+.dp-btn:disabled { cursor: default; opacity: 0.65; transform: none; }
+.dp-btn:focus-visible { outline: none; box-shadow: 0 0 0 4px rgb(106 56 238 / 0.3); }
+.dp-btn-white {
+  background: #fff;
+  color: var(--auth-ink);
+  border: 1px solid rgb(28 21 67 / 0.08);
+  box-shadow: 0 1px 2px rgb(28 21 67 / 0.06), 0 10px 24px -14px rgb(76 29 149 / 0.35);
+}
+@media (hover: hover) { .dp-btn-white:hover { box-shadow: 0 1px 2px rgb(28 21 67 / 0.06), 0 16px 30px -14px rgb(76 29 149 / 0.45); } }
+.dark .dp-btn-white { background: rgb(255 255 255 / 0.06); border-color: rgb(255 255 255 / 0.14); box-shadow: none; }
+.dp-btn-soft { background: #ede7ff; color: var(--auth-ink); border: 1px solid rgb(106 56 238 / 0.14); }
+@media (hover: hover) { .dp-btn-soft:hover { background: #e4dcff; } }
+.dark .dp-btn-soft { background: rgb(168 141 255 / 0.14); border-color: rgb(168 141 255 / 0.22); }
+.dp-btn-primary {
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(135deg, #8b5cf6 0%, #6a38ee 48%, #5120d4 100%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 14px 30px -12px rgb(106 56 238 / 0.75);
+}
+@media (hover: hover) { .dp-btn-primary:hover { box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 20px 40px -14px rgb(106 56 238 / 0.85); } }
+.dp-btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.34) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: dp-shimmer 4.2s ease-in-out 2.4s infinite;
+  pointer-events: none;
+}
+.dp-arrow-icon { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (hover: hover) { .dp-btn-primary:hover .dp-arrow-icon { transform: translateX(4px); } }
+[dir="rtl"] .dp-arrow-icon { transform: scaleX(-1); }
+@media (hover: hover) { [dir="rtl"] .dp-btn-primary:hover .dp-arrow-icon { transform: scaleX(-1) translateX(4px); } }
+.dp-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2.5px solid rgb(255 255 255 / 0.35);
+  border-top-color: #fff;
+  animation: dp-spin 0.8s linear infinite;
+}
+@keyframes dp-spin { to { transform: rotate(360deg); } }
+
+/* Entrances */
+.dp-rise { animation: dp-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.dp-card-in { animation: dp-card-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; }
+.dp-wave { transform-origin: 70% 70%; animation: dp-hand-wave 2s ease-in-out 0.9s 2; }
+.dp-expand { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease; }
+.dp-expand[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
+.dp-expand > * { min-height: 0; overflow: hidden; }
+.dp-expand[data-open="true"] > * { overflow: visible; }
+
+/* Scene */
+.dp-sun { transform-box: fill-box; transform-origin: center; animation: dp-sun-pulse 6s ease-in-out infinite; }
+.dp-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: dp-bar-grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dp-trend { stroke-dasharray: 1; animation: dp-draw 1.8s cubic-bezier(0.65, 0, 0.35, 1) 0.5s both; }
+.dp-arrow { transform-box: fill-box; transform-origin: 100% 0; animation: dp-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 2.2s both; }
+.dp-coin-fall { animation: dp-coin-fall 0.75s cubic-bezier(0.3, 1.35, 0.6, 1) both; }
+.dp-coin-drop { animation: dp-coin-drop 0.6s cubic-bezier(0.3, 1.35, 0.6, 1) both; }
+.dp-stem { stroke-dasharray: 1; animation: dp-draw 1.1s cubic-bezier(0.33, 0, 0.2, 1) 1.3s both; }
+.dp-leaf { transform-origin: 0 0; animation: dp-leaf-grow 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.dp-plant { transform-box: fill-box; transform-origin: 50% 100%; animation: dp-sway 7s ease-in-out 3.2s infinite; }
+.dp-coin-float { opacity: 0; animation: dp-float 3.9s ease-out infinite; }
+.dp-sparkle { transform-box: fill-box; transform-origin: center; animation: dp-twinkle 3.4s ease-in-out infinite both; }
+
+/* Password steps */
+.dp-meter > span { transition: background-color 0.35s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); transform-origin: left; }
+.dp-step-dot { transition: background-color 0.25s, color 0.25s, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.dp-step[data-ok="true"] .dp-step-dot { transform: scale(1.08); }
+
+@keyframes dp-draw { from { stroke-dashoffset: 1; } }
+@keyframes dp-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes dp-card-in { from { opacity: 0; transform: translateY(26px) scale(0.985); } }
+@keyframes dp-hand-wave { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(16deg); } 40% { transform: rotate(-8deg); } 60% { transform: rotate(14deg); } 80% { transform: rotate(-4deg); } }
+@keyframes dp-shimmer { 0% { transform: translateX(-120%); } 38%, 100% { transform: translateX(120%); } }
+@keyframes dp-sun-pulse { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes dp-bar-grow { from { opacity: 0; transform: scaleY(0); } }
+@keyframes dp-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes dp-coin-fall { 0% { opacity: 0; transform: translateY(-240px); } 25% { opacity: 1; } }
+@keyframes dp-coin-drop { 0% { opacity: 0; transform: translateY(-110px); } 30% { opacity: 1; } }
+@keyframes dp-leaf-grow { from { opacity: 0; transform: scale(0) rotate(-18deg); } }
+@keyframes dp-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(1.8deg); } }
+@keyframes dp-float { 0% { opacity: 0; transform: translateY(18px) scale(0.5); } 18% { opacity: 1; } 72% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-96px) scale(1); } }
+@keyframes dp-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-auth *, .dp-auth *::after { animation: none !important; }
+  .dp-auth .dp-coin-float { display: none; }
+  .dp-expand { transition: none; }
+}
