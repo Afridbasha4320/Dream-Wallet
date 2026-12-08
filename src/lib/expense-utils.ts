@@ -53,6 +53,8 @@ export type Family = {
   ownerId: string;
   memberIds: string[]; // For easy querying
   pendingMemberIds?: string[];
+  /** Group photo (Cloudinary URL), set by the owner; initials when missing. */
+  photoUrl?: string;
   /** Travel Tracker Mode (optional, off when missing). */
   travel?: import("./travel").TravelSettings;
   createdAt?: { seconds: number } | null;

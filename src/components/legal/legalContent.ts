@@ -103,14 +103,14 @@ export const PRIVACY: LegalSection[] = [
     bullets: [
       "You can edit or delete any expense, budget or income at any time, and delete a family group you own.",
       "Turn notifications off in Settings > Notifications or in your phone's settings.",
-      `Settings > Account > Delete Account removes your sign-in account. It does not yet erase the expenses and other records saved under it. To have those erased, email ${SUPPORT_EMAIL} from your account's email address and we will delete them.`,
+      `Settings > Account > Delete Account erases your account at once: your profile, expenses, budgets, income, notifications, Dream AI chats and sign-in. Groups you created are deleted for all their members; from groups you joined you are removed, and the expenses you added there stay with that group. Receipt and profile photo files are no longer linked to any account; to have those files erased too, email ${SUPPORT_EMAIL}.`,
     ],
   },
   {
     id: "retention",
     title: "How long we keep data",
     paras: [
-      "We keep your data while your account exists so the app can show your history. Drafts on your device expire after 12 hours. When you ask us to erase your data, we delete it from our database; copies in provider backups expire on their own schedule.",
+      "We keep your data while your account exists so the app can show your history. Drafts on your device expire after 12 hours. When you delete your account (or ask us to erase your data), we delete it from our database at once; copies in provider backups expire on their own schedule.",
     ],
   },
   {

@@ -25,7 +25,7 @@ import { toast } from "sonner";
 import { removeExpense } from "@/lib/data";
 import { type Expense, categoryMeta, formatINR } from "@/lib/expense-utils";
 import { optimizedImage } from "@/lib/cloudinary";
-import { getReceiptFileToShare, downloadReceiptFile } from "@/lib/receipt-generator";
+import { downloadReceiptFile, shareReceipt } from "@/lib/receipt-generator";
 import { dateLocale, formatDate, t, tCategory, tk } from "@/lib/i18n";
 
 import {
@@ -460,20 +460,16 @@ export function ExpenseDetailsDialog({ expense, open, onOpenChange }: ExpenseDet
               <button
                 type="button"
                 onClick={async () => {
-                  const file = await getReceiptFileToShare(expense, dateTimeStr);
-                  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                      await navigator.share({
-                        title: t("Dream Pocket Receipt - {title}", { title: cleanTitle }),
-                        text: t("{title}: ₹{amount} on {date}", { title: cleanTitle, amount: Math.abs(expense.amount), date: dateTimeStr }),
-                        files: [file],
-                      });
-                    } catch (e: any) {
-                      if (e?.name !== "AbortError") downloadReceiptFile(file);
-                    }
-                  } else {
-                    downloadReceiptFile(file);
-                    toast.success(t("Receipt image downloaded!"));
+                  try {
+                    const result = await shareReceipt(
+                      expense,
+                      dateTimeStr,
+                      t("Dream Pocket Receipt - {title}", { title: cleanTitle }),
+                      t("{title}: ₹{amount} on {date}", { title: cleanTitle, amount: Math.abs(expense.amount).toLocaleString("en-IN"), date: dateTimeStr }),
+                    );
+                    if (result === "downloaded") toast.success(t("Receipt image downloaded!"));
+                  } catch {
+                    toast.error(t("Could not generate receipt image. Please try again."));
                   }
                 }}
                 className="btn-pill btn-primary col-span-2 h-12 w-full cursor-pointer font-semibold md:h-14 md:text-[17px]"

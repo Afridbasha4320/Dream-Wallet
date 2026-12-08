@@ -28,7 +28,7 @@ import { fetchExpense, removeExpense } from "@/lib/data";
 import { type Expense, categoryMeta, monthLabel } from "@/lib/expense-utils";
 import { optimizedImage } from "@/lib/cloudinary";
 import { FullPageLoader } from "@/components/Loader";
-import { getReceiptFileToShare, downloadReceiptFile } from "@/lib/receipt-generator";
+import { downloadReceiptFile, shareReceipt } from "@/lib/receipt-generator";
 import { dateLocale, formatDate, t, tCategory, tRich, tk } from "@/lib/i18n";
 
 import {
@@ -247,45 +247,14 @@ function ExpenseDetailPage() {
     if (!expense) return;
     setIsSharingReceipt(true);
     try {
-      const file = await getReceiptFileToShare(expense, dateTimeStr);
       const shareTitle = t("Dream Pocket Receipt - {title}", { title: cleanTitle });
       // Link back to this expense in the app; kept inside `text` because many share
       // targets (WhatsApp on Android) drop the separate `url` field when a file is attached.
       const expenseLink = `${window.location.origin}/expense/${expense.id}`;
       const shareText = `${t("{title}: ₹{amount} on {date}", { title: cleanTitle, amount: Math.abs(expense.amount).toLocaleString("en-IN"), date: dateTimeStr })} | Dream Pocket
 ${expenseLink}`;
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            title: shareTitle,
-            text: shareText,
-            files: [file],
-          });
-        } catch (shareErr: any) {
-          if (shareErr?.name === "AbortError") {
-            // User cancelled share sheet
-            return;
-          }
-          downloadReceiptFile(file);
-          toast.info(t("Receipt downloaded to your device."));
-        }
-      } else if (navigator.share) {
-        try {
-          await navigator.share({
-            title: shareTitle,
-            text: shareText,
-          });
-          downloadReceiptFile(file);
-          toast.success(t("Receipt downloaded & transaction summary shared!"));
-        } catch (shareErr: any) {
-          if (shareErr?.name === "AbortError") return;
-          downloadReceiptFile(file);
-        }
-      } else {
-        downloadReceiptFile(file);
-        toast.success(t("Receipt image downloaded successfully!"));
-      }
+      const result = await shareReceipt(expense, dateTimeStr, shareTitle, shareText);
+      if (result === "downloaded") toast.success(t("Receipt image downloaded successfully!"));
     } catch (err: any) {
       console.error("Error generating receipt:", err);
       toast.error(t("Could not generate receipt image. Please try again."));

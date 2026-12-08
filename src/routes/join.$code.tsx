@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { GroupAvatar } from "@/components/GroupAvatar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Check, Download, MoreVertical, PlusSquare, Share, Users } from "lucide-react";
@@ -58,6 +59,7 @@ function JoinRoute() {
     enabled: !!user && !!link?.active,
   });
   const already = !!user && !!family?.memberIds?.includes(user.uid);
+  const groupName = family?.familyName || link?.familyName || "";
 
   const signedIn = !!user && !isUserEmailVerificationRequired(user);
   // Android visitors without the app see the install steps first (the installed app opens links).
@@ -73,7 +75,7 @@ function JoinRoute() {
       const familyId = await joinFamilyByLink(code, user.uid);
       localStorage.removeItem(PENDING_JOIN_KEY);
       await queryClient.invalidateQueries({ queryKey: ["families", user.uid] });
-      toast.success(link?.familyName ? t("You joined {family}", { family: link.familyName }) : t("You joined the family"));
+      toast.success(groupName ? t("You joined {family}", { family: groupName }) : t("You joined the family"));
       navigate({ to: "/family-budget/$familyId", params: { familyId }, replace: true });
     } catch (e: any) {
       toast.error(e?.message || t("Could not join. Try again."));
@@ -87,7 +89,7 @@ function JoinRoute() {
   }
 
   const invalid = !isLoading && !loading && (isError || !link || !link.active);
-  const initial = (link?.familyName || "?").trim().charAt(0).toUpperCase();
+  // The link keeps the name it was made with; once signed in, the group itself has the current name and photo.
 
   return (
     <div className="min-h-dvh bg-[radial-gradient(90%_60%_at_50%_0%,rgb(10_138_95/0.14),transparent_70%)] bg-background px-5 pb-[max(env(safe-area-inset-bottom),24px)] pt-[max(env(safe-area-inset-top),24px)] font-[Inter,ui-sans-serif,system-ui,sans-serif]">
@@ -117,13 +119,16 @@ function JoinRoute() {
             </div>
           ) : (
             <>
-              <span className="mx-auto grid size-20 place-items-center rounded-full bg-[#e3f8f0] text-[32px] font-semibold text-[#059669] ring-4 ring-white dark:bg-[#10b981]/15 dark:text-[#34d399] dark:ring-card">
-                {initial}
-              </span>
+              <GroupAvatar
+                name={groupName}
+                photoUrl={family?.photoUrl}
+                letters={1}
+                className="mx-auto size-20 bg-[#e3f8f0] text-[32px] font-semibold text-[#059669] ring-4 ring-white dark:bg-[#10b981]/15 dark:text-[#34d399] dark:ring-card"
+              />
               <p className="mt-4 text-[14px] text-muted-foreground">
                 {link!.createdByName ? t("{name} invited you to join", { name: link!.createdByName }) : t("You're invited to join")}
               </p>
-              <h1 className="mt-0.5 text-[26px] font-semibold tracking-tight">{link!.familyName}</h1>
+              <h1 className="mt-0.5 text-[26px] font-semibold tracking-tight">{groupName}</h1>
               <p className="mt-1 text-[14px] text-muted-foreground">{t("Family budget on DreamPocket")}</p>
 
               {showInstall ? (
@@ -168,7 +173,7 @@ function JoinRoute() {
                   disabled={joining}
                   className="btn-pill btn-primary mt-6 flex h-12 w-full items-center justify-center rounded-full text-[15.5px] font-semibold disabled:opacity-70"
                 >
-                  {joining ? t("Joining…") : t("Join {family}", { family: link!.familyName })}
+                  {joining ? t("Joining…") : t("Join {family}", { family: groupName })}
                 </button>
               )}
             </>

@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ExpenseRowActions } from "@/components/ExpenseRowActions";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
@@ -669,13 +670,11 @@ function BudgetRoute() {
                 const timeLabel = formatExpenseTime(expense);
 
                 return (
-                  <div
+                  <ExpenseRowActions
                     key={expense.id}
+                    expense={expense}
+                    title={displayTitle}
                     className="flex min-h-[60px] cursor-pointer items-center gap-3 px-4 py-2.5 md:min-h-[76px] md:gap-4 md:px-8 transition-colors duration-200 hover:bg-secondary/50 active:bg-secondary"
-                    onClick={() => {
-                      sessionStorage.setItem("expense_" + expense.id, JSON.stringify(expense));
-                      navigate({ to: "/expense/$id", params: { id: expense.id } });
-                    }}
                   >
                     <div
                       className={`grid size-10 shrink-0 place-items-center rounded-xl ${isIncome
@@ -703,7 +702,7 @@ function BudgetRoute() {
                       {isIncome ? "+" : ""}₹{Math.abs(expense.amount).toLocaleString("en-IN")}
                     </span>
                     <ChevronRight className="-mr-1 size-4 shrink-0 text-muted-foreground/50" />
-                  </div>
+                  </ExpenseRowActions>
                 );
               })}
             </div>

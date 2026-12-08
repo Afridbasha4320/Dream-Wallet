@@ -327,6 +327,33 @@ export async function deleteFamily(familyId: string) {
   if (!res.ok) throw new Error(`delete failed ${res.status}`);
 }
 
+/**
+ * Settings > Account > Delete Account. The server (api/family-push.ts, "delete-account") deletes
+ * the groups you created, removes you from the ones you joined, erases your expenses, budgets,
+ * income, notifications and AI chats, then your sign-in. `authDeleted` false = the app must still
+ * delete the sign-in itself.
+ */
+export async function deleteMyAccount(): Promise<{ authDeleted: boolean }> {
+  const token = await firebaseAuth().currentUser?.getIdToken(true);
+  if (!token) throw new Error("signed out");
+  const res = await fetch("/api/family-push", {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+    body: JSON.stringify({ type: "delete-account", confirm: "DELETE" }),
+  });
+  if (!res.ok) throw new Error(`delete failed ${res.status}`);
+  const out = (await res.json().catch(() => ({}))) as { authDeleted?: boolean };
+  return { authDeleted: !!out.authDeleted };
+}
+
+/** Owner only (rules: ownerEdit): rename the group and/or change its photo (null = remove). */
+export async function updateFamilyInfo(familyId: string, patch: { familyName?: string; photoUrl?: string | null }) {
+  const data: Record<string, unknown> = { updatedAt: serverTimestamp() };
+  if (patch.familyName !== undefined) data.familyName = patch.familyName.trim().slice(0, 100);
+  if (patch.photoUrl !== undefined) data.photoUrl = patch.photoUrl === null ? deleteField() : patch.photoUrl;
+  await updateDoc(doc(firebaseDb(), "families", familyId), data);
+}
+
 /** Live status of one invitation (pending / accepted / declined), or null when it is gone. */
 export async function fetchInvitationStatus(invitationId: string): Promise<FamilyInvitation["status"] | null> {
   const snap = await getDoc(doc(firebaseDb(), "familyInvitations", invitationId));

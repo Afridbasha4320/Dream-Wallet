@@ -17,7 +17,7 @@ export const FAQS: HelpItem[] = [
   { q: tk("How do I enable App Lock?"), a: tk("Go to Settings > Privacy & Security to set up a PIN or Biometric lock for the app.") },
   { q: tk("How do I change my profile?"), a: tk("Tap on your Profile on the home screen or Settings > Account to update your name and photo.") },
   { q: tk("How do I update the app?"), a: tk("When a new version is ready, a message appears. Open What's New and tap Update now. The app restarts in a few seconds with your data as it was.") },
-  { q: tk("How do I delete my account?"), a: tk("Go to Settings > Account > Delete Account. This removes your sign-in. To also erase your saved expenses and other data, contact support.") },
+  { q: tk("How do I delete my account?"), a: tk("Go to Settings > Account > Delete Account. This erases your account and everything saved in it, and cannot be undone. Groups you created are deleted for all their members.") },
 ];
 
 export type HowToItem = { title: string; desc: string };

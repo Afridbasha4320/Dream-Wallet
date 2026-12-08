@@ -7,9 +7,13 @@ import { useNavigate, useRouter } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { t } from "@/lib/i18n";
 import { LogoutConfirm } from "@/components/LogoutConfirm";
+import { toast } from "sonner";
+import { signOut } from "firebase/auth";
+import { firebaseAuth } from "@/lib/firebase";
+import { deleteMyAccount } from "@/lib/data";
 
 export function AccountSettings() {
-  const { user, profile, logout } = useAuth();
+  const { user, profile } = useAuth();
   const navigate = useNavigate();
   const router = useRouter();
   
@@ -22,19 +26,25 @@ export function AccountSettings() {
   const [showLogout, setShowLogout] = useState(false);
 
   const handleDeleteAccount = async () => {
+    if (!user) return;
     setIsDeleting(true);
     try {
-      // Typically we need re-authentication here in Firebase for sensitive operations,
-      // but for this UI we will simulate the destructive action by showing an error or calling user.delete()
-      if (user) {
-        await user.delete();
+      const { authDeleted } = await deleteMyAccount();
+      // The server erased the data; if it could not remove the sign-in, remove it here.
+      if (!authDeleted) await user.delete().catch(() => undefined);
+      // Local copies that belong to this account (AI chat copy, form drafts).
+      try {
+        for (const k of Object.keys(localStorage)) if (k.includes(user.uid)) localStorage.removeItem(k);
+        sessionStorage.clear();
+      } catch {
+        /* storage blocked */
       }
-      await logout();
+      await signOut(firebaseAuth()).catch(() => undefined);
+      toast.success(t("Your account and data were deleted."));
       navigate({ to: "/login", replace: true });
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to delete account:", error);
-      alert(error.message || t("Failed to delete account. You may need to log in again first."));
-    } finally {
+      toast.error(t("Couldn't delete your account. Check your internet and try again."));
       setIsDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -84,7 +94,7 @@ export function AccountSettings() {
 
       <LogoutConfirm open={showLogout} onOpenChange={setShowLogout} />
 
-      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+      <Dialog open={showDeleteConfirm} onOpenChange={(o) => !isDeleting && setShowDeleteConfirm(o)}>
         <DialogContent className="rounded-[1.75rem] border-0 bg-card p-6 shadow-[0_24px_60px_-16px_rgb(0_0_0/0.28)] sm:max-w-md">
           <DialogHeader className="items-center text-center sm:items-start sm:text-left">
             <DialogTitle className="flex flex-col items-center gap-3 font-display text-[20px] font-semibold tracking-tight text-foreground sm:flex-row">
@@ -94,15 +104,19 @@ export function AccountSettings() {
               {t("Delete Account?")}
             </DialogTitle>
             <DialogDescription className="pt-2 text-[15px] leading-relaxed text-muted-foreground">
-              {t("This will permanently delete your account and associated financial data. This action cannot be undone.")}
+              {t("This permanently deletes your account and everything saved in it: expenses, budgets, income, notifications and Dream AI chats. This cannot be undone.")}
             </DialogDescription>
+            <ul className="mt-3 space-y-2 rounded-2xl bg-secondary/70 p-4 text-left text-[14px] leading-snug text-muted-foreground">
+              <li className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-destructive" />{t("Groups you created are deleted for all their members.")}</li>
+              <li className="flex gap-2"><span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-destructive" />{t("You leave groups you joined. Expenses you added there stay in that group.")}</li>
+            </ul>
           </DialogHeader>
           <DialogFooter className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
-            <Button variant="outline" className="h-12 w-full rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground sm:w-auto sm:px-6" onClick={() => setShowDeleteConfirm(false)}>
+            <Button variant="outline" className="h-12 w-full rounded-full border-0 bg-secondary text-[16px] font-medium text-foreground shadow-none hover:bg-secondary/80 hover:text-foreground sm:w-auto sm:px-6" onClick={() => setShowDeleteConfirm(false)} disabled={isDeleting}>
               {t("Cancel")}
             </Button>
             <Button variant="destructive" className="h-12 w-full rounded-full bg-destructive text-[16px] font-semibold text-white shadow-none transition-[background-color,scale] hover:bg-destructive/90 hover:shadow-none active:scale-[0.98] sm:w-auto sm:px-6" onClick={handleDeleteAccount} disabled={isDeleting}>
-              {isDeleting ? t("Deleting...") : t("Delete Account")}
+              {isDeleting ? t("Deleting...") : t("Delete everything")}
             </Button>
           </DialogFooter>
         </DialogContent>

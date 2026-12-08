@@ -1,7 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { GroupAvatar } from "@/components/GroupAvatar";
+import { EditGroupDialog } from "@/components/EditGroupDialog";
 import { useState, useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Luggage, ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, Paperclip, ShieldCheck, UserPlus } from "lucide-react";
+import { Luggage, ArrowLeft, Target, Calendar, Search, Filter, Users, Home, Sprout, Wallet, TrendingUp, PieChart as PieChartIcon, Heart, Leaf, AlertCircle, ChevronRight, Plus, CalendarDays, MoreVertical, X, Pin, Lock, BadgeCheck, Paperclip, ShieldCheck, UserPlus, Camera, Pencil } from "lucide-react";
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -54,6 +56,7 @@ function FamilyDetailsRoute() {
   const [searchQuery, setSearchQuery] = useState("");
   const [memberFilter, setMemberFilter] = useState<string>("all");
   const [infoOpen, setInfoOpen] = useState(false);
+  const [editGroup, setEditGroup] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   /** The expense just added: the chat scrolls to it and flashes it once. */
@@ -319,12 +322,6 @@ function FamilyDetailsRoute() {
     .map(m => (m.userId === user?.uid ? t("You") : memberName(m.userId).split(" ")[0]))
     .sort((a, b) => (a === t("You") ? -1 : b === t("You") ? 1 : 0))
     .join(", ");
-  const familyInitials = (family.familyName || "F")
-    .split(/\s+/)
-    .map((w: string) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
   const filterNote = (() => {
     const q = searchQuery.trim();
     if (memberFilter === "all") return q ? t("Showing matching expenses for “{query}”", { query: q }) : t("Showing matching expenses");
@@ -343,9 +340,7 @@ function FamilyDetailsRoute() {
           <Sheet open={infoOpen} onOpenChange={setInfoOpen}>
             <SheetTrigger asChild>
               <button type="button" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl py-1 pr-2 text-left transition-colors hover:bg-black/[0.03] dark:hover:bg-white/5">
-                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#fbd5d5] text-[15px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]">
-                  {familyInitials}
-                </span>
+                <GroupAvatar name={family.familyName} photoUrl={family.photoUrl} className="size-11 bg-[#fbd5d5] text-[15px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]" />
                 <span className="min-w-0">
                   <span className="block truncate text-[16.5px] font-semibold leading-tight text-[#1d1d1f] dark:text-white">{family.familyName}</span>
                   <span className="mt-0.5 block truncate text-[12.5px] text-muted-foreground">{subtitleNames || memberCount(activeMembers.length)}</span>
@@ -364,10 +359,34 @@ function FamilyDetailsRoute() {
                 <SheetTitle className="flex h-[60px] items-center text-[18px] font-semibold">{t("Group info")}</SheetTitle>
               </SheetHeader>
               <div className="flex flex-col items-center bg-white px-6 pb-6 pt-8 text-center dark:bg-[#1c1c1e]">
-                <span className="grid size-24 place-items-center rounded-full bg-[#fbd5d5] text-[30px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]">
-                  {familyInitials}
-                </span>
-                <h2 className="mt-4 text-[22px] font-semibold tracking-tight">{family.familyName}</h2>
+                {isOwner ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditGroup(true)}
+                    aria-label={t("Change group photo")}
+                    className="relative rounded-full outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  >
+                    <GroupAvatar name={family.familyName} photoUrl={family.photoUrl} className="size-24 bg-[#fbd5d5] text-[30px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]" />
+                    <span className="absolute -right-0.5 -bottom-0.5 grid size-9 place-items-center rounded-full bg-[#0a8a5f] text-white shadow-md ring-[3px] ring-white dark:ring-[#1c1c1e]">
+                      <Camera className="size-[18px]" />
+                    </span>
+                  </button>
+                ) : (
+                  <GroupAvatar name={family.familyName} photoUrl={family.photoUrl} className="size-24 bg-[#fbd5d5] text-[30px] font-semibold text-[#9b1c1c] dark:bg-[#5b2121] dark:text-[#fecaca]" />
+                )}
+                <h2 className="mt-4 flex max-w-full items-center gap-1.5 text-[22px] font-semibold tracking-tight">
+                  <span className="min-w-0 break-words">{family.familyName}</span>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={() => setEditGroup(true)}
+                      aria-label={t("Edit group")}
+                      className="grid size-9 shrink-0 place-items-center rounded-full text-[#0a8a5f] transition-colors hover:bg-[#0a8a5f]/10 active:scale-95 dark:text-[#34d399]"
+                    >
+                      <Pencil className="size-[18px]" />
+                    </button>
+                  )}
+                </h2>
                 <p className="mt-1 text-[14px] text-muted-foreground">{t(activeMembers.length === 1 ? "Family · {n} member" : "Family · {n} members", { n: activeMembers.length })}</p>
               </div>
 
@@ -513,6 +532,9 @@ function FamilyDetailsRoute() {
               </div>
 
               {isOwner && <DeleteFamilyButton familyId={familyId} familyName={family.familyName} />}
+              {isOwner && (
+                <EditGroupDialog familyId={familyId} familyName={family.familyName} photoUrl={family.photoUrl} open={editGroup} onOpenChange={setEditGroup} />
+              )}
               <div className="h-[max(env(safe-area-inset-bottom),16px)]" />
             </SheetContent>
           </Sheet>

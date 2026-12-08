@@ -5,7 +5,7 @@ import { tk } from "@/lib/i18n";
  * newest first) whenever a release brings something users will notice.
  * Built from the repo's git history (`git log`), features only, in plain words.
  */
-export const APP_VERSION = "2.6.0";
+export const APP_VERSION = "2.7.0";
 
 export type WhatsNewEntry = {
   version: string;
@@ -16,6 +16,17 @@ export type WhatsNewEntry = {
 };
 
 export const WHATS_NEW: WhatsNewEntry[] = [
+  {
+    version: "2.7.0",
+    date: "2026-12-08",
+    items: [
+      tk("Share Receipt makes a fresh official receipt with the payment app's logo, category, date, time and notes"),
+      tk("Long-press any expense in History or Budget to edit or delete it"),
+      tk("Group admins can set a group photo and change the group name"),
+      tk("Delete Account now erases all your data, not only your sign-in"),
+      tk("App Lock no longer locks you out while you take a bill photo or pick a picture"),
+    ],
+  },
   {
     version: "2.6.0",
     date: "2026-12-08",

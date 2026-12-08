@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { GroupAvatar } from "@/components/GroupAvatar";
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Users, Plus, Check, X, Mail, ChevronRight, MessageSquarePlus, Search } from "lucide-react";
@@ -320,7 +321,6 @@ function FamilyBudgetRoute() {
                 "bg-[#fff3df] text-[#d97706] dark:bg-[#f59e0b]/15 dark:text-[#fbbf24]",
                 "bg-[#fde7f2] text-[#db2777] dark:bg-[#ec4899]/15 dark:text-[#f472b6]",
               ];
-              const initial = (family.familyName || "?").trim().charAt(0).toUpperCase();
               const count = family.memberIds.length;
               return (
                 <Link
@@ -329,11 +329,12 @@ function FamilyBudgetRoute() {
                   params={{ familyId: family.id }}
                   className="group flex items-center gap-3.5 px-4 transition-colors duration-200 hover:bg-secondary/60 active:bg-secondary md:gap-4 md:px-6"
                 >
-                  <span
-                    className={`grid size-[52px] shrink-0 place-items-center rounded-full text-[20px] font-semibold md:size-14 ${AVATAR_TINTS[i % AVATAR_TINTS.length]}`}
-                  >
-                    {initial}
-                  </span>
+                  <GroupAvatar
+                    name={family.familyName}
+                    photoUrl={family.photoUrl}
+                    letters={1}
+                    className={`size-[52px] text-[20px] font-semibold md:size-14 ${AVATAR_TINTS[i % AVATAR_TINTS.length]}`}
+                  />
                   <div className={`flex min-w-0 flex-1 items-center gap-3 py-3.5 md:py-4 ${i > 0 ? "border-t border-border/70" : ""}`}>
                     <div className="min-w-0 flex-1">
                       <h3 className="truncate text-[17px] font-medium tracking-tight md:text-[19px]">{family.familyName}</h3>

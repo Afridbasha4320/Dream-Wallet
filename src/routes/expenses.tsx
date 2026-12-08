@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ExpenseRowActions } from "@/components/ExpenseRowActions";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
@@ -515,11 +516,9 @@ function ExpensesRoute() {
                       )}
 
                       {/* Transaction row (hairline above every row that follows another row) */}
-                      <div
-                        onClick={() => {
-                          sessionStorage.setItem("expense_" + expense.id, JSON.stringify(expense));
-                          navigate({ to: "/expense/$id", params: { id: expense.id } });
-                        }}
+                      <ExpenseRowActions
+                        expense={expense}
+                        title={displayTitle}
                         className="relative mx-2 flex min-h-[60px] cursor-pointer items-center gap-3 rounded-xl px-2 py-2.5 transition-[background-color,scale] duration-200 hover:bg-muted active:scale-[0.99] active:bg-secondary/70 first:before:absolute first:before:top-0 first:before:right-2 first:before:left-[60px] first:before:h-px first:before:bg-border md:mx-4 md:min-h-[76px] md:gap-4 md:px-4 md:first:before:left-[80px] md:first:before:right-4"
                       >
                         <div
@@ -556,7 +555,7 @@ function ExpensesRoute() {
                         <span className={`num ml-1 shrink-0 text-[15px] font-semibold md:text-[19px] ${isIncome ? "text-primary" : "text-foreground"}`}>
                           ₹{Math.abs(expense.amount).toLocaleString("en-IN")}
                         </span>
-                      </div>
+                      </ExpenseRowActions>
                     </div>
                   );
                 })}

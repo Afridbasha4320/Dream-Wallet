@@ -9,6 +9,10 @@ import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { firebaseDb, isFirebaseReady } from '@/lib/firebase';
 import { toast } from 'sonner';
 import { t, tk, useLanguage } from '@/lib/i18n';
+import { isTripTarget, markExternalTrip, takeExternalTrip, wrapShareOnce } from '@/lib/externalTrip';
+
+/** Away longer than this on an "external trip" (camera, share, UPI): lock anyway on return. */
+const TRIP_MAX_MS = 5 * 60_000;
 
 /**
  * Accurately detects whether the client is a mobile device (Android, iPhone, iPad, Capacitor)
@@ -185,6 +189,10 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
   // Transient verification resolver (for sensitive action re-auth)
   const [verifyOnly, setVerifyOnly] = useState<{ resolve: (v: boolean) => void } | null>(null);
   const isAuthenticatingRef = useRef(false);
+  /** The open WebAuthn prompt: replaced when it hangs (> 8 s), so Unlock never stays stuck. */
+  const webAuthnAbortRef = useRef<AbortController | null>(null);
+  const authStartRef = useRef(0);
+  const authGenRef = useRef(0); // only the newest prompt may change the screen
 
   // Clean up legacy PIN storage keys permanently
   useEffect(() => {
@@ -262,39 +270,54 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
     };
   }, [user, isMobile]);
 
-  // 2. Auto-lock on Mobile Backgrounding / Tab Inactivity
+  // 2. Auto-lock on Mobile Backgrounding / Tab Inactivity.
+  // A trip the user started on purpose (camera / photo picker, share sheet, UPI, WhatsApp) does
+  // not lock, so the photo or payment comes back to the same screen; away > 5 min still locks.
+  const tripRef = useRef<number | null>(null); // when the app went away on a trip
   useEffect(() => {
     if (!isMobile || !isBiometricEnabled) return;
+    wrapShareOnce();
+
+    const onClickCapture = (e: MouseEvent) => {
+      if (isTripTarget(e.target)) markExternalTrip();
+    };
+    const lock = () => {
+      setIsLocked(true);
+      setAuthError(null);
+      setVerifyOnly(null);
+    };
+    const goneAway = () => {
+      if (tripRef.current !== null) return; // already away on a trip (both listeners fire)
+      if (takeExternalTrip()) {
+        tripRef.current = Date.now();
+        return;
+      }
+      lock();
+    };
+    const cameBack = () => {
+      if (tripRef.current === null) return;
+      const away = Date.now() - tripRef.current;
+      tripRef.current = null;
+      if (away > TRIP_MAX_MS) lock();
+    };
 
     let nativeListener: Promise<any> | null = null;
     if (isNative) {
       try {
-        nativeListener = App.addListener('appStateChange', ({ isActive }) => {
-          if (!isActive && isBiometricEnabled) {
-            setIsLocked(true);
-            setAuthError(null);
-            setVerifyOnly(null);
-          }
-        });
+        nativeListener = App.addListener('appStateChange', ({ isActive }) => (isActive ? cameBack() : goneAway()));
       } catch {
         // Non-blocking
       }
     }
+    const handleVisibilityChange = () => (document.hidden ? goneAway() : cameBack());
 
-    const handleVisibilityChange = () => {
-      if (document.hidden && isBiometricEnabled) {
-        setIsLocked(true);
-        setAuthError(null);
-        setVerifyOnly(null);
-      }
-    };
-
+    document.addEventListener('click', onClickCapture, true);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-
     return () => {
       if (nativeListener) {
         nativeListener.then((l) => l.remove()).catch(() => {});
       }
+      document.removeEventListener('click', onClickCapture, true);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [isMobile, isNative, isBiometricEnabled]);
@@ -354,7 +377,11 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
         ]
       : undefined;
 
+    webAuthnAbortRef.current?.abort();
+    const abort = new AbortController();
+    webAuthnAbortRef.current = abort;
     const assertion = await navigator.credentials.get({
+      signal: abort.signal,
       publicKey: {
         challenge,
         rpId: window.location.hostname === "localhost" ? "localhost" : window.location.hostname,
@@ -374,7 +401,10 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
       return true;
     }
 
-    if (isAuthenticatingRef.current) return false;
+    if (isAuthenticatingRef.current && Date.now() - authStartRef.current < 8000) return false;
+    webAuthnAbortRef.current?.abort(); // a stuck earlier prompt
+    authStartRef.current = Date.now();
+    const gen = ++authGenRef.current;
     isAuthenticatingRef.current = true;
     setIsAuthenticating(true);
     setAuthError(null);
@@ -408,28 +438,46 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
         return false;
       }
     } catch (err: any) {
+      if (gen !== authGenRef.current) return false; // replaced by a newer prompt
       console.warn("Mobile biometric verification error:", err);
       const isCancelled =
         err?.message?.includes("cancel") ||
         err?.message?.includes("10") ||
         err?.code === "10" ||
-        err?.name === "NotAllowedError";
+        err?.name === "NotAllowedError" ||
+        err?.name === "AbortError";
       setAuthError(isCancelled ? tk("Authentication was cancelled.") : tk("Verification failed. Tap below to retry."));
       return false;
     } finally {
-      isAuthenticatingRef.current = false;
-      setIsAuthenticating(false);
+      if (gen === authGenRef.current) {
+        webAuthnAbortRef.current = null;
+        isAuthenticatingRef.current = false;
+        setIsAuthenticating(false);
+      }
     }
   }, [isMobile, isNative, storedCredId, verifyOnly]);
 
-  // Automatically trigger biometric prompt on mobile when locked
+  // Automatically trigger the biometric prompt when locked, but only while the app is on screen:
+  // a prompt started in the background fails or hangs. Locked in the background = ask on return.
   useEffect(() => {
-    if (isMobile && isLocked && isBiometricEnabled && !isAuthenticatingRef.current) {
-      const timer = setTimeout(() => {
-        triggerBiometric();
+    if (!isMobile || !isLocked || !isBiometricEnabled) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => {
+      if (document.hidden || isAuthenticatingRef.current) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!document.hidden) void triggerBiometric();
       }, 300);
-      return () => clearTimeout(timer);
-    }
+    };
+    ask();
+    const onVisible = () => {
+      if (!document.hidden) ask();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [isMobile, isLocked, isBiometricEnabled, triggerBiometric]);
 
   // 4. Enable / Disable Biometric Lock (Mobile Only)
@@ -617,7 +665,6 @@ export function AppLockProvider({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => triggerBiometric()}
-              disabled={isAuthenticating}
               className="w-full h-12 rounded-2xl bg-gradient-primary text-primary-foreground font-semibold text-sm shadow-soft hover:opacity-95 active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
             >
               {isAuthenticating ? (

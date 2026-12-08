@@ -11,7 +11,7 @@ export function FAQ() {
     { q: tk("How do I enable notifications?"), a: tk("Go to Settings > Notifications to customize your daily reminders and budget alerts.") },
     { q: tk("How do I enable App Lock?"), a: tk("Go to Settings > Privacy & Security to set up a PIN or Biometric lock for the app.") },
     { q: tk("How do I change my profile?"), a: tk("Tap on your Profile on the home screen or Settings > Account to update your name and photo.") },
-    { q: tk("How do I delete my account?"), a: tk("Go to Settings > Account > Delete Account. Note that this action is permanent.") }
+    { q: tk("How do I delete my account?"), a: tk("Go to Settings > Account > Delete Account. This erases your account and everything saved in it, and cannot be undone. Groups you created are deleted for all their members.") }
   ];
 
   return (
