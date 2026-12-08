@@ -444,20 +444,20 @@ export function ExpenseForm({
             </button>
           </div>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-6">
+        <div className="mt-4 flex items-stretch gap-2 md:mt-6">
         <button
           type="button"
           onClick={openVoice}
-          className="voice-cta group inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-primary/10 pl-1.5 pr-4 text-[14.5px] font-medium text-primary transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97] md:mt-6"
+          className="voice-cta group inline-flex min-h-11 flex-auto cursor-pointer items-center gap-2 rounded-full bg-primary/10 py-1 pl-1.5 pr-3.5 text-[14px] font-medium text-primary md:flex-none md:pr-4 md:text-[14.5px] transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97]"
         >
-          <span className="relative grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+          <span className="relative grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
             <span className="voice-cta-ping" aria-hidden />
             <Mic className="relative size-4" />
           </span>
-          {voiceAdd ? t("Speak your expense") : t("Speak the changes")}
+          <span className="text-left leading-tight">{voiceAdd ? t("Speak your expense") : t("Speak the changes")}</span>
         </button>
         <ReceiptScanButton
-          className="mt-0"
+          className="flex-auto md:flex-none"
           base={{ ...defaultValues, ...form.getValues() }}
           categories={allCategories.map((c) => c.name)}
           budget={!!defaultValues.isBudgetExpense}
@@ -627,7 +627,6 @@ export function ExpenseForm({
                 {t("Counts in the {month} budget.", { month: monthLabel(form.watch("date").slice(0, 7)) })}
               </p>
             )}
-            {monthChoice && <MonthChoice value={form.watch("budgetMonth") || ""} date={form.watch("date")} onChange={(m) => form.setValue("budgetMonth", m, { shouldDirty: true })} />}
             {quickDates && (
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 {[
@@ -972,7 +971,10 @@ export function ExpenseForm({
             )}
           </div>
 
-          {/* 7. Bottom Button: Add Expense (sticky on mobile) */}
+          {/* 7. Which month's budget (optional), kept low in the form: most expenses never need it */}
+          {monthChoice && <MonthChoice value={form.watch("budgetMonth") || ""} date={form.watch("date")} onChange={(m) => form.setValue("budgetMonth", m, { shouldDirty: true })} />}
+
+          {/* 8. Bottom Button: Add Expense (sticky on mobile) */}
           <div className="sticky bottom-0 z-20 -mx-4 bg-gradient-to-t from-background from-60% to-transparent px-4 pt-5 pb-[max(env(safe-area-inset-bottom),16px)] md:static md:mx-0 md:bg-none md:px-0 md:pt-0 md:pb-0">
             <button
               type="submit"
@@ -1131,13 +1133,14 @@ function MonthChoice({ value, date, onChange }: { value: string; date: string; o
       active ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80",
     );
   return (
-    <fieldset className="mt-4 border-t border-foreground/[0.06] pt-4">
+    <fieldset className="space-y-2">
       <legend className="sr-only">{t("Which month's budget should this expense use?")}</legend>
-      <p className="text-[13.5px] font-medium text-foreground" aria-hidden>
+      <p className="px-4 text-[13px] text-muted-foreground" aria-hidden>
         {t("Which month's budget should this expense use?")}{" "}
-        <span className="font-normal text-muted-foreground">{t("(Optional)")}</span>
+        <span className="text-muted-foreground/70">{t("(Optional)")}</span>
       </p>
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      <div className="rounded-[1.25rem] bg-card p-4">
+      <div className="flex flex-wrap gap-2">
         <button type="button" aria-pressed={value === cur && !custom} onClick={() => pick(cur)} className={chip(value === cur && !custom)}>
           {t("Current month ({month})", { month: monthLabel(cur).split(" ")[0]! })}
         </button>
@@ -1178,6 +1181,7 @@ function MonthChoice({ value, date, onChange }: { value: string; date: string; o
           ? t("Counts in the {month} budget.", { month: monthLabel(value) })
           : t("Not chosen: it counts in the month of its date{month}.", { month: date ? ` (${monthLabel(date.slice(0, 7))})` : "" })}
       </p>
+      </div>
     </fieldset>
   );
 }

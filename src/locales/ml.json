@@ -1246,7 +1246,7 @@
   "Bill read. Check the details and save.": "ബിൽ വായിച്ചു. വിവരങ്ങൾ പരിശോധിച്ച് സേവ് ചെയ്യൂ.",
   "Could not read that bill right now. Please try again.": "ഇപ്പോൾ ആ ബിൽ വായിക്കാനായില്ല. വീണ്ടും ശ്രമിക്കൂ.",
   "{reason} The photo is attached; please fill in the details.": "{reason} ഫോട്ടോ ചേർത്തിട്ടുണ്ട്; വിവരങ്ങൾ നിങ്ങൾ തന്നെ പൂരിപ്പിക്കൂ.",
-  "Scan bill": "ബിൽ സ്കാൻ ചെയ്യുക",
+  "Scan bill": "ബിൽ സ്കാൻ",
   "Take a photo of a bill or pick one. The amount, date and category are filled in for you to check.": "ബില്ലിന്റെ ഫോട്ടോ എടുക്കുക അല്ലെങ്കിൽ തിരഞ്ഞെടുക്കുക. തുക, തീയതി, വിഭാഗം എന്നിവ തനിയെ നിറയും, നിങ്ങൾ പരിശോധിച്ചാൽ മതി.",
   "Amount, date and category are read from the photo.": "തുക, തീയതി, വിഭാഗം എന്നിവ ഫോട്ടോയിൽ നിന്ന് വായിക്കുന്നു.",
   "Take photo": "ഫോട്ടോ എടുക്കുക",

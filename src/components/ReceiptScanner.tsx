@@ -160,14 +160,14 @@ export function ReceiptScanButton({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "group inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-primary/10 pl-1.5 pr-4 text-[14.5px] font-medium text-primary transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97]",
+          "group inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-primary/10 py-1 pl-1.5 pr-3.5 text-[14px] font-medium text-primary md:pr-4 md:text-[14.5px] transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97]",
           className,
         )}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
           <Camera className="size-4" aria-hidden />
         </span>
-        {t("Scan bill")}
+        <span className="text-left leading-tight">{t("Scan bill")}</span>
       </button>
 
       {/* Hidden pickers: camera straight away on phones, gallery / files everywhere. */}
