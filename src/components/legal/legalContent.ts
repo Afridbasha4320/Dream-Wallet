@@ -2,13 +2,14 @@
  * Privacy Policy and Terms of Service text for Dream Pocket (English only on purpose: legal text
  * is not machine-translated). Written from what the code really does (2026-12-08):
  * Firebase Auth + Firestore + Cloud Messaging, Cloudinary uploads, Gemini via api/voice-expense.ts
- * and api/dream-ai.ts, Vercel hosting, localStorage drafts. Square-bracket values are placeholders
- * the owner must fill in before publishing.
+ * and api/dream-ai.ts, Vercel hosting, localStorage drafts. Owner and place given by the founder
+ * on 2026-12-08.
  */
 export const LEGAL_UPDATED = "8 December 2026";
 /** The address the app's Contact Support button already uses (src/components/settings/HelpForms.tsx). */
 export const SUPPORT_EMAIL = "snsnarayanac@gmail.com";
-export const OWNER = "[legal owner name]";
+export const OWNER = "Chodisetti Siva Naga Satyanarayana";
+export const OWNER_PLACE = "Kakinada, Andhra Pradesh, India";
 
 export type LegalSection = { id: string; title: string; paras?: string[]; bullets?: string[]; after?: string[] };
 
@@ -17,7 +18,7 @@ export const PRIVACY: LegalSection[] = [
     id: "intro",
     title: "About this policy",
     paras: [
-      `This policy explains what Dream Pocket ("the app", "we") collects, where it is kept, why, and the choices you have. Dream Pocket is run by ${OWNER}. It covers the Dream Pocket web app at dream-pocket.vercel.app and the app you install from it on your phone or computer.`,
+      `This policy explains what Dream Pocket ("the app", "we") collects, where it is kept, why, and the choices you have. Dream Pocket is run by ${OWNER}, ${OWNER_PLACE}. It covers the Dream Pocket web app at dream-pocket.vercel.app and the app you install from it on your phone or computer.`,
     ],
   },
   {
@@ -132,7 +133,7 @@ export const PRIVACY: LegalSection[] = [
   {
     id: "contact",
     title: "Contact",
-    paras: [`Questions or requests about your data: ${OWNER}, ${SUPPORT_EMAIL}.`],
+    paras: [`Questions or requests about your data: ${OWNER} (Dream Pocket), ${OWNER_PLACE}, ${SUPPORT_EMAIL}.`],
   },
 ];
 
@@ -216,7 +217,7 @@ export const TERMS: LegalSection[] = [
   {
     id: "law",
     title: "Governing law",
-    paras: ["These terms are governed by the laws of [governing law and jurisdiction]."],
+    paras: ["These terms are governed by the laws of India. Any dispute about them or the app is subject to the courts at Kakinada, Andhra Pradesh, India."],
   },
   {
     id: "changes",
@@ -226,6 +227,6 @@ export const TERMS: LegalSection[] = [
   {
     id: "contact",
     title: "Contact",
-    paras: [`Questions about these terms: ${OWNER}, ${SUPPORT_EMAIL}.`],
+    paras: [`Questions about these terms: ${OWNER} (Dream Pocket), ${OWNER_PLACE}, ${SUPPORT_EMAIL}.`],
   },
 ];
