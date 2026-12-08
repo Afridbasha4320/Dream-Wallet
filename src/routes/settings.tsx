@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Navigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -44,11 +44,9 @@ import { LanguageSettings } from "@/components/settings/LanguageSettings";
 import { PrivacySettings } from "@/components/settings/PrivacySettings";
 import { DataPrivacy } from "@/components/settings/DataPrivacy";
 import { HelpSettings } from "@/components/settings/HelpSettings";
-import { FAQ } from "@/components/settings/FAQ";
-import { HowToUse } from "@/components/settings/HowToUse";
 import { ContactSupport, ReportProblem, SendFeedback } from "@/components/settings/HelpForms";
 import { AboutSettings } from "@/components/settings/AboutSettings";
-import { WhatsNew, PrivacyPolicy, TermsOfService, OpenSourceLicenses } from "@/components/settings/AboutSubpages";
+import { OpenSourceLicenses } from "@/components/settings/AboutSubpages";
 
 type SettingsSearch = {
   view?: string;
@@ -424,17 +422,19 @@ function SettingsRoute() {
       return <div className="px-4 md:px-0 md:max-w-[680px]"><PrivacySettings /></div>;
     }
     if (view === 'help') {
-      if (subview === 'faq') return <div className="px-4 md:px-0 md:max-w-[680px]"><FAQ /></div>;
-      if (subview === 'how-to-use') return <div className="px-4 md:px-0 md:max-w-[680px]"><HowToUse /></div>;
+      // FAQ and How to use are full pages now (searchable); old links land there.
+      if (subview === 'faq') return <Navigate to="/faq" replace />;
+      if (subview === 'how-to-use') return <Navigate to="/how-to-use" replace />;
       if (subview === 'contact') return <div className="px-4 md:px-0 md:max-w-[680px]"><ContactSupport /></div>;
       if (subview === 'report') return <div className="px-4 md:px-0 md:max-w-[680px]"><ReportProblem /></div>;
       if (subview === 'feedback') return <div className="px-4 md:px-0 md:max-w-[680px]"><SendFeedback /></div>;
       return <div className="px-4 md:px-0 md:max-w-[680px]"><HelpSettings /></div>;
     }
     if (view === 'about') {
-      if (subview === 'whats-new') return <div className="px-4 md:px-0 md:max-w-[680px]"><WhatsNew /></div>;
-      if (subview === 'privacy-policy') return <div className="px-4 md:px-0 md:max-w-[680px]"><PrivacyPolicy /></div>;
-      if (subview === 'terms') return <div className="px-4 md:px-0 md:max-w-[680px]"><TermsOfService /></div>;
+      // What's New, Privacy Policy and Terms are full pages now; About / Data & Privacy links land there.
+      if (subview === 'whats-new') return <Navigate to="/whats-new" replace />;
+      if (subview === 'privacy-policy') return <Navigate to="/privacy" replace />;
+      if (subview === 'terms') return <Navigate to="/terms" replace />;
       if (subview === 'licenses') return <div className="px-4 md:px-0 md:max-w-[680px]"><OpenSourceLicenses /></div>;
       return <div className="px-4 md:px-0 md:max-w-[680px]"><AboutSettings /></div>;
     }

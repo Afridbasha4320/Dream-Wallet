@@ -5,7 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DreamPocket</title>
     <meta name="description" content="Simple personal and family expense manager" />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#f5f5f7" />
+    <script>
+      // Status bar colour before the app loads (StatusBarColor.tsx keeps it in step after that).
+      try {
+        var st = localStorage.getItem("expense-harmony-theme"), dk = st === "dark" || (st === "system" && matchMedia("(prefers-color-scheme: dark)").matches), ph = matchMedia("(max-width: 767px)").matches, pa = location.pathname;
+        document.querySelector('meta[name="theme-color"]').content =
+          ph && pa === "/" ? "#54589a" : ph && /^\/(login|signup|forgot-password)$/.test(pa) ? (dk ? "#1e1a2c" : "#f1ebff") : dk ? "#000000" : "#f5f5f7";
+      } catch (e) {}
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="DreamPocket" />

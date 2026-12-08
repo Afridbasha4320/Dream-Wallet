@@ -1,5 +1,5 @@
 import { SettingsGroup, SettingsRow } from "@/components/SettingsUI";
-import { Star, ChevronRight, FileText, Sparkles, Scale, Info, ExternalLink, Heart } from "lucide-react";
+import { Star, ChevronRight, FileText, Sparkles, Scale, Info, Heart } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { t } from "@/lib/i18n";
 
@@ -52,9 +52,9 @@ export function AboutSettings() {
           icon={Star}
           iconBg="bg-pink-500"
           title={t("Rate the App")}
-          onClick={() => {}}
+          onClick={() => navigate({ to: "/rate" })}
         >
-          <ExternalLink className="ml-1 size-4 text-muted-foreground transition-[translate] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          <ChevronRight className="size-4 text-muted-foreground" />
         </SettingsRow>
       </SettingsGroup>
 

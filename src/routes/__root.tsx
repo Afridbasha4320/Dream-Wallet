@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { AuthProvider } from "../lib/auth";
 import { PWAPrompt } from "../components/PWAPrompt";
+import { StatusBarColor } from "../components/StatusBarColor";
 import { AppLockProvider } from "../components/AppLockProvider";
 import { ThemeProvider } from "../components/theme-provider";
 import { MotionEffects } from "../components/MotionEffects";
@@ -89,6 +90,7 @@ function RootComponent() {
               <Outlet />
               <PWAPrompt />
             </LanguageRemount>
+            <StatusBarColor />
             <MotionEffects />
             <MoneyAnimationLayer />
             {/* Every toast() in the app shows here (success, errors, "UPI ID saved"…) */}

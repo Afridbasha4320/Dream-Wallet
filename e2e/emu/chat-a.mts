@@ -182,7 +182,7 @@ await check("budget expense with last month's date: hint, saved, budget opens th
   await ownerPage.locator('input[name="amount"]').first().fill("700");
   await ownerPage.locator('input[name="title"]').fill("Leftover groceries");
   await ownerPage.getByRole("button", { name: "Date", exact: true }).first().click();
-  await ownerPage.getByRole("button", { name: /previous/i }).first().click();
+  await ownerPage.getByRole("button", { name: /go to the previous/i }).first().click();
   await ownerPage.getByRole("gridcell", { name: "20" }).first().click().catch(async () => { await ownerPage.getByRole("button", { name: /20/ }).first().click(); });
   await ownerPage.keyboard.press("Escape");
   await ownerPage.getByText(/Counts in the .* budget\./).waitFor({ timeout: 5000 });

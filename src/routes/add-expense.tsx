@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/lib/auth";
 import { createExpense } from "@/lib/data";
+import { firebaseAuth } from "@/lib/firebase";
 import { playMoneyAnimation } from "@/components/MoneyAnimation";
 import { todayISO, currentMonthKey, monthLabel } from "@/lib/expense-utils";
 import { uploadToCloudinary } from "@/lib/cloudinary";
@@ -55,7 +56,13 @@ function AddExpenseRoute() {
 
   /** One save path for manual and voice entries, so totals, budgets and history update the same way. */
   async function saveExpense(values: FormValues, file: File | null) {
-      if (!user) throw new Error(t("Not logged in"));
+      // A tap right after the app opens can come before the saved login is restored: wait for it.
+      let uid = user?.uid;
+      if (!uid) {
+        await firebaseAuth().authStateReady();
+        uid = firebaseAuth().currentUser?.uid;
+      }
+      if (!uid) throw new Error(t("Not logged in"));
 
       let imageUrl: string | null = null;
       if (file) {
@@ -79,7 +86,7 @@ function AddExpenseRoute() {
               : values.upiApp || "UPI")
           : values.paymentType;
 
-      await createExpense(user.uid, {
+      await createExpense(uid, {
         title: values.title,
         amount: values.entryType === "profit" ? -Math.abs(values.amount) : Math.abs(values.amount),
         category: finalCategory,
@@ -87,6 +94,7 @@ function AddExpenseRoute() {
         description: values.description || "",
         imageUrl,
         isBudgetExpense: isBudgetMode,
+        ...(values.budgetMonth ? { budgetMonth: values.budgetMonth } : {}),
         paymentType: values.paymentType,
         paymentMethod: finalPaymentMethod,
       });
@@ -100,13 +108,15 @@ function AddExpenseRoute() {
       const isProfit = isBudgetMode && values.entryType === "profit";
       playMoneyAnimation({ type: isProfit ? "income" : "expense", amount: Number(values.amount) || 0 });
       // Any date is allowed; the entry counts in its own month, so the budget page opens on that month.
-      const savedMonth = values.date.slice(0, 7);
-      const otherMonth = isBudgetMode && savedMonth !== (targetMonth ?? currentMonthKey());
+      const savedMonth = values.budgetMonth || values.date.slice(0, 7);
+      const otherMonth = savedMonth !== (isBudgetMode ? targetMonth ?? currentMonthKey() : currentMonthKey());
       toast.success(
         isProfit
           ? t("Profit added to your budget!")
           : otherMonth
-            ? t("Budget expense added to {month}.", { month: monthLabel(savedMonth) })
+            ? isBudgetMode
+              ? t("Budget expense added to {month}.", { month: monthLabel(savedMonth) })
+              : t("Expense added to {month}.", { month: monthLabel(savedMonth) })
             : isBudgetMode
               ? t("Budget expense added successfully!")
               : t("Expense added successfully!"),
@@ -156,7 +166,9 @@ function AddExpenseRoute() {
         description: "",
         isBudgetExpense: isBudgetMode,
         entryType: "expense",
+        budgetMonth: "",
       }}
+      monthChoice
       submitLabel={t("Add Expense")}
       pendingLabel={t("Adding Expense...")}
       isPending={createMutation.isPending}

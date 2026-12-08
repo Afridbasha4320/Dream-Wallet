@@ -14,14 +14,20 @@ import { Route as AddExpenseRouteImport } from './routes/add-expense'
 import { Route as BudgetRouteImport } from './routes/budget'
 import { Route as EditProfileRouteImport } from './routes/edit-profile'
 import { Route as ExpensesRouteImport } from './routes/expenses'
+import { Route as FaqRouteImport } from './routes/faq'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as HowToUseRouteImport } from './routes/how-to-use'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NotificationsRouteImport } from './routes/notifications'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as RateRouteImport } from './routes/rate'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
+import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as EditExpenseIdRouteImport } from './routes/edit-expense.$id'
 import { Route as ExpenseIdRouteImport } from './routes/expense.$id'
 import { Route as FamilyBudgetIndexRouteImport } from './routes/family-budget/index'
@@ -54,9 +60,19 @@ const ExpensesRoute = ExpensesRouteImport.update({
   path: '/expenses',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FaqRoute = FaqRouteImport.update({
+  id: '/faq',
+  path: '/faq',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HowToUseRoute = HowToUseRouteImport.update({
+  id: '/how-to-use',
+  path: '/how-to-use',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -69,9 +85,19 @@ const NotificationsRoute = NotificationsRouteImport.update({
   path: '/notifications',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RateRoute = RateRouteImport.update({
+  id: '/rate',
+  path: '/rate',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReportsRoute = ReportsRouteImport.update({
@@ -89,9 +115,19 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WhatsNewRoute = WhatsNewRouteImport.update({
+  id: '/whats-new',
+  path: '/whats-new',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditExpenseIdRoute = EditExpenseIdRouteImport.update({
@@ -132,14 +168,20 @@ export interface FileRoutesByFullPath {
   '/budget': typeof BudgetRoute
   '/edit-profile': typeof EditProfileRoute
   '/expenses': typeof ExpensesRoute
+  '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/how-to-use': typeof HowToUseRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/rate': typeof RateRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/whats-new': typeof WhatsNewRoute
   '/edit-expense/$id': typeof EditExpenseIdRoute
   '/expense/$id': typeof ExpenseIdRoute
   '/family-budget/$familyId': typeof FamilyBudgetFamilyIdRoute
@@ -153,14 +195,20 @@ export interface FileRoutesByTo {
   '/budget': typeof BudgetRoute
   '/edit-profile': typeof EditProfileRoute
   '/expenses': typeof ExpensesRoute
+  '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/how-to-use': typeof HowToUseRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/rate': typeof RateRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/whats-new': typeof WhatsNewRoute
   '/edit-expense/$id': typeof EditExpenseIdRoute
   '/expense/$id': typeof ExpenseIdRoute
   '/family-budget/$familyId': typeof FamilyBudgetFamilyIdRoute
@@ -175,14 +223,20 @@ export interface FileRoutesById {
   '/budget': typeof BudgetRoute
   '/edit-profile': typeof EditProfileRoute
   '/expenses': typeof ExpensesRoute
+  '/faq': typeof FaqRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/how-to-use': typeof HowToUseRoute
   '/login': typeof LoginRoute
   '/notifications': typeof NotificationsRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/rate': typeof RateRoute
   '/reports': typeof ReportsRoute
   '/settings': typeof SettingsRoute
   '/signup': typeof SignupRoute
+  '/terms': typeof TermsRoute
   '/verify-email': typeof VerifyEmailRoute
+  '/whats-new': typeof WhatsNewRoute
   '/edit-expense/$id': typeof EditExpenseIdRoute
   '/expense/$id': typeof ExpenseIdRoute
   '/family-budget/$familyId': typeof FamilyBudgetFamilyIdRoute
@@ -198,14 +252,20 @@ export interface FileRouteTypes {
     | '/budget'
     | '/edit-profile'
     | '/expenses'
+    | '/faq'
     | '/forgot-password'
+    | '/how-to-use'
     | '/login'
     | '/notifications'
+    | '/privacy'
     | '/profile'
+    | '/rate'
     | '/reports'
     | '/settings'
     | '/signup'
+    | '/terms'
     | '/verify-email'
+    | '/whats-new'
     | '/edit-expense/$id'
     | '/expense/$id'
     | '/family-budget/$familyId'
@@ -219,14 +279,20 @@ export interface FileRouteTypes {
     | '/budget'
     | '/edit-profile'
     | '/expenses'
+    | '/faq'
     | '/forgot-password'
+    | '/how-to-use'
     | '/login'
     | '/notifications'
+    | '/privacy'
     | '/profile'
+    | '/rate'
     | '/reports'
     | '/settings'
     | '/signup'
+    | '/terms'
     | '/verify-email'
+    | '/whats-new'
     | '/edit-expense/$id'
     | '/expense/$id'
     | '/family-budget/$familyId'
@@ -240,14 +306,20 @@ export interface FileRouteTypes {
     | '/budget'
     | '/edit-profile'
     | '/expenses'
+    | '/faq'
     | '/forgot-password'
+    | '/how-to-use'
     | '/login'
     | '/notifications'
+    | '/privacy'
     | '/profile'
+    | '/rate'
     | '/reports'
     | '/settings'
     | '/signup'
+    | '/terms'
     | '/verify-email'
+    | '/whats-new'
     | '/edit-expense/$id'
     | '/expense/$id'
     | '/family-budget/$familyId'
@@ -262,14 +334,20 @@ export interface RootRouteChildren {
   BudgetRoute: typeof BudgetRoute
   EditProfileRoute: typeof EditProfileRoute
   ExpensesRoute: typeof ExpensesRoute
+  FaqRoute: typeof FaqRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  HowToUseRoute: typeof HowToUseRoute
   LoginRoute: typeof LoginRoute
   NotificationsRoute: typeof NotificationsRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
+  RateRoute: typeof RateRoute
   ReportsRoute: typeof ReportsRoute
   SettingsRoute: typeof SettingsRoute
   SignupRoute: typeof SignupRoute
+  TermsRoute: typeof TermsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
+  WhatsNewRoute: typeof WhatsNewRoute
   EditExpenseIdRoute: typeof EditExpenseIdRoute
   ExpenseIdRoute: typeof ExpenseIdRoute
   FamilyBudgetFamilyIdRoute: typeof FamilyBudgetFamilyIdRoute
@@ -315,11 +393,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ExpensesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/faq': {
+      id: '/faq'
+      path: '/faq'
+      fullPath: '/faq'
+      preLoaderRoute: typeof FaqRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/forgot-password': {
       id: '/forgot-password'
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/how-to-use': {
+      id: '/how-to-use'
+      path: '/how-to-use'
+      fullPath: '/how-to-use'
+      preLoaderRoute: typeof HowToUseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -336,11 +428,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rate': {
+      id: '/rate'
+      path: '/rate'
+      fullPath: '/rate'
+      preLoaderRoute: typeof RateRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reports': {
@@ -364,11 +470,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/verify-email': {
       id: '/verify-email'
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/whats-new': {
+      id: '/whats-new'
+      path: '/whats-new'
+      fullPath: '/whats-new'
+      preLoaderRoute: typeof WhatsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/edit-expense/$id': {
@@ -422,14 +542,20 @@ const rootRouteChildren: RootRouteChildren = {
   BudgetRoute: BudgetRoute,
   EditProfileRoute: EditProfileRoute,
   ExpensesRoute: ExpensesRoute,
+  FaqRoute: FaqRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  HowToUseRoute: HowToUseRoute,
   LoginRoute: LoginRoute,
   NotificationsRoute: NotificationsRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
+  RateRoute: RateRoute,
   ReportsRoute: ReportsRoute,
   SettingsRoute: SettingsRoute,
   SignupRoute: SignupRoute,
+  TermsRoute: TermsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
+  WhatsNewRoute: WhatsNewRoute,
   EditExpenseIdRoute: EditExpenseIdRoute,
   ExpenseIdRoute: ExpenseIdRoute,
   FamilyBudgetFamilyIdRoute: FamilyBudgetFamilyIdRoute,

@@ -25,7 +25,7 @@ import { toast } from "sonner";
 
 import { useRequireAuth } from "@/lib/auth";
 import { fetchExpense, removeExpense } from "@/lib/data";
-import { type Expense, categoryMeta } from "@/lib/expense-utils";
+import { type Expense, categoryMeta, monthLabel } from "@/lib/expense-utils";
 import { optimizedImage } from "@/lib/cloudinary";
 import { FullPageLoader } from "@/components/Loader";
 import { getReceiptFileToShare, downloadReceiptFile } from "@/lib/receipt-generator";
@@ -425,6 +425,19 @@ ${expenseLink}`;
             </div>
             <span className="text-right text-muted-foreground">{dateTimeStr}</span>
           </div>
+
+          {/* Chosen budget month ("Which month's budget should this expense use?") */}
+          {expense.budgetMonth && (
+            <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">
+              <div className="flex items-center gap-3">
+                <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-foreground/70">
+                  <Calendar className="size-4" />
+                </div>
+                <span className="text-foreground">{t("Budget month")}</span>
+              </div>
+              <span className="text-right text-muted-foreground">{monthLabel(expense.budgetMonth)}</span>
+            </div>
+          )}
 
           {/* Row 2: Category */}
           <div className="flex min-h-[56px] items-center justify-between gap-4 px-4 py-3 md:min-h-[68px] md:px-6">

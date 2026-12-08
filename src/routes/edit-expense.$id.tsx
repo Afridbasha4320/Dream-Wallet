@@ -1,3 +1,4 @@
+import { deleteField } from "firebase/firestore";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,6 +60,7 @@ function EditExpenseRoute() {
       savedPaymentType === "UPI" && savedMethod && savedMethod !== "UPI" && !UPI_IDS.includes(savedMethod) ? savedMethod : "",
     description: expense?.description || "",
     isBudgetExpense: !!expense?.isBudgetExpense,
+    budgetMonth: expense?.budgetMonth || "",
   };
 
   const backTo = expense?.isBudgetExpense ? "/budget" : "/expenses";
@@ -114,6 +116,8 @@ function EditExpenseRoute() {
         description: values.description || "",
         imageUrl,
         isBudgetExpense: expense?.isBudgetExpense,
+        // Chosen month, or cleared back to "the month of the date".
+        budgetMonth: values.budgetMonth || deleteField(),
         ...payment,
       });
     },
@@ -153,6 +157,7 @@ function EditExpenseRoute() {
       titleKey={expense.isBudgetExpense ? tk("Edit <accent>Budget Expense</accent>") : tk("Edit <accent>Expense</accent>")}
       subtitle={t("Update transaction details")}
       defaultValues={initialValues}
+      monthChoice
       existingImageUrl={expense.imageUrl ?? null}
       submitLabel={t("Save Changes")}
       pendingLabel={t("Saving...")}

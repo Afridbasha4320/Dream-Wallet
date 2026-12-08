@@ -25,6 +25,8 @@ export type Expense = {
   description?: string;
   imageUrl?: string | null;
   isBudgetExpense?: boolean;
+  /** yyyy-MM the user chose ("Which month's budget should this expense use?"); unset = the month of `date`. */
+  budgetMonth?: string;
   paymentType?: string;
   paymentMethod?: string;
   createdAt?: { seconds: number } | null;
@@ -200,8 +202,20 @@ export function sumAmount(expenses: Expense[]) {
   return expenses.reduce((total, e) => total + (Number(e.amount) || 0), 0);
 }
 
+/** The month an expense counts in: the month the user chose for it, else the month of its date. */
+export function expenseMonth(expense: Pick<Expense, "date" | "budgetMonth">) {
+  return expense.budgetMonth || expense.date?.slice(0, 7) || "";
+}
+
+/** yyyy-MM moved by `delta` months. */
+export function shiftMonth(monthKey: string, delta: number) {
+  const [y, m] = monthKey.split("-").map(Number);
+  const d = new Date(y!, m! - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export function inMonth(expense: Expense, monthKey: string) {
-  return expense.date?.slice(0, 7) === monthKey;
+  return expenseMonth(expense) === monthKey;
 }
 
 export function inRange(expense: Expense, from: string, to: string) {

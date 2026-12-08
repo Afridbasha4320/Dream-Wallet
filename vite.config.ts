@@ -21,7 +21,7 @@ export default defineConfig({
         name: 'DreamPocket',
         short_name: 'DreamPocket',
         description: 'Simple personal and family expense manager',
-        theme_color: '#ffffff',
+        theme_color: '#f5f5f7',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',

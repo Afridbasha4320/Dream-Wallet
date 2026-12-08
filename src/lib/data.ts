@@ -20,6 +20,7 @@ import {
   writeBatch,
   type Firestore,
   type Timestamp,
+  type FieldValue,
 } from "firebase/firestore";
 
 import { firebaseAuth, firebaseDb } from "./firebase";
@@ -103,6 +104,8 @@ export type ExpenseInput = {
   description?: string;
   imageUrl?: string | null;
   isBudgetExpense?: boolean;
+  /** yyyy-MM chosen by the user; `deleteField()` on edit clears it. Never undefined (Firestore refuses it). */
+  budgetMonth?: string | FieldValue;
   paymentType?: string;
   paymentMethod?: string;
   /** Family expenses only: added while Travel Tracker Mode is on. */

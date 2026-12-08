@@ -17,17 +17,20 @@ import {
   Search,
   Trash2,
   Mic,
+  ReceiptText,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
-import { CATEGORIES, currentMonthKey, monthLabel } from "@/lib/expense-utils";
+import { cn } from "@/lib/utils";
+import { CATEGORIES, currentMonthKey, monthLabel, shiftMonth } from "@/lib/expense-utils";
 import { formatDate, t, tCategory, tRich, tk } from "@/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { fetchExpenses } from "@/lib/data";
 import { optimizedImage } from "@/lib/cloudinary";
 import { VoiceExpenseSheet } from "@/components/VoiceExpenseSheet";
+import { ReceiptScanButton, type ReceiptScanResult } from "@/components/ReceiptScanner";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/formDraft";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -71,6 +74,8 @@ export const expenseFormSchema = z.object({
   /** Budget form only: "profit" is saved as a negative amount (the app's income convention),
    *  so it lowers "spent" and raises the remaining budget. */
   entryType: z.enum(["expense", "profit"]).optional(),
+  /** "Which month's budget should this expense use?" (optional): yyyy-MM, "" = the month of the date. */
+  budgetMonth: z.string().optional(),
 });
 
 export type ExpenseFormValues = z.infer<typeof expenseFormSchema>;
@@ -125,6 +130,7 @@ export function ExpenseForm({
   budgetMonth,
   dateLabel = t("Date"),
   voiceAdd = false,
+  monthChoice = false,
   draftKey,
 }: {
   /** Whole title as one key, e.g. tk("Add <accent>Expense</accent>"), so each language can order the words. */
@@ -150,6 +156,8 @@ export function ExpenseForm({
    * Without it (edit screens) voice fills in the first one only.
    */
   voiceAdd?: boolean;
+  /** Personal expenses: the optional "Which month's budget should this expense use?" choice. */
+  monthChoice?: boolean;
   /**
    * Keeps a copy of what is typed (per user) under this key, so a reload (Android closing the
    * app in Recents, an app update) fills the form back in. Cleared on save and on Back.
@@ -268,7 +276,7 @@ export function ExpenseForm({
     ...(otherIdx < 0 ? [] : CATEGORIES.slice(otherIdx)),
   ];
 
-  const [voiceNote, setVoiceNote] = useState<{ said: string; question: string; index: number; total: number } | null>(null);
+  const [voiceNote, setVoiceNote] = useState<{ said: string; question: string; index: number; total: number; bill?: boolean } | null>(null);
   const voiceNoteRef = useRef<HTMLDivElement>(null);
   /** Spoken expenses still waiting after the one in the form (voice queue, add screens only). */
   const [voiceQueue, setVoiceQueue] = useState<ExpenseFormValues[]>([]);
@@ -298,7 +306,21 @@ export function ExpenseForm({
     showVoiceNote({ said: info.said, question: [info.question, onlyFirst].filter(Boolean).join(" "), index: 1, total: items.length });
   }
 
-  function showVoiceNote(note: { said: string; question: string; index: number; total: number }) {
+  /** Bill photo → this form (same card as voice), the photo becomes the receipt. */
+  function fillFromReceipt(r: ReceiptScanResult) {
+    const opts = { shouldDirty: true, shouldValidate: true } as const;
+    (Object.keys(r.values) as (keyof ExpenseFormValues)[]).forEach((k) => form.setValue(k, r.values[k] as never, opts));
+    if (defaultValues.isBudgetExpense && Object.keys(r.values).length) form.setValue("entryType", "expense", opts);
+    if (r.values.category) setShowCustomInput(r.values.category === "Other" && !!r.values.customCategory);
+    setFile(r.file);
+    setPreview(URL.createObjectURL(r.file));
+    setImageRemoved(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    setVoiceQueue([]);
+    showVoiceNote({ said: r.said, question: r.question, index: 1, total: 1, bill: true });
+  }
+
+  function showVoiceNote(note: { said: string; question: string; index: number; total: number; bill?: boolean }) {
     setVoiceNote(note);
     requestAnimationFrame(() => voiceNoteRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
   }
@@ -422,10 +444,11 @@ export function ExpenseForm({
             </button>
           </div>
         )}
+        <div className="mt-4 flex flex-wrap items-center gap-2 md:mt-6">
         <button
           type="button"
           onClick={openVoice}
-          className="voice-cta group mt-4 inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-primary/10 pl-1.5 pr-4 text-[14.5px] font-medium text-primary transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97] md:mt-6"
+          className="voice-cta group inline-flex h-11 cursor-pointer items-center gap-2.5 rounded-full bg-primary/10 pl-1.5 pr-4 text-[14.5px] font-medium text-primary transition-[background-color,scale] duration-200 hover:bg-primary/15 active:scale-[0.97] md:mt-6"
         >
           <span className="relative grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
             <span className="voice-cta-ping" aria-hidden />
@@ -433,6 +456,14 @@ export function ExpenseForm({
           </span>
           {voiceAdd ? t("Speak your expense") : t("Speak the changes")}
         </button>
+        <ReceiptScanButton
+          className="mt-0"
+          base={{ ...defaultValues, ...form.getValues() }}
+          categories={allCategories.map((c) => c.name)}
+          budget={!!defaultValues.isBudgetExpense}
+          onResult={fillFromReceipt}
+        />
+        </div>
         {voiceNote && (
           <div
             ref={voiceNoteRef}
@@ -441,7 +472,7 @@ export function ExpenseForm({
           >
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                <Mic className="size-3.5" />
+                {voiceNote.bill ? <ReceiptText className="size-3.5" /> : <Mic className="size-3.5" />}
               </span>
               <div className="min-w-0 flex-1">
                 {voiceNote.total > 1 && (
@@ -451,9 +482,9 @@ export function ExpenseForm({
                 )}
                 {voiceNote.said && (
                   <>
-                    <p className="text-[12px] font-medium text-muted-foreground">{t("You said")}</p>
+                    <p className="text-[12px] font-medium text-muted-foreground">{voiceNote.bill ? t("From your bill") : t("You said")}</p>
                     <p dir="auto" className="mt-0.5 break-words text-[14.5px] leading-snug text-foreground">
-                      “{voiceNote.said}”
+                      {voiceNote.bill ? voiceNote.said : `“${voiceNote.said}”`}
                     </p>
                   </>
                 )}
@@ -591,11 +622,12 @@ export function ExpenseForm({
               </Popover>
             </div>
             {/* Budget entries may use any date (e.g. last month's leftover spend); say which month they count in. */}
-            {defaultValues.isBudgetExpense && form.watch("date") && form.watch("date").slice(0, 7) !== (budgetMonth ?? currentMonthKey()) && (
+            {defaultValues.isBudgetExpense && !form.watch("budgetMonth") && form.watch("date") && form.watch("date").slice(0, 7) !== (budgetMonth ?? currentMonthKey()) && (
               <p className="mt-2 text-right text-[12.5px] text-muted-foreground">
                 {t("Counts in the {month} budget.", { month: monthLabel(form.watch("date").slice(0, 7)) })}
               </p>
             )}
+            {monthChoice && <MonthChoice value={form.watch("budgetMonth") || ""} date={form.watch("date")} onChange={(m) => form.setValue("budgetMonth", m, { shouldDirty: true })} />}
             {quickDates && (
               <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                 {[
@@ -1077,5 +1109,75 @@ export function ExpenseForm({
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/**
+ * "Which month's budget should this expense use?" (founder, 2026-12-08). Optional: nothing chosen =
+ * the month of the date, as before. Tap a chosen option again to clear it.
+ */
+function MonthChoice({ value, date, onChange }: { value: string; date: string; onChange: (month: string) => void }) {
+  const cur = currentMonthKey();
+  const prev = shiftMonth(cur, -1);
+  const [custom, setCustom] = useState(!!value && value !== cur && value !== prev);
+  const months = Array.from({ length: 27 }, (_, i) => shiftMonth(cur, 2 - i)); // 2 ahead … 24 back
+  const pick = (m: string) => {
+    setCustom(false);
+    onChange(value === m ? "" : m);
+  };
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex h-10 min-w-0 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13.5px] font-medium transition-[background-color,color,scale] duration-200 active:scale-[0.97]",
+      active ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80",
+    );
+  return (
+    <fieldset className="mt-4 border-t border-foreground/[0.06] pt-4">
+      <legend className="sr-only">{t("Which month's budget should this expense use?")}</legend>
+      <p className="text-[13.5px] font-medium text-foreground" aria-hidden>
+        {t("Which month's budget should this expense use?")}{" "}
+        <span className="font-normal text-muted-foreground">{t("(Optional)")}</span>
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <button type="button" aria-pressed={value === cur && !custom} onClick={() => pick(cur)} className={chip(value === cur && !custom)}>
+          {t("Current month ({month})", { month: monthLabel(cur).split(" ")[0]! })}
+        </button>
+        <button type="button" aria-pressed={value === prev && !custom} onClick={() => pick(prev)} className={chip(value === prev && !custom)}>
+          {t("Previous month ({month})", { month: monthLabel(prev).split(" ")[0]! })}
+        </button>
+        <button
+          type="button"
+          aria-pressed={custom}
+          onClick={() => {
+            if (custom) {
+              setCustom(false);
+              onChange("");
+            } else setCustom(true);
+          }}
+          className={chip(custom)}
+        >
+          {t("Custom month")}
+        </button>
+      </div>
+      {custom && (
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={t("Choose a month")}
+          className="mt-2.5 h-11 w-full cursor-pointer rounded-full bg-secondary px-4 text-[15px] text-foreground outline-none ring-primary/40 focus:ring-2"
+        >
+          <option value="">{t("Choose a month")}</option>
+          {months.map((m) => (
+            <option key={m} value={m}>
+              {monthLabel(m)}
+            </option>
+          ))}
+        </select>
+      )}
+      <p className="mt-2 text-[12.5px] text-muted-foreground">
+        {value
+          ? t("Counts in the {month} budget.", { month: monthLabel(value) })
+          : t("Not chosen: it counts in the month of its date{month}.", { month: date ? ` (${monthLabel(date.slice(0, 7))})` : "" })}
+      </p>
+    </fieldset>
   );
 }

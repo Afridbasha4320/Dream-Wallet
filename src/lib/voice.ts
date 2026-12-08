@@ -196,8 +196,20 @@ export class VoiceApiError extends Error {
   }
 }
 
-function apiMessage(status: number, code: unknown): string {
+type ApiKind = "voice" | "receipt";
+
+function apiMessage(status: number, code: unknown, kind: ApiKind = "voice"): string {
   if (status === 401) return t("Please sign in again.");
+  if (kind === "receipt") {
+    if (code === "not-configured") return t("Bill scanning is not switched on yet. Please fill in the form by hand.");
+    if (status === 413 || code === "too-large") return t("The photo is too large. Please try another photo.");
+    if (status === 415 || code === "bad-format" || code === "bad-image" || code === "no-image")
+      return t("Could not read that photo. Please try again with a clearer photo of the bill.");
+    if (code === "timeout") return t("That took too long. Please try again.");
+    if (code === "busy") return t("The AI is busy right now. Wait a few seconds and try again.");
+    if (code === "limit") return t("Bill scanning reached its AI limit for now. Please fill in the form by hand, or try again later.");
+    return t("Could not read that bill right now. Please try again.");
+  }
   if (code === "not-configured") return t("Voice entry is not switched on yet. Please type your expense.");
   if (status === 413) return t("The recording is too long. Keep it under a minute.");
   if (status === 415 || code === "bad-audio") return t("Could not read that recording. Please try again.");
@@ -207,11 +219,15 @@ function apiMessage(status: number, code: unknown): string {
   return t("Could not understand that right now. Please try again.");
 }
 
-async function post(body: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>> {
+async function post(body: Record<string, unknown>, signal?: AbortSignal, kind: ApiKind = "voice"): Promise<Record<string, unknown>> {
   const user = firebaseAuth().currentUser;
   if (!user) throw new VoiceApiError(t("Please sign in again."));
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    throw new VoiceApiError(t("You're offline. Voice entry needs internet; you can still fill the form by hand."));
+    throw new VoiceApiError(
+      kind === "receipt"
+        ? t("You're offline. Bill scanning needs internet; you can still fill the form by hand.")
+        : t("You're offline. Voice entry needs internet; you can still fill the form by hand."),
+    );
   }
   const token = await user.getIdToken();
   let res: Response;
@@ -229,7 +245,7 @@ async function post(body: Record<string, unknown>, signal?: AbortSignal): Promis
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
     throw new VoiceApiError(
-      apiMessage(res.status, data.code),
+      apiMessage(res.status, data.code, kind),
       typeof data.why === "string" ? data.why.slice(0, 160) : `HTTP ${res.status}`,
       typeof data.code === "string" ? data.code : "",
       res.status,
@@ -297,5 +313,152 @@ export async function understandExpense(input: {
     languageName: String(data.languageName ?? ""),
     question: String(data.question ?? ""),
     expenses: Array.isArray(data.expenses) ? (data.expenses as VoiceExpense[]) : [],
+  };
+}
+
+/* ------------------------------------------------------------ bill scanning */
+
+/** Biggest photo the user may pick (phone cameras make 3-12 MB photos). */
+export const MAX_RECEIPT_BYTES = 15 * 1024 * 1024;
+/** The expense form's own receipt limit: bigger photos are attached as a sharp, smaller JPEG copy. */
+export const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+/** What the server takes as-is when the browser cannot redraw the photo (base64 cap ~4 MB). */
+const MAX_RAW_UPLOAD_BYTES = 2_900_000;
+const RAW_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
+
+type Drawable = { src: CanvasImageSource; w: number; h: number; done: () => void };
+
+/** Decodes a photo the right way up (EXIF orientation), with an <img> fallback for older browsers. */
+async function decodePhoto(file: Blob): Promise<Drawable> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+      return { src: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close() };
+    } catch {
+      /* old Safari: no options support, or a format it cannot decode this way */
+    }
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = "async";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("decode"));
+      img.src = url;
+    });
+    // Browsers since 2020 apply EXIF orientation to <img> (image-orientation: from-image is the default).
+    return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+  } catch (err) {
+    URL.revokeObjectURL(url);
+    throw err;
+  }
+}
+
+/**
+ * Redraws a photo as a JPEG whose long side is at most `maxSide` px (white behind transparent PNGs).
+ * Throws when the browser cannot decode the photo (e.g. HEIC on Chrome/Windows).
+ */
+export async function shrinkPhoto(file: Blob, maxSide = 1600, quality = 0.82): Promise<Blob> {
+  const pic = await decodePhoto(file);
+  try {
+    if (!pic.w || !pic.h) throw new Error("empty");
+    const scale = Math.min(1, maxSide / Math.max(pic.w, pic.h));
+    const w = Math.max(1, Math.round(pic.w * scale));
+    const h = Math.max(1, Math.round(pic.h * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const g = canvas.getContext("2d");
+    if (!g) throw new Error("canvas");
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, w, h);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(pic.src, 0, 0, w, h);
+    const out = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    canvas.width = canvas.height = 0; // frees the memory at once on iPhones
+    if (!out || !out.size) throw new Error("encode");
+    return out;
+  } finally {
+    pic.done();
+  }
+}
+
+/**
+ * The file to keep as the expense's receipt: the original photo when it fits the form's 5 MB limit,
+ * otherwise a sharp 2400 px JPEG copy (still easy to read, and uploads fast).
+ */
+export async function receiptAttachment(file: File): Promise<File> {
+  if (file.size <= MAX_ATTACHMENT_BYTES) return file;
+  try {
+    const small = await shrinkPhoto(file, 2400, 0.86);
+    const name = (file.name || "bill").replace(/\.[^.]+$/, "") + ".jpg";
+    return new File([small], name, { type: "image/jpeg", lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
+}
+
+/** Is this a photo we can scan? Returns the reason (already translated) when not. */
+export function checkReceiptFile(file: File): string {
+  const type = (file.type || "").toLowerCase();
+  const looksImage = type.startsWith("image/") || (!type && /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name));
+  if (!looksImage) return t("Please pick a photo of the bill (JPG, PNG or WebP).");
+  if (file.size > MAX_RECEIPT_BYTES) return t("This photo is larger than 15 MB. Please pick a smaller photo.");
+  if (file.size === 0) return t("Could not open this photo. Please try another one.");
+  return "";
+}
+
+/**
+ * Bill photo → one expense (amount, date, category, shop, payment, notes) via /api/voice-expense.
+ * The photo is shrunk to ~1600 px JPEG in the browser first (fast on mobile data); the original
+ * file is untouched, so the caller can still attach it as the receipt.
+ */
+export async function scanReceipt(
+  file: File,
+  ctx: { categories: string[]; budget: boolean; defaultDate?: string },
+  signal?: AbortSignal,
+): Promise<VoiceResult> {
+  const problem = checkReceiptFile(file);
+  if (problem) throw new VoiceApiError(problem, "", "bad-file");
+
+  let photo: Blob;
+  try {
+    photo = await shrinkPhoto(file);
+  } catch {
+    // The browser could not redraw it: send the original when the server can take it as it is.
+    const type = (file.type || "").toLowerCase();
+    if (!RAW_TYPES.has(type) || file.size > MAX_RAW_UPLOAD_BYTES) {
+      throw new VoiceApiError(t("Could not open this photo. Please try a JPG or PNG photo."), "decode", "bad-file");
+    }
+    photo = file;
+  }
+  if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+
+  const body = {
+    mode: "receipt",
+    image: { data: await blobToBase64(photo), mime: photo.type || "image/jpeg" },
+    today: todayISO(),
+    ...(ctx.defaultDate ? { defaultDate: ctx.defaultDate } : {}),
+    categories: ctx.categories,
+    budget: ctx.budget,
+  };
+  let data: Record<string, unknown>;
+  try {
+    data = await post(body, signal, "receipt");
+  } catch (err) {
+    // Google busy for every model: one quiet second try after a short pause.
+    if (!(err instanceof VoiceApiError) || err.code !== "busy" || signal?.aborted) throw err;
+    await new Promise((r) => setTimeout(r, 2500));
+    if (signal?.aborted) throw err;
+    data = await post(body, signal, "receipt");
+  }
+  return {
+    transcript: String(data.transcript ?? ""),
+    language: "",
+    languageName: "",
+    question: String(data.question ?? ""),
+    expenses: Array.isArray(data.expenses) ? (data.expenses as VoiceExpense[]).slice(0, 1) : [],
   };
 }

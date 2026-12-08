@@ -104,7 +104,7 @@ for (const engine of engines) {
         await page.goto(`${APP}/add-expense?source=budget&isBudget=true`);
         await page.locator('input[name="amount"]').first().waitFor({ timeout: 15000 });
         await page.getByRole("button", { name: "Date", exact: true }).first().click();
-        await page.getByRole("button", { name: /previous/i }).first().click();
+        await page.getByRole("button", { name: /go to the previous/i }).first().click();
         await page.getByRole("gridcell", { name: String(d.getDate()) }).last().click().catch(() => {});
         await page.keyboard.press("Escape");
         await page.getByText(/Counts in the .* budget\./).scrollIntoViewIfNeeded({ timeout: 5000 });

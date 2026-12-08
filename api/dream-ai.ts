@@ -24,6 +24,8 @@ type Expense = {
   amount: number;
   category: string;
   date: string;
+  /** yyyy-MM the user chose for it; unset = the month of `date` (same as src/lib/expense-utils.ts). */
+  budgetMonth?: string;
   isBudgetExpense?: boolean;
   addedBy?: string;
 };
@@ -146,7 +148,7 @@ async function runQuery(
 /* ----------------------- money rules (mirror of src/lib/expense-utils.ts) */
 
 const sumAmount = (list: Expense[]) => list.reduce((t, e) => t + (Number(e.amount) || 0), 0);
-const inMonth = (e: Expense, monthKey: string) => e.date?.slice(0, 7) === monthKey;
+const inMonth = (e: Expense, monthKey: string) => (e.budgetMonth || e.date?.slice(0, 7)) === monthKey;
 
 function categoryTotals(list: Expense[]) {
   const map = new Map<string, number>();
@@ -202,6 +204,7 @@ const toExpense = (r: Json): Expense => ({
   amount: Number(r.amount) || 0,
   category: String(r.category ?? "Other"),
   date: String(r.date ?? ""),
+  budgetMonth: typeof r.budgetMonth === "string" && /^\d{4}-\d{2}$/.test(r.budgetMonth) ? r.budgetMonth : undefined,
   isBudgetExpense: Boolean(r.isBudgetExpense),
   addedBy: r.addedBy ? String(r.addedBy) : undefined,
 });
@@ -325,7 +328,7 @@ async function buildFacts(token: string, uid: string, today: string, question = 
 
   // one line per month that has any data, newest first (max 12)
   const keys = new Set<string>([
-    ...all.map((e) => e.date?.slice(0, 7)).filter(Boolean),
+    ...all.map((e) => e.budgetMonth || e.date?.slice(0, 7)).filter(Boolean),
     ...budgetRows.map((r) => String(r.month ?? "")),
     ...incomeRows.map((r) => String(r.month ?? "")),
   ]);
